@@ -22,6 +22,10 @@
   h3{color:#2ecc71;margin:20px 0 6px;font-size:17px}
   .card{background:#22272b;border-radius:12px;padding:12px;margin:8px 0}
   .live{border:2px solid #e5484d}
+  .disc{display:inline-block;border-radius:8px;padding:2px 10px;font-weight:900;font-size:13px;margin-bottom:4px;background:#1e8e4e}
+  .disc.e{background:#2f80ed}
+  .tally{width:100%;padding:12px 4px;margin-top:6px;font-size:16px}
+  .two .less{width:auto;padding:4px 18px;font-size:15px}
   .call{background:#2ecc71;color:#000;border-radius:12px;padding:16px;font-size:22px;font-weight:800;text-align:center;margin-bottom:10px}
   .row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #2b3136}
   .row b{white-space:nowrap}
@@ -49,6 +53,7 @@ const icons = {beer:'🍺', mix:'🍹', shot:'🥃', water:'💧', 'food:Bockwur
 let state = null, pending = {}, me = null, last = null, tab = 'bar', shownCall = '';
 try { me = Number(localStorage.getItem('me')) || null; } catch (e) {}
 
+const tallies = ['s180','s170','s160','s140','s100'];
 let seen = '', entry = null, cmp = {a: null, b: null, all: false};
 const statKeys = [['avg','3-Dart-Avg'],['co','Checkout %'],['first9','First-9'],['until170','Avg bis 170'],['hco','High Finish'],['darts','Darts'],['s60','60+'],['s100','100+'],['s120','120+'],['s140','140+'],['s160','160+'],['s170','170+'],['s180','180']];
 const $ = id => document.getElementById(id);
@@ -157,6 +162,9 @@ function addSwitch(view) {
   view.append(other);
 }
 const mine = m => m.pa.includes(me) || m.pb.includes(me);
+const where = m => m.bn || 'Board ' + m.board;
+const special = m => m.bn && !m.bn.startsWith('Board');
+const badge = m => el('div', 'disc' + (m.e ? ' e' : ''), where(m));
 // Platz des eigenen naechsten Spiels in der Warteschlange seines Boards.
 function myCall(t) {
   const open = t.matches.filter(m => !m.done);
@@ -165,8 +173,8 @@ function myCall(t) {
   const queue = open.filter(m => m.board === next.board && m.ready)
     .sort((a, b) => (b.live ? 1 : 0) - (a.live ? 1 : 0));
   const place = queue.indexOf(next);
-  if (next.live || place === 0) return '🎯 Du bist dran! Board ' + next.board;
-  if (place === 1) return '⏳ Du bist gleich dran! Board ' + next.board;
+  if (next.live || place === 0) return '🎯 Du bist dran! ' + where(next);
+  if (place === 1) return '⏳ Du bist gleich dran! ' + where(next);
   return '';
 }
 function row(left, right) {
@@ -177,11 +185,12 @@ function row(left, right) {
 function game(m, detail) {
   const c = el('div', 'card' + (m.live && !m.done ? ' live' : ''));
   const score = m.done || m.live;
+  if (special(m)) c.append(badge(m));
   c.append(row(m.a, score ? m.la : ''), row(m.b, score ? m.lb : ''));
   const info = [];
   if (m.live && !m.done) info.push('🔴 läuft');
   if (!m.done && m.time) info.push('ca. ' + m.time + ' Uhr');
-  info.push('Board ' + m.board);
+  if (!special(m)) info.push(where(m));
   if (!m.done && m.sn) info.push(m.s === me ? 'Du schreibst!' : 'Schreiber: ' + m.sn);
   c.append(el('div', 'muted', info.join(' · ')));
   const n = v => v === null || v === undefined ? '–' : v;
@@ -200,7 +209,9 @@ function leave() { tab = 'me'; entry = null; render(); window.scrollTo(0, 0); }
 const current = () => state.t && state.t.id === entry.t ? state.t.matches.find(m => m.id === entry.m) : null;
 // Gespeicherter Stand plus noch nicht verarbeitete eigene Tipps.
 function value(m, side, key) {
-  const base = key === 'leg' ? (side ? m.lb : m.la) : ((key === 'u15' ? m.u : m.bl)[side] || 0);
+  const base = key === 'leg' ? (side ? m.lb : m.la)
+    : tallies.includes(key) ? ((m.c && m.c[side][key]) || 0)
+    : ((key === 'u15' ? m.u : m.bl)[side] || 0);
   const waiting = Object.values(pending)
     .filter(e => e.x === 'count' && e.m === entry.m && e.t === entry.t && e.s === side && e.k === key)
     .reduce((s, e) => s + e.n, 0);
@@ -233,6 +244,20 @@ function counter(side, key, label) {
   box.append(num, plus, minus);
   return box;
 }
+function scoreButton(side, key) {
+  const box = el('div');
+  const plus = el('button', 'tally', '');
+  const label = statKeys.find(x => x[0] === key)[1];
+  const num = el('b', 'num', '0');
+  num.style.fontSize = '22px';
+  num.dataset.side = side; num.dataset.key = key;
+  plus.append(label + ': ', num);
+  plus.onclick = () => tap(side, key, 1);
+  const minus = el('button', 'less', '−1');
+  minus.onclick = () => tap(side, key, -1);
+  box.append(plus, minus);
+  return box;
+}
 function updateEntry() {
   const m = current();
   if (!m || m.done) { render(); return; }
@@ -252,10 +277,18 @@ function showEntry(view) {
   }
   const names = () => { const d = el('div', 'two'); d.append(el('h3', '', m.a), el('h3', '', m.b)); return d; };
   const pair = (key, label) => { const d = el('div', 'two'); d.append(counter(0, key, label), counter(1, key, label)); return d; };
-  view.append(el('p', 'muted', 'Best of ' + m.bo + ' · Board ' + m.board), names(), pair('leg', 'Leg'),
+  if (m.e) entry.open = true;
+  if (special(m)) view.append(badge(m));
+  view.append(el('p', 'muted', 'Best of ' + m.bo + (special(m) ? '' : ' · ' + where(m))), names(), pair('leg', 'Leg'),
     el('h3', '', 'Unter 15'), pair('u15', ''),
     el('h3', '', 'Ins Schwarze (nur bis Rest 40)'), pair('black', ''),
-    el('h3', '', 'Autodarts-Ergebnis'));
+    el('h3', '', 'Hohe Aufnahmen'), el('p', 'muted', 'Freiwillig. Jede Aufnahme nur einmal antippen.'));
+  for (const key of tallies) {
+    const d = el('div', 'two');
+    d.append(scoreButton(0, key), scoreButton(1, key));
+    view.append(d);
+  }
+  view.append(el('h3', '', m.e ? 'E-Dart: von Hand eintragen' : 'Autodarts-Ergebnis'));
   const file = el('input');
   file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
   file.onchange = () => { if (file.files[0]) upload(file.files[0]); file.value = ''; };
@@ -263,17 +296,21 @@ function showEntry(view) {
   photo.onclick = () => file.click();
   const hint = el('p', '', entry.hint);
   hint.id = 'hint';
-  view.append(file, photo, hint);
+  if (m.e) {
+    view.append(el('p', 'muted', 'Pflicht sind nur die Legs oben. Der Rest ist freiwillig.'), hint);
+  } else view.append(file, photo, hint);
   const toggle = el('button', 'small', entry.open ? 'Werte ausblenden' : 'Werte ansehen / von Hand eintragen');
   toggle.onclick = () => { entry.open = !entry.open; render(); };
-  view.append(toggle);
+  if (!m.e) view.append(toggle);
   if (entry.open) {
     view.append(names());
     for (const [key, label] of statKeys) {
       const line = el('div', 'stat');
       const field = side => {
         const i = el('input');
-        i.type = 'text'; i.inputMode = 'decimal'; i.placeholder = 'n. V.';
+        i.type = 'text'; i.inputMode = 'decimal';
+        const counted = m.c && m.c[side === 'a' ? 0 : 1][key];
+        i.placeholder = counted ? counted + ' (gezählt)' : 'n. V.';
         i.value = entry.values[side + key] || '';
         i.oninput = () => { entry.values[side + key] = i.value; };
         return i;
@@ -409,7 +446,10 @@ function showGames(view, t) {
   }
   for (const table of t.tables) {
     view.append(el('h3', '', table.name));
-    table.rows.forEach((r, i) => view.append(row((i + 1) + '. ' + r[0], r[1] + ' Pkt · ' + r[2])));
+    table.rows.forEach((r, i) => {
+      view.append(row((i + 1) + '. ' + r[0], r[1] + ' Pkt · ' + r[2]));
+      if (r[3]) view.append(el('div', 'muted', 'Siege: ' + r[3].replaceAll('n. V. %', 'n. V.')));
+    });
   }
   if (t.end) view.append(el('p', 'muted', 'Turnierende ca. ' + t.end + ' Uhr'));
   let day = '';
