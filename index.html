@@ -27,6 +27,12 @@
   .row b{white-space:nowrap}
   .muted{color:#999;font-size:13px}
   .big{font-size:44px;font-weight:900;color:#2ecc71;text-align:center}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
+  .two button{width:100%;padding:14px 4px;font-size:17px;margin-top:6px}
+  .num{font-size:52px;font-weight:900}
+  .stat{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:8px;align-items:center;margin:6px 0;text-align:center;font-size:14px}
+  input[type=text]{font:inherit;width:100%;box-sizing:border-box;padding:10px;text-align:center;background:#22272b;color:#fff;border:1px solid #444;border-radius:8px}
+  .go{display:block;width:100%;padding:16px;margin-top:10px;font-size:18px;font-weight:800;background:#2ecc71;color:#000}
   .gold{background:linear-gradient(#8a6a1f,#3a2c0a)}
 </style>
 </head>
@@ -42,7 +48,8 @@ const icons = {beer:'🍺', mix:'🍹', shot:'🥃', water:'💧', 'food:Bockwur
 let state = null, pending = {}, me = null, last = null, tab = 'bar', shownCall = '';
 try { me = Number(localStorage.getItem('me')) || null; } catch (e) {}
 
-let seen = '';
+let seen = '', entry = null;
+const statKeys = [['avg','3-Dart-Avg'],['co','Checkout %'],['first9','First-9'],['until170','Avg bis 170'],['hco','High Finish'],['darts','Darts'],['s60','60+'],['s100','100+'],['s120','120+'],['s140','140+'],['s160','160+'],['s170','170+'],['s180','180']];
 const $ = id => document.getElementById(id);
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -69,7 +76,8 @@ async function load() {
     pending = e || {};
     $('status').textContent = !state ? 'Warte auf den Admin …'
       : Object.keys(pending).length ? 'Gesendet, wartet auf das Admin-Gerät' : 'Verbunden';
-    if (changed) { const y = window.scrollY; render(); window.scrollTo(0, y); }
+    if (tab === 'entry' && entry) { updateEntry(); await checkScan(); }
+    else if (changed) { const y = window.scrollY; render(); window.scrollTo(0, y); }
   } catch (err) {
     $('status').textContent = 'Keine Verbindung. Internet prüfen.';
   }
@@ -92,6 +100,7 @@ function render() {
   $('title').textContent = state.title;
   const view = $('view');
   view.replaceChildren();
+  if (tab === 'entry' && showEntry(view)) return;
   const player = state.players.find(p => p.id === me);
   if (!player) {
     view.append(el('p', '', 'Wer bist du?'));
@@ -179,7 +188,187 @@ function game(m, detail) {
     c.append(el('div', 'muted', 'Unter 15: ' + n(m.u[0]) + ' : ' + n(m.u[1]) +
       ' · Schwarze: ' + n(m.bl[0]) + ' : ' + n(m.bl[1])));
   }
+  if (!m.done && m.ready && (mine(m) || m.s === me)) {
+    const b = el('button', 'go', '✏️ Eintragen');
+    b.onclick = () => { tab = 'entry'; entry = {t: state.t.id, m: m.id, values: {}, open: false, nonce: null, hint: ''}; render(); window.scrollTo(0, 0); };
+    c.append(b);
+  }
   return c;
+}
+function leave() { tab = 'me'; entry = null; render(); window.scrollTo(0, 0); }
+const current = () => state.t && state.t.id === entry.t ? state.t.matches.find(m => m.id === entry.m) : null;
+// Gespeicherter Stand plus noch nicht verarbeitete eigene Tipps.
+function value(m, side, key) {
+  const base = key === 'leg' ? (side ? m.lb : m.la) : ((key === 'u15' ? m.u : m.bl)[side] || 0);
+  const waiting = Object.values(pending)
+    .filter(e => e.x === 'count' && e.m === entry.m && e.t === entry.t && e.s === side && e.k === key)
+    .reduce((s, e) => s + e.n, 0);
+  return Math.max(0, base + waiting);
+}
+async function post(path, data) {
+  const r = await fetch(base + path + '.json', {method: 'POST', body: JSON.stringify(data)});
+  if (!r.ok) throw new Error(r.status);
+}
+async function tap(side, key, n) {
+  const m = current();
+  if (!m) return;
+  if (key === 'leg') {
+    const v = value(m, side, 'leg') + n, other = value(m, 1 - side, 'leg');
+    if (v < 0 || v > Math.floor(m.bo / 2) + 1 || v + other > m.bo) return;
+  } else if (value(m, side, key) + n < 0) return;
+  try {
+    await post('events', {p: me, x: 'count', t: entry.t, m: entry.m, s: side, k: key, n: n});
+    if (navigator.vibrate) navigator.vibrate(30);
+    await load();
+  } catch (err) { $('status').textContent = 'Nicht gesendet. Bitte nochmal tippen.'; }
+}
+function counter(side, key, label) {
+  const box = el('div');
+  const num = el('div', 'num', '0');
+  num.dataset.side = side; num.dataset.key = key;
+  const plus = el('button', '', '+1 ' + label), minus = el('button', 'small', '−1');
+  plus.onclick = () => tap(side, key, 1);
+  minus.onclick = () => tap(side, key, -1);
+  box.append(num, plus, minus);
+  return box;
+}
+function updateEntry() {
+  const m = current();
+  if (!m || m.done) { render(); return; }
+  for (const e of document.querySelectorAll('.num')) {
+    e.textContent = value(m, Number(e.dataset.side), e.dataset.key);
+  }
+}
+function showEntry(view) {
+  const m = entry && current();
+  if (!m) { tab = 'me'; entry = null; return false; }
+  const back = el('button', 'small', '‹ Zurück');
+  back.onclick = leave;
+  view.append(back);
+  if (m.done) {
+    view.append(el('div', 'call', '✅ Gespeichert: ' + m.a + ' ' + m.la + ':' + m.lb + ' ' + m.b));
+    return true;
+  }
+  const names = () => { const d = el('div', 'two'); d.append(el('h3', '', m.a), el('h3', '', m.b)); return d; };
+  const pair = (key, label) => { const d = el('div', 'two'); d.append(counter(0, key, label), counter(1, key, label)); return d; };
+  view.append(el('p', 'muted', 'Best of ' + m.bo + ' · Board ' + m.board), names(), pair('leg', 'Leg'),
+    el('h3', '', 'Unter 15'), pair('u15', ''),
+    el('h3', '', 'Ins Schwarze (nur bis Rest 40)'), pair('black', ''),
+    el('h3', '', 'Autodarts-Ergebnis'));
+  const file = el('input');
+  file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
+  file.onchange = () => { if (file.files[0]) upload(file.files[0]); file.value = ''; };
+  const photo = el('button', 'go', '📷 Foto hochladen');
+  photo.onclick = () => file.click();
+  const hint = el('p', '', entry.hint);
+  hint.id = 'hint';
+  view.append(file, photo, hint);
+  const toggle = el('button', 'small', entry.open ? 'Werte ausblenden' : 'Werte ansehen / von Hand eintragen');
+  toggle.onclick = () => { entry.open = !entry.open; render(); };
+  view.append(toggle);
+  if (entry.open) {
+    view.append(names());
+    for (const [key, label] of statKeys) {
+      const line = el('div', 'stat');
+      const field = side => {
+        const i = el('input');
+        i.type = 'text'; i.inputMode = 'decimal'; i.placeholder = 'n. V.';
+        i.value = entry.values[side + key] || '';
+        i.oninput = () => { entry.values[side + key] = i.value; };
+        return i;
+      };
+      line.append(field('a'), el('span', '', label), field('b'));
+      view.append(line);
+    }
+    const swap = el('button', 'small', '⇄ Seiten tauschen');
+    swap.onclick = () => {
+      for (const [key] of statKeys) {
+        const x = entry.values['a' + key];
+        entry.values['a' + key] = entry.values['b' + key];
+        entry.values['b' + key] = x;
+      }
+      render();
+    };
+    view.append(swap);
+  }
+  const save = el('button', 'go', '✅ Ergebnis speichern');
+  save.onclick = finish;
+  view.append(save);
+  updateEntry();
+  return true;
+}
+async function finish() {
+  const m = current();
+  if (!m) return;
+  const la = value(m, 0, 'leg'), lb = value(m, 1, 'leg'), need = Math.floor(m.bo / 2) + 1;
+  const draw = !m.ko && m.bo % 2 === 0 && la === lb && la === m.bo / 2;
+  if (!draw && !(Math.max(la, lb) === need && Math.min(la, lb) < need)) {
+    alert('Die Legs sind noch nicht fertig: Best of ' + m.bo + ' braucht ' + need + ' Legs zum Sieg.');
+    return;
+  }
+  const stats = {a: {}, b: {}};
+  for (const side of ['a', 'b']) {
+    for (const [key, label] of statKeys) {
+      const text = String(entry.values[side + key] || '').trim().replace(',', '.');
+      if (!text) continue;
+      const v = Number(text);
+      if (!Number.isFinite(v) || v < 0) { alert('Ungültiger Wert bei ' + label); return; }
+      stats[side][key] = v;
+    }
+  }
+  if (!confirm('Stimmt alles?\n\n' + m.a + '  ' + la + ' : ' + lb + '  ' + m.b +
+      '\n\nDanach kann nur noch der Admin etwas ändern.')) return;
+  try {
+    await post('events', {p: me, x: 'result', t: entry.t, m: entry.m, la: la, lb: lb, a: stats.a, b: stats.b});
+    entry.hint = 'Gesendet, wartet auf das Admin-Gerät.';
+    $('hint').textContent = entry.hint;
+    await load();
+  } catch (err) { alert('Nicht gesendet. Bitte nochmal speichern.'); }
+}
+function setHint(text) { entry.hint = text; const h = $('hint'); if (h) h.textContent = text; }
+function shrink(file) {
+  return new Promise((done, fail) => {
+    const img = new Image();
+    img.onload = () => {
+      const f = Math.min(1, 2000 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * f); c.height = Math.round(img.height * f);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      done(c.toDataURL('image/jpeg', 0.85).split(',')[1]);
+    };
+    img.onerror = fail;
+    img.src = URL.createObjectURL(file);
+  });
+}
+async function upload(file) {
+  setHint('Foto wird hochgeladen …');
+  try {
+    const img = await shrink(file);
+    const nonce = Date.now() + '-' + me;
+    await post('photos', {p: me, t: entry.t, m: entry.m, img: img, nonce: nonce});
+    entry.nonce = nonce;
+    setHint('Foto wird auf dem Admin-Gerät ausgelesen …');
+  } catch (err) { setHint('Hochladen fehlgeschlagen. Bitte nochmal.'); }
+}
+async function checkScan() {
+  if (!entry || !entry.nonce) return;
+  const r = await fetch(base + 'scans/p' + me + '.json', {cache: 'no-store'});
+  const s = r.ok ? await r.json() : null;
+  if (!s || !entry || s.nonce !== entry.nonce) return;
+  entry.nonce = null;
+  if (s.error || !s.count) { entry.open = true; entry.hint = 'Nichts erkannt. Bitte neues Foto oder von Hand eintragen.'; render(); return; }
+  for (const side of ['a', 'b']) {
+    for (const [key] of statKeys) {
+      const v = s[side] && s[side][key];
+      entry.values[side + key] = v === undefined ? '' : String(v).replace('.', ',');
+    }
+  }
+  entry.open = true;
+  entry.hint = s.count + ' Werte erkannt. Bitte alle prüfen!' +
+    (s.found ? '' : ' Namen nicht erkannt: Seiten prüfen und ggf. tauschen.') +
+    (s.la === null || s.la === undefined ? '' : ' Legs laut Foto: ' + s.la + ':' + s.lb + '.');
+  render();
 }
 function showMe(view, t) {
   const open = t.matches.filter(m => !m.done && mine(m));
