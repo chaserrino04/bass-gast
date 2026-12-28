@@ -30,6 +30,8 @@
   .row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #2b3136}
   .row b{white-space:nowrap}
   .muted{color:#999;font-size:13px}
+  .dot{display:inline-block;width:12px;height:12px;border-radius:6px;margin-right:6px}
+  .dot.green{background:#2ecc71}.dot.yellow{background:#ffc94a}.dot.red{background:#e5484d}
   .big{font-size:44px;font-weight:900;color:#2ecc71;text-align:center}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
   .two button{width:100%;padding:14px 4px;font-size:17px;margin-top:6px}
@@ -56,6 +58,7 @@ try { me = Number(localStorage.getItem('me')) || null; } catch (e) {}
 const tallies = ['s180','s170','s160','s140','s100'];
 let seen = '', entry = null, cmp = {a: null, b: null, all: false};
 const statKeys = [['avg','3-Dart-Avg'],['co','Checkout %'],['first9','First-9'],['until170','Avg bis 170'],['hco','High Finish'],['darts','Darts'],['s60','60+'],['s100','100+'],['s120','120+'],['s140','140+'],['s160','160+'],['s170','170+'],['s180','180']];
+let aliveT = null, aliveSeen = 0, locked = false;
 const $ = id => document.getElementById(id);
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -68,27 +71,49 @@ function choose(id) {
   try { id ? localStorage.setItem('me', id) : localStorage.removeItem('me'); } catch (e) {}
   render();
 }
+function light(color, text) {
+  const dot = el('span', 'dot ' + color);
+  $('status').replaceChildren(dot, document.createTextNode(text));
+}
+// Lebenszeichen des Tablets; fehlt es ganz, ist nicht gekoppelt.
+function checkAlive(a) {
+  if (!a) { locked = false; return; }
+  if (a.t !== aliveT) {
+    if (aliveT !== null || Date.now() - a.t < 60000) aliveSeen = Date.now();
+    aliveT = a.t;
+  }
+  locked = !!a.off || Date.now() - aliveSeen > 40000;
+}
+function refuse() {
+  if (locked) alert('Tablet offline – Eintragen ist gerade nicht möglich.');
+  return locked;
+}
 async function load() {
   if (!room) { $('status').textContent = 'Bitte den ganzen Link öffnen.'; return; }
   try {
-    const [s, e] = await Promise.all(['state', 'events'].map(async p => {
+    const [s, e, a] = await Promise.all(['state', 'events', 'alive'].map(async p => {
       const r = await fetch(base + p + '.json', {cache: 'no-store'});
       if (!r.ok) throw new Error(r.status);
       return r.json();
     }));
+    checkAlive(a);
     const changed = JSON.stringify([s, e]) !== seen;
     seen = JSON.stringify([s, e]);
     state = s ? JSON.parse(s) : null;
     pending = e || {};
-    $('status').textContent = !state ? 'Warte auf den Admin …'
-      : Object.keys(pending).length ? 'Gesendet, wartet auf das Admin-Gerät' : 'Verbunden';
+    const waiting = Object.keys(pending).length > 0;
+    light(locked ? 'red' : !state || waiting ? 'yellow' : 'green',
+      locked ? 'Tablet offline – Eintragen gerade nicht möglich'
+      : !state ? 'Warte auf den Admin …'
+      : waiting ? 'Gesendet, wartet auf das Admin-Gerät' : 'Verbunden');
     if (tab === 'entry' && entry) { updateEntry(); await checkScan(); }
     else if (changed) { const y = window.scrollY; render(); window.scrollTo(0, y); }
   } catch (err) {
-    $('status').textContent = 'Keine Verbindung. Internet prüfen.';
+    light('red', 'Keine Verbindung. Internet prüfen.');
   }
 }
 async function send(key, n) {
+  if (refuse()) return;
   $('status').textContent = 'Sende …';
   try {
     const r = await fetch(base + 'events.json', {method: 'POST',
@@ -218,10 +243,12 @@ function value(m, side, key) {
   return Math.max(0, base + waiting);
 }
 async function post(path, data) {
+  if (locked) throw new Error('offline');
   const r = await fetch(base + path + '.json', {method: 'POST', body: JSON.stringify(data)});
   if (!r.ok) throw new Error(r.status);
 }
 async function tap(side, key, n) {
+  if (refuse()) return;
   const m = current();
   if (!m) return;
   if (key === 'leg') {
@@ -336,6 +363,7 @@ function showEntry(view) {
   return true;
 }
 async function finish() {
+  if (refuse()) return;
   const m = current();
   if (!m) return;
   const la = value(m, 0, 'leg'), lb = value(m, 1, 'leg'), need = Math.floor(m.bo / 2) + 1;
@@ -380,6 +408,7 @@ function shrink(file) {
   });
 }
 async function upload(file) {
+  if (refuse()) return;
   setHint('Foto wird hochgeladen …');
   try {
     const img = await shrink(file);
