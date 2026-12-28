@@ -31,6 +31,7 @@
   .two button{width:100%;padding:14px 4px;font-size:17px;margin-top:6px}
   .num{font-size:52px;font-weight:900}
   .stat{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:8px;align-items:center;margin:6px 0;text-align:center;font-size:14px}
+  select{font:inherit;width:100%;margin-top:8px;padding:10px;background:#22272b;color:#fff;border:1px solid #444;border-radius:8px}
   input[type=text]{font:inherit;width:100%;box-sizing:border-box;padding:10px;text-align:center;background:#22272b;color:#fff;border:1px solid #444;border-radius:8px}
   .go{display:block;width:100%;padding:16px;margin-top:10px;font-size:18px;font-weight:800;background:#2ecc71;color:#000}
   .gold{background:linear-gradient(#8a6a1f,#3a2c0a)}
@@ -48,7 +49,7 @@ const icons = {beer:'🍺', mix:'🍹', shot:'🥃', water:'💧', 'food:Bockwur
 let state = null, pending = {}, me = null, last = null, tab = 'bar', shownCall = '';
 try { me = Number(localStorage.getItem('me')) || null; } catch (e) {}
 
-let seen = '', entry = null;
+let seen = '', entry = null, cmp = {a: null, b: null, all: false};
 const statKeys = [['avg','3-Dart-Avg'],['co','Checkout %'],['first9','First-9'],['until170','Avg bis 170'],['hco','High Finish'],['darts','Darts'],['s60','60+'],['s100','100+'],['s120','120+'],['s140','140+'],['s160','160+'],['s170','170+'],['s180','180']];
 const $ = id => document.getElementById(id);
 function el(tag, cls, text) {
@@ -417,12 +418,54 @@ function showGames(view, t) {
     view.append(game(m));
   }
 }
+function showCompare(view, t) {
+  view.append(el('h3', '', '⚔️ Spielervergleich'));
+  const list = cmp.all ? (state.all ? state.all.players : [])
+    : t.stats.map((s, i) => ({id: i, name: s.name, p: s.p, v: s.v}));
+  const own = list.find(x => cmp.all ? x.id === me : x.p.includes(me));
+  const find = (id, fallback) => list.find(x => x.id === id) || fallback;
+  const a = find(cmp.a, own || list[0]);
+  const b = find(cmp.b, list.find(x => x !== a));
+  const toggle = el('div', 'two');
+  for (const [all, label] of [[false, 'Turnier'], [true, 'Alltime']]) {
+    const btn = el('button', '', (cmp.all === all ? '● ' : '') + label);
+    btn.onclick = () => { cmp = {a: null, b: null, all: all}; render(); };
+    toggle.append(btn);
+  }
+  view.append(toggle);
+  if (!a || !b) { view.append(el('p', 'muted', 'Noch nicht genug Spieler.')); return; }
+  const picks = el('div', 'two');
+  for (const [key, chosen] of [['a', a], ['b', b]]) {
+    const s = el('select');
+    for (const x of list) {
+      const o = el('option', '', x.name);
+      o.value = x.id; o.selected = x === chosen;
+      s.append(o);
+    }
+    s.onchange = () => { cmp[key] = Number(s.value); const y = window.scrollY; render(); window.scrollTo(0, y); };
+    picks.append(s);
+  }
+  view.append(picks);
+  const num = v => parseFloat(String(v).replace('≈', '').replace(',', '.'));
+  t.columns.forEach((label, i) => {
+    const line = el('div', 'stat');
+    const x = el('b', '', a.v[i]), y = el('b', '', b.v[i]);
+    // Besserer Wert gruen; bei "Unter 15" gewinnt niemand.
+    if (label !== 'Unter 15' && num(a.v[i]) !== num(b.v[i])) {
+      if (num(a.v[i]) > num(b.v[i])) x.style.color = '#2ecc71';
+      if (num(b.v[i]) > num(a.v[i])) y.style.color = '#2ecc71';
+    }
+    line.append(x, el('span', 'muted', label), y);
+    view.append(line);
+  });
+}
 function showStats(view, t) {
   showWinner(view, t);
   if (t.kings.length) {
     view.append(el('h3', '', '👑 Könige'));
     t.kings.forEach(k => view.append(row(k[0] + ': ' + k[1], k[2])));
   }
+  showCompare(view, t);
   view.append(el('h3', '', 'Turnier in Zahlen'));
   t.numbers.forEach(n => view.append(row(n[0], n[1])));
   // Rangliste je Wert; Siege, Average, Checkout usw.
