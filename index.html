@@ -196,7 +196,7 @@ function game(m, detail) {
   const n = v => v === null || v === undefined ? '–' : v;
   if (detail && score && (m.u[0] !== null || m.bl[0] !== null)) {
     c.append(el('div', 'muted', 'Unter 15: ' + n(m.u[0]) + ' : ' + n(m.u[1]) +
-      ' · Schwarze: ' + n(m.bl[0]) + ' : ' + n(m.bl[1])));
+      ' · Miss: ' + n(m.bl[0]) + ' : ' + n(m.bl[1])));
   }
   if (!m.done && m.ready && (mine(m) || m.s === me)) {
     const b = el('button', 'go', '✏️ Eintragen');
@@ -281,7 +281,7 @@ function showEntry(view) {
   if (special(m)) view.append(badge(m));
   view.append(el('p', 'muted', 'Best of ' + m.bo + (special(m) ? '' : ' · ' + where(m))), names(), pair('leg', 'Leg'),
     el('h3', '', 'Unter 15'), pair('u15', ''),
-    el('h3', '', 'Ins Schwarze (nur bis Rest 40)'), pair('black', ''),
+    el('h3', '', 'Miss'), el('p', 'muted', '(schwarzes Feld, nur bis Rest 40)'), pair('black', ''),
     el('h3', '', 'Hohe Aufnahmen'), el('p', 'muted', 'Freiwillig. Jede Aufnahme nur einmal antippen.'));
   for (const key of tallies) {
     const d = el('div', 'two');
