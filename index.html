@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>BassTournament Theke</title>
+<title>BassTournament</title>
 <style>
   body{margin:0;background:#15181b;color:#fff;font-family:system-ui,sans-serif;padding:16px}
   h1{font-size:22px;margin:0 0 4px;color:#2ecc71}
@@ -16,6 +16,18 @@
   .item b{display:block;font-size:40px}
   .item:active{background:#2ecc71;color:#000}
   .small{padding:12px 16px;margin-top:16px;margin-right:8px}
+  nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 14px}
+  nav button{padding:10px 0;font-size:15px}
+  nav button.on{background:#2ecc71;color:#000;font-weight:700}
+  h3{color:#2ecc71;margin:20px 0 6px;font-size:17px}
+  .card{background:#22272b;border-radius:12px;padding:12px;margin:8px 0}
+  .live{border:2px solid #e5484d}
+  .call{background:#2ecc71;color:#000;border-radius:12px;padding:16px;font-size:22px;font-weight:800;text-align:center;margin-bottom:10px}
+  .row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #2b3136}
+  .row b{white-space:nowrap}
+  .muted{color:#999;font-size:13px}
+  .big{font-size:44px;font-weight:900;color:#2ecc71;text-align:center}
+  .gold{background:linear-gradient(#8a6a1f,#3a2c0a)}
 </style>
 </head>
 <body>
@@ -27,9 +39,10 @@ const DB = 'https://basstournament-default-rtdb.europe-west1.firebasedatabase.ap
 const room = location.hash.slice(1);
 const base = DB + '/r/' + encodeURIComponent(room) + '/';
 const icons = {beer:'🍺', mix:'🍹', shot:'🥃', water:'💧', 'food:Bockwurst':'🌭', 'food:Pizza':'🍕'};
-let state = null, pending = {}, me = null, last = null;
+let state = null, pending = {}, me = null, last = null, tab = 'bar', shownCall = '';
 try { me = Number(localStorage.getItem('me')) || null; } catch (e) {}
 
+let seen = '';
 const $ = id => document.getElementById(id);
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -50,11 +63,13 @@ async function load() {
       if (!r.ok) throw new Error(r.status);
       return r.json();
     }));
+    const changed = JSON.stringify([s, e]) !== seen;
+    seen = JSON.stringify([s, e]);
     state = s ? JSON.parse(s) : null;
     pending = e || {};
     $('status').textContent = !state ? 'Warte auf den Admin …'
       : Object.keys(pending).length ? 'Gesendet, wartet auf das Admin-Gerät' : 'Verbunden';
-    render();
+    if (changed) { const y = window.scrollY; render(); window.scrollTo(0, y); }
   } catch (err) {
     $('status').textContent = 'Keine Verbindung. Internet prüfen.';
   }
@@ -87,7 +102,26 @@ function render() {
     }
     return;
   }
+  const t = state.t;
+  if (t) {
+    const call = myCall(t);
+    if (call) view.append(el('div', 'call', call));
+    if (call && call !== shownCall && navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    shownCall = call;
+    const nav = el('nav');
+    for (const [key, label] of [['bar', 'Theke'], ['me', 'Ich'], ['games', 'Spiele'], ['stats', 'Statistik']]) {
+      const b = el('button', tab === key ? 'on' : '', label);
+      b.onclick = () => { tab = key; render(); };
+      nav.append(b);
+    }
+    view.append(nav);
+  } else {
+    tab = 'bar';
+  }
   view.append(el('h2', '', player.name));
+  if (tab === 'me') { showMe(view, t); addSwitch(view); return; }
+  if (tab === 'games') { showGames(view, t); addSwitch(view); return; }
+  if (tab === 'stats') { showStats(view, t); addSwitch(view); return; }
   const grid = el('div', 'grid');
   const counts = state.counts['p' + me] || [];
   state.items.forEach((item, i) => {
@@ -105,9 +139,115 @@ function render() {
     undo.onclick = () => send(last, -1);
     view.append(undo);
   }
+  addSwitch(view);
+}
+function addSwitch(view) {
   const other = el('button', 'small', 'Ich bin jemand anderes');
   other.onclick = () => choose(null);
   view.append(other);
+}
+const mine = m => m.pa.includes(me) || m.pb.includes(me);
+// Platz des eigenen naechsten Spiels in der Warteschlange seines Boards.
+function myCall(t) {
+  const open = t.matches.filter(m => !m.done);
+  const next = open.find(m => m.live && mine(m)) || open.find(m => m.ready && mine(m));
+  if (!next) return '';
+  const queue = open.filter(m => m.board === next.board && m.ready)
+    .sort((a, b) => (b.live ? 1 : 0) - (a.live ? 1 : 0));
+  const place = queue.indexOf(next);
+  if (next.live || place === 0) return '🎯 Du bist dran! Board ' + next.board;
+  if (place === 1) return '⏳ Du bist gleich dran! Board ' + next.board;
+  return '';
+}
+function row(left, right) {
+  const r = el('div', 'row');
+  r.append(el('span', '', left), el('b', '', right));
+  return r;
+}
+function game(m, detail) {
+  const c = el('div', 'card' + (m.live && !m.done ? ' live' : ''));
+  const score = m.done || m.live;
+  c.append(row(m.a, score ? m.la : ''), row(m.b, score ? m.lb : ''));
+  const info = [];
+  if (m.live && !m.done) info.push('🔴 läuft');
+  if (!m.done && m.time) info.push('ca. ' + m.time + ' Uhr');
+  info.push('Board ' + m.board);
+  if (!m.done && m.sn) info.push(m.s === me ? 'Du schreibst!' : 'Schreiber: ' + m.sn);
+  c.append(el('div', 'muted', info.join(' · ')));
+  const n = v => v === null || v === undefined ? '–' : v;
+  if (detail && score && (m.u[0] !== null || m.bl[0] !== null)) {
+    c.append(el('div', 'muted', 'Unter 15: ' + n(m.u[0]) + ' : ' + n(m.u[1]) +
+      ' · Schwarze: ' + n(m.bl[0]) + ' : ' + n(m.bl[1])));
+  }
+  return c;
+}
+function showMe(view, t) {
+  const open = t.matches.filter(m => !m.done && mine(m));
+  view.append(el('h3', '', 'Dein nächstes Spiel'));
+  view.append(open.length ? game(open[0], true) : el('p', 'muted', 'Gerade kein Spiel für dich geplant.'));
+  const s = t.stats.find(x => x.p.includes(me));
+  if (s) {
+    view.append(el('h3', '', 'Deine Spielerkarte'));
+    const card = el('div', 'card');
+    card.append(el('div', 'big', s.n === null ? 'n. V.' : s.n.toFixed(1).replace('.', ',')),
+      el('div', 'muted', 'Ø 3-Dart-Average · ' + s.name + ' · ' + s.place));
+    t.columns.forEach((label, i) => card.append(row(label, s.v[i])));
+    view.append(card);
+  }
+  const writes = t.matches.filter(m => !m.done && m.s === me);
+  if (writes.length) {
+    view.append(el('h3', '', 'Hier schreibst du'));
+    writes.forEach(m => view.append(game(m)));
+  }
+  if (open.length > 1) {
+    view.append(el('h3', '', 'Deine weiteren Spiele'));
+    open.slice(1).forEach(m => view.append(game(m)));
+  }
+}
+function showWinner(view, t) {
+  if (!t.champion) return;
+  const c = el('div', 'card gold');
+  c.append(el('div', 'muted', '🏆 Turniersieger'), el('h2', '', t.champion));
+  view.append(c);
+}
+function showGames(view, t) {
+  showWinner(view, t);
+  const live = t.matches.filter(m => m.live && !m.done);
+  if (live.length) {
+    view.append(el('h3', '', 'Jetzt live'));
+    live.forEach(m => view.append(game(m, true)));
+  }
+  for (const table of t.tables) {
+    view.append(el('h3', '', table.name));
+    table.rows.forEach((r, i) => view.append(row((i + 1) + '. ' + r[0], r[1] + ' Pkt · ' + r[2])));
+  }
+  if (t.end) view.append(el('p', 'muted', 'Turnierende ca. ' + t.end + ' Uhr'));
+  let day = '';
+  for (const m of t.matches) {
+    if (m.day !== day) { day = m.day; view.append(el('h3', '', day)); }
+    view.append(game(m));
+  }
+}
+function showStats(view, t) {
+  showWinner(view, t);
+  if (t.kings.length) {
+    view.append(el('h3', '', '👑 Könige'));
+    t.kings.forEach(k => view.append(row(k[0] + ': ' + k[1], k[2])));
+  }
+  view.append(el('h3', '', 'Turnier in Zahlen'));
+  t.numbers.forEach(n => view.append(row(n[0], n[1])));
+  // Rangliste je Wert; Siege, Average, Checkout usw.
+  t.columns.forEach((label, i) => {
+    const num = v => parseFloat(String(v).replace('≈', '').replace(',', '.'));
+    const rows = t.stats.filter(s => num(s.v[i]) > 0).sort((a, b) => num(b.v[i]) - num(a.v[i]));
+    if (i === 0 || !rows.length) return;
+    view.append(el('h3', '', label));
+    rows.forEach((s, j) => view.append(row((j + 1) + '. ' + s.name, s.v[i])));
+  });
+  if (t.beer.length) {
+    view.append(el('h3', '', '🍺 Bier-König (Punkte)'));
+    t.beer.forEach((b, i) => view.append(row((i + 1) + '. ' + b[0], b[1])));
+  }
 }
 load();
 setInterval(() => { if (!document.hidden) load(); }, 4000);
