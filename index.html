@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>BassTournament Theke</title>
+<style>
+  body{margin:0;background:#15181b;color:#fff;font-family:system-ui,sans-serif;padding:16px}
+  h1{font-size:22px;margin:0 0 4px;color:#2ecc71}
+  #status{color:#999;font-size:14px;margin-bottom:12px;min-height:18px}
+  button{font:inherit;color:#fff;background:#2b3136;border:0;border-radius:12px;cursor:pointer;touch-action:manipulation}
+  .name{display:block;width:100%;padding:16px;margin:8px 0;font-size:20px;text-align:left}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .item{padding:16px 8px;font-size:18px}
+  .item b{display:block;font-size:40px}
+  .item:active{background:#2ecc71;color:#000}
+  .small{padding:12px 16px;margin-top:16px;margin-right:8px}
+</style>
+</head>
+<body>
+<h1 id="title">BassTournament</h1>
+<div id="status">Verbinde …</div>
+<div id="view"></div>
+<script>
+const DB = 'https://basstournament-default-rtdb.europe-west1.firebasedatabase.app';
+const room = location.hash.slice(1);
+const base = DB + '/r/' + encodeURIComponent(room) + '/';
+const icons = {beer:'🍺', mix:'🍹', shot:'🥃', water:'💧', 'food:Bockwurst':'🌭', 'food:Pizza':'🍕'};
+let state = null, pending = {}, me = null, last = null;
+try { me = Number(localStorage.getItem('me')) || null; } catch (e) {}
+
+const $ = id => document.getElementById(id);
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function choose(id) {
+  me = id; last = null;
+  try { id ? localStorage.setItem('me', id) : localStorage.removeItem('me'); } catch (e) {}
+  render();
+}
+async function load() {
+  if (!room) { $('status').textContent = 'Bitte den ganzen Link öffnen.'; return; }
+  try {
+    const [s, e] = await Promise.all(['state', 'events'].map(async p => {
+      const r = await fetch(base + p + '.json', {cache: 'no-store'});
+      if (!r.ok) throw new Error(r.status);
+      return r.json();
+    }));
+    state = s ? JSON.parse(s) : null;
+    pending = e || {};
+    $('status').textContent = !state ? 'Warte auf den Admin …'
+      : Object.keys(pending).length ? 'Gesendet, wartet auf das Admin-Gerät' : 'Verbunden';
+    render();
+  } catch (err) {
+    $('status').textContent = 'Keine Verbindung. Internet prüfen.';
+  }
+}
+async function send(key, n) {
+  $('status').textContent = 'Sende …';
+  try {
+    const r = await fetch(base + 'events.json', {method: 'POST',
+      body: JSON.stringify({p: me, k: key, n: n})});
+    if (!r.ok) throw new Error(r.status);
+    last = n > 0 ? key : null;
+    if (navigator.vibrate) navigator.vibrate(30);
+    await load();
+  } catch (err) {
+    $('status').textContent = 'Nicht gesendet. Bitte nochmal tippen.';
+  }
+}
+function render() {
+  if (!state) return;
+  $('title').textContent = state.title;
+  const view = $('view');
+  view.replaceChildren();
+  const player = state.players.find(p => p.id === me);
+  if (!player) {
+    view.append(el('p', '', 'Wer bist du?'));
+    for (const p of state.players) {
+      const b = el('button', 'name', p.name);
+      b.onclick = () => choose(p.id);
+      view.append(b);
+    }
+    return;
+  }
+  view.append(el('h2', '', player.name));
+  const grid = el('div', 'grid');
+  const counts = state.counts['p' + me] || [];
+  state.items.forEach((item, i) => {
+    const waiting = Object.values(pending)
+      .filter(x => x.p === me && x.k === item.k).reduce((s, x) => s + x.n, 0);
+    const b = el('button', 'item', (icons[item.k] || '🍽') + ' ' + item.name);
+    b.append(el('b', '', Math.max(0, (counts[i] || 0) + waiting)));
+    b.onclick = () => send(item.k, 1);
+    grid.append(b);
+  });
+  view.append(grid);
+  if (last) {
+    const item = state.items.find(x => x.k === last);
+    const undo = el('button', 'small', '↩ ' + (item ? item.name : '') + ' zurücknehmen');
+    undo.onclick = () => send(last, -1);
+    view.append(undo);
+  }
+  const other = el('button', 'small', 'Ich bin jemand anderes');
+  other.onclick = () => choose(null);
+  view.append(other);
+}
+load();
+setInterval(() => { if (!document.hidden) load(); }, 4000);
+</script>
+</body>
+</html>
