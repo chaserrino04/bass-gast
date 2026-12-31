@@ -41,6 +41,17 @@
   input[type=text]{font:inherit;width:100%;box-sizing:border-box;padding:10px;text-align:center;background:#22272b;color:#fff;border:1px solid #444;border-radius:8px}
   .go{display:block;width:100%;padding:16px;margin-top:10px;font-size:18px;font-weight:800;background:#2ecc71;color:#000}
   .gold{background:linear-gradient(#8a6a1f,#3a2c0a)}
+  nav.many{grid-template-columns:repeat(3,1fr)}
+  .sticky{position:sticky;top:0;background:#15181b;z-index:2;padding:4px 0;border-bottom:1px solid #2b3136}
+  .sticky h3{margin:6px 0}
+  input[type=password]{font:inherit;width:100%;box-sizing:border-box;padding:14px;margin-top:8px;background:#22272b;color:#fff;border:1px solid #444;border-radius:8px}
+  label{display:block;margin-top:10px;color:#999;font-size:13px}
+  .pc{background:#22272b;border:2px solid #3a4248;border-radius:16px;padding:12px;margin:8px 0;text-align:center}
+  .pc.frame{border:4px solid #ffc83d;background:linear-gradient(#4a3a10,#22272b 45%)}
+  .pc img,.pc .ph{width:120px;height:120px;border-radius:60px;object-fit:cover;background:#2b3136;display:inline-flex;align-items:center;justify-content:center;font-size:46px}
+  .pc.small{margin:0;padding:8px}
+  .pc.small img,.pc.small .ph{width:64px;height:64px;font-size:26px}
+  .badge{display:inline-block;border:2px solid;border-radius:20px;padding:2px 10px;margin:3px;font-weight:800;font-size:13px}
 </style>
 </head>
 <body>
@@ -49,15 +60,22 @@
 <div id="view"></div>
 <script>
 const DB = 'https://basstournament-default-rtdb.europe-west1.firebasedatabase.app';
-const room = location.hash.slice(1);
+// „.z“ am Ende: Zuschauer-Link, nur zum Ansehen.
+const viewer = location.hash.endsWith('.z');
+const room = location.hash.slice(1).replace(/\.z$/, '');
 const base = DB + '/r/' + encodeURIComponent(room) + '/';
-const icons = {beer:'🍺', mix:'🍹', shot:'🥃', water:'💧', 'food:Bockwurst':'🌭', 'food:Pizza':'🍕'};
+const icons = {beer:'🍺', mix:'🍹', liquor:'🍸', shot:'🥃', water:'💧', 'food:Bockwurst':'🌭', 'food:Pizza':'🍕'};
 let state = null, pending = {}, me = null, last = null, tab = 'bar', shownCall = '';
-try { me = Number(localStorage.getItem('me')) || null; } catch (e) {}
+let pin = null, pub = null, pubVer = null, shownCard = null, choosing = null, beatT = null;
+try {
+  me = Number(localStorage.getItem('me')) || null;
+  pin = localStorage.getItem('pin');
+} catch (e) {}
+if (viewer) { me = null; pin = null; tab = 'games'; }
 
 const tallies = ['s180','s170','s160','s140','s100'];
 let seen = '', entry = null, cmp = {a: null, b: null, all: false};
-const statKeys = [['avg','3-Dart-Avg'],['co','Checkout %'],['first9','First-9'],['until170','Avg bis 170'],['hco','High Finish'],['darts','Darts'],['s60','60+'],['s100','100+'],['s120','120+'],['s140','140+'],['s160','160+'],['s170','170+'],['s180','180']];
+const statKeys = [['avg','3-Dart-Avg'],['co','Checkout %'],['first9','Erste 9'],['until170','Bis 170'],['hco','Höchstes Finish'],['hv','Höchster Wurf'],['darts','Darts'],['s60','60+'],['s100','100+'],['s120','120+'],['s140','140+'],['s160','160+'],['s170','170+'],['s180','180']];
 let aliveT = null, aliveSeen = 0, locked = false;
 const $ = id => document.getElementById(id);
 function el(tag, cls, text) {
@@ -66,10 +84,57 @@ function el(tag, cls, text) {
   if (text !== undefined) e.textContent = text;
   return e;
 }
-function choose(id) {
-  me = id; last = null;
-  try { id ? localStorage.setItem('me', id) : localStorage.removeItem('me'); } catch (e) {}
+async function sha(text) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function choose(id, hash) {
+  me = id; pin = id ? hash : null; last = null; choosing = null;
+  try {
+    if (id) { localStorage.setItem('me', id); localStorage.setItem('pin', hash); }
+    else { localStorage.removeItem('me'); localStorage.removeItem('pin'); }
+  } catch (e) {}
   render();
+}
+// Name wählen, dann Passwort: beim ersten Mal neu vergeben.
+function showLogin(view) {
+  const people = pub ? pub.cards : state.players;
+  if (!choosing) {
+    view.append(el('p', '', 'Wer bist du?'));
+    for (const p of people) {
+      const b = el('button', 'name', p.name);
+      b.onclick = () => { choosing = p.id; render(); };
+      view.append(b);
+    }
+    return;
+  }
+  const person = people.find(p => p.id === choosing);
+  const known = (state.pk || {})[choosing];
+  const back = el('button', 'small', '‹ Zurück');
+  back.onclick = () => { choosing = null; render(); };
+  view.append(back, el('h2', '', person ? person.name : ''),
+    el('p', 'muted', known ? 'Dein Passwort:' : 'Erstes Mal: Vergib ein Passwort, auch ganz einfach (z. B. „1“). Bitte keines, das du woanders benutzt.'));
+  const one = el('input'), two = el('input');
+  one.type = two.type = 'password';
+  one.placeholder = 'Passwort'; two.placeholder = 'Passwort wiederholen';
+  view.append(one);
+  if (!known) view.append(two);
+  const ok = el('button', 'go', known ? 'Anmelden' : 'Passwort speichern');
+  ok.onclick = async () => {
+    const id = choosing;
+    const hash = await sha(room + '|' + id + '|' + one.value);
+    if (known) {
+      if (await sha(hash) !== known) { alert('Falsches Passwort. Vergessen? Der Admin kann es zurücksetzen.'); return; }
+    } else {
+      if (!one.value) { alert('Bitte ein Passwort eintippen.'); return; }
+      if (one.value !== two.value) { alert('Die Passwörter sind verschieden.'); return; }
+      if (refuse()) return;
+      try { await post('events', {p: id, x: 'pw', h: hash}); }
+      catch (e) { alert('Nicht gesendet. Bitte nochmal.'); return; }
+    }
+    choose(id, hash);
+  };
+  view.append(ok);
 }
 function light(color, text) {
   const dot = el('span', 'dot ' + color);
@@ -85,29 +150,41 @@ function checkAlive(a) {
   locked = !!a.off || Date.now() - aliveSeen > 40000;
 }
 function refuse() {
-  if (locked) alert('Tablet offline – Eintragen ist gerade nicht möglich.');
+  if (locked) alert('Tablet ist aus – gerade nur ansehen.');
   return locked;
 }
 async function load() {
   if (!room) { $('status').textContent = 'Bitte den ganzen Link öffnen.'; return; }
   try {
-    const [s, e, a] = await Promise.all(['state', 'events', 'alive'].map(async p => {
+    const [s, e, a, beat] = await Promise.all(['state', 'events', 'alive', 'scans/beat'].map(async p => {
       const r = await fetch(base + p + '.json', {cache: 'no-store'});
       if (!r.ok) throw new Error(r.status);
       return r.json();
     }));
-    checkAlive(a);
+    // „beat“ kommt nur, solange das Tablet läuft; „alive“ kennt auch die Sperre.
+    checkAlive(beat ? {t: beat, off: a && a.off} : a);
     const changed = JSON.stringify([s, e]) !== seen;
     seen = JSON.stringify([s, e]);
     state = s ? JSON.parse(s) : null;
     pending = e || {};
+    let fresh = false;
+    if (state && state.ver !== pubVer) {
+      const r = await fetch(base + 'scans/pub.json', {cache: 'no-store'});
+      if (r.ok) { pub = await r.json(); pubVer = state.ver; fresh = true; }
+    }
+    // Passwort wurde nicht angenommen oder zurückgesetzt: neu anmelden.
+    if (state && me && pin && !Object.values(pending).some(x => x.p === me && x.x === 'pw')) {
+      const known = (state.pk || {})[me];
+      if (known && known !== await sha(pin)) choose(null);
+    }
     const waiting = Object.keys(pending).length > 0;
     light(locked ? 'red' : !state || waiting ? 'yellow' : 'green',
-      locked ? 'Tablet offline – Eintragen gerade nicht möglich'
+      locked ? 'Tablet ist aus – nur ansehen'
       : !state ? 'Warte auf den Admin …'
       : waiting ? 'Gesendet, wartet auf das Admin-Gerät' : 'Verbunden');
-    if (tab === 'entry' && entry) { updateEntry(); await checkScan(); }
-    else if (changed) { const y = window.scrollY; render(); window.scrollTo(0, y); }
+    if (tab === 'entry' && entry && document.querySelector('.num')) { updateEntry(); await checkScan(); }
+    else if (tab === 'edit' || document.activeElement && document.activeElement.tagName === 'INPUT') { /* nicht beim Tippen neu zeichnen */ }
+    else if (changed || fresh) { const y = window.scrollY; render(); window.scrollTo(0, y); }
   } catch (err) {
     light('red', 'Keine Verbindung. Internet prüfen.');
   }
@@ -117,7 +194,7 @@ async function send(key, n) {
   $('status').textContent = 'Sende …';
   try {
     const r = await fetch(base + 'events.json', {method: 'POST',
-      body: JSON.stringify({p: me, k: key, n: n})});
+      body: JSON.stringify({p: me, k: key, n: n, h: pin})});
     if (!r.ok) throw new Error(r.status);
     last = n > 0 ? key : null;
     if (navigator.vibrate) navigator.vibrate(30);
@@ -132,36 +209,38 @@ function render() {
   const view = $('view');
   view.replaceChildren();
   if (tab === 'entry' && showEntry(view)) return;
-  const player = state.players.find(p => p.id === me);
-  if (!player) {
-    view.append(el('p', '', 'Wer bist du?'));
-    for (const p of state.players) {
-      const b = el('button', 'name', p.name);
-      b.onclick = () => choose(p.id);
-      view.append(b);
-    }
-    return;
-  }
+  const player = viewer ? null
+    : (pub && pub.cards.find(p => p.id === me)) || state.players.find(p => p.id === me);
+  if (!viewer && (!player || !pin)) { showLogin(view); return; }
   const t = state.t;
-  if (t) {
+  if (t && player) {
     const call = myCall(t);
     if (call) view.append(el('div', 'call', call));
     if (call && call !== shownCall && navigator.vibrate) navigator.vibrate([200, 100, 200]);
     shownCall = call;
-    const nav = el('nav');
-    for (const [key, label] of [['bar', 'Theke'], ['me', 'Ich'], ['games', 'Spiele'], ['stats', 'Statistik']]) {
-      const b = el('button', tab === key ? 'on' : '', label);
-      b.onclick = () => { tab = key; render(); };
-      nav.append(b);
-    }
-    view.append(nav);
-  } else {
-    tab = 'bar';
   }
+  const tabs = viewer ? [['games', 'Spiele'], ['tree', 'Baum'], ['stats', 'Statistik'], ['cards', 'Karten'], ['past', 'Früher']]
+    : [['bar', 'Theke'], ['me', 'Ich'], ['games', 'Spiele'], ['tree', 'Baum'], ['stats', 'Statistik'], ['cards', 'Karten']];
+  if (tab === 'edit' && player) { showEdit(view, player); return; }
+  if (!tabs.some(x => x[0] === tab)) tab = viewer ? 'games' : 'bar';
+  const nav = el('nav', 'many');
+  for (const [key, label] of tabs) {
+    const b = el('button', tab === key ? 'on' : '', label);
+    b.onclick = () => { tab = key; shownCard = null; render(); };
+    nav.append(b);
+  }
+  view.append(nav);
+  if (viewer) view.append(el('p', 'muted', '👀 Zuschauer: nur ansehen'));
+  if (tab === 'cards') showCards(view);
+  else if (tab === 'past') showHistory(view, null);
+  else if (!t && (tab === 'games' || tab === 'tree' || tab === 'stats')) view.append(el('p', 'muted', 'Gerade läuft kein Turnier.'));
+  else if (tab === 'games') showGames(view, t);
+  else if (tab === 'tree') showTree(view, t);
+  else if (tab === 'stats') showStats(view, t);
+  if (viewer) return;
+  if (tab !== 'bar' && tab !== 'me') { addSwitch(view); return; }
   view.append(el('h2', '', player.name));
   if (tab === 'me') { showMe(view, t); addSwitch(view); return; }
-  if (tab === 'games') { showGames(view, t); addSwitch(view); return; }
-  if (tab === 'stats') { showStats(view, t); addSwitch(view); return; }
   const grid = el('div', 'grid');
   const counts = state.counts['p' + me] || [];
   state.items.forEach((item, i) => {
@@ -182,11 +261,12 @@ function render() {
   addSwitch(view);
 }
 function addSwitch(view) {
+  if (viewer) return;
   const other = el('button', 'small', 'Ich bin jemand anderes');
   other.onclick = () => choose(null);
   view.append(other);
 }
-const mine = m => m.pa.includes(me) || m.pb.includes(me);
+const mine = m => !viewer && (m.pa.includes(me) || m.pb.includes(me));
 const where = m => m.bn || 'Board ' + m.board;
 const special = m => m.bn && !m.bn.startsWith('Board');
 const badge = m => el('div', 'disc' + (m.e ? ' e' : ''), where(m));
@@ -216,21 +296,32 @@ function game(m, detail) {
   if (m.live && !m.done) info.push('🔴 läuft');
   if (!m.done && m.time) info.push('ca. ' + m.time + ' Uhr');
   if (!special(m)) info.push(where(m));
-  if (!m.done && m.sn) info.push(m.s === me ? 'Du schreibst!' : 'Schreiber: ' + m.sn);
+  if (!m.done && m.sn && !viewer) info.push(m.s === me ? 'Du schreibst!' : 'Schreiber: ' + m.sn);
   c.append(el('div', 'muted', info.join(' · ')));
   const n = v => v === null || v === undefined ? '–' : v;
   if (detail && score && (m.u[0] !== null || m.bl[0] !== null)) {
     c.append(el('div', 'muted', 'Unter 15: ' + n(m.u[0]) + ' : ' + n(m.u[1]) +
       ' · Miss: ' + n(m.bl[0]) + ' : ' + n(m.bl[1])));
   }
-  if (!m.done && m.ready && (mine(m) || m.s === me)) {
+  if (!viewer && !m.done && m.ready && (mine(m) || m.s === me)) {
     const b = el('button', 'go', '✏️ Eintragen');
-    b.onclick = () => { tab = 'entry'; entry = {t: state.t.id, m: m.id, values: {}, open: false, nonce: null, hint: ''}; render(); window.scrollTo(0, 0); };
+    b.onclick = () => { tab = 'entry'; entry = {t: state.t.id, m: m.id, values: {}, open: !!m.e, nonce: null, hint: ''}; remember(); render(); window.scrollTo(0, 0); };
     c.append(b);
   }
   return c;
 }
-function leave() { tab = 'me'; entry = null; render(); window.scrollTo(0, 0); }
+// Manche Handys laden die Seite neu, wenn die Kamera aufgeht: Eingabe merken.
+function remember() {
+  try {
+    if (entry) localStorage.setItem('entry', JSON.stringify({at: Date.now(), me: me, e: entry}));
+    else localStorage.removeItem('entry');
+  } catch (e) {}
+}
+try {
+  const kept = JSON.parse(localStorage.getItem('entry') || 'null');
+  if (!viewer && kept && kept.me === me && Date.now() - kept.at < 3600000) { entry = kept.e; tab = 'entry'; }
+} catch (e) {}
+function leave() { tab = 'me'; entry = null; remember(); render(); window.scrollTo(0, 0); }
 const current = () => state.t && state.t.id === entry.t ? state.t.matches.find(m => m.id === entry.m) : null;
 // Gespeicherter Stand plus noch nicht verarbeitete eigene Tipps.
 function value(m, side, key) {
@@ -244,7 +335,7 @@ function value(m, side, key) {
 }
 async function post(path, data) {
   if (locked) throw new Error('offline');
-  const r = await fetch(base + path + '.json', {method: 'POST', body: JSON.stringify(data)});
+  const r = await fetch(base + path + '.json', {method: 'POST', body: JSON.stringify({h: pin, ...data})});
   if (!r.ok) throw new Error(r.status);
 }
 async function tap(side, key, n) {
@@ -302,11 +393,13 @@ function showEntry(view) {
     view.append(el('div', 'call', '✅ Gespeichert: ' + m.a + ' ' + m.la + ':' + m.lb + ' ' + m.b));
     return true;
   }
-  const names = () => { const d = el('div', 'two'); d.append(el('h3', '', m.a), el('h3', '', m.b)); return d; };
+  const names = () => { const d = el('div', 'two sticky'); d.append(el('h3', '', m.a), el('h3', '', m.b)); return d; };
   const pair = (key, label) => { const d = el('div', 'two'); d.append(counter(0, key, label), counter(1, key, label)); return d; };
   if (m.e) entry.open = true;
   if (special(m)) view.append(badge(m));
-  view.append(el('p', 'muted', 'Best of ' + m.bo + (special(m) ? '' : ' · ' + where(m))), names(), pair('leg', 'Leg'),
+  // Die Namen bleiben beim Scrollen oben stehen.
+  view.append(names());
+  view.append(el('p', 'muted', 'Best of ' + m.bo + (special(m) ? '' : ' · ' + where(m))), pair('leg', 'Leg'),
     el('h3', '', 'Unter 15'), pair('u15', ''),
     el('h3', '', 'Miss'), el('p', 'muted', '(schwarzes Feld, nur bis Rest 40)'), pair('black', ''),
     el('h3', '', 'Hohe Aufnahmen'), el('p', 'muted', 'Freiwillig. Jede Aufnahme nur einmal antippen.'));
@@ -318,7 +411,7 @@ function showEntry(view) {
   view.append(el('h3', '', m.e ? 'E-Dart: von Hand eintragen' : 'Autodarts-Ergebnis'));
   const file = el('input');
   file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
-  file.onchange = () => { if (file.files[0]) upload(file.files[0]); file.value = ''; };
+  file.onchange = () => { remember(); if (file.files[0]) upload(file.files[0]); file.value = ''; };
   const photo = el('button', 'go', '📷 Foto hochladen');
   photo.onclick = () => file.click();
   const hint = el('p', '', entry.hint);
@@ -330,16 +423,16 @@ function showEntry(view) {
   toggle.onclick = () => { entry.open = !entry.open; render(); };
   if (!m.e) view.append(toggle);
   if (entry.open) {
-    view.append(names());
+    if (!m.e) view.append(el('p', 'muted', 'Alle Felder sind Pflicht. Steht bei Autodarts nur „–“, dann „-“ eintragen. Checkout geht auch als „1/3“.'));
     for (const [key, label] of statKeys) {
       const line = el('div', 'stat');
       const field = side => {
         const i = el('input');
-        i.type = 'text'; i.inputMode = 'decimal';
+        i.type = 'text'; i.inputMode = ['co', 'hco', 'until170'].includes(key) ? 'text' : 'decimal';
         const counted = m.c && m.c[side === 'a' ? 0 : 1][key];
-        i.placeholder = counted ? counted + ' (gezählt)' : 'n. V.';
+        i.placeholder = counted ? counted + ' (gezählt)' : (m.e || ['s120', 's160'].includes(key) ? 'n. V.' : 'Pflicht');
         i.value = entry.values[side + key] || '';
-        i.oninput = () => { entry.values[side + key] = i.value; };
+        i.oninput = () => { entry.values[side + key] = i.value; remember(); };
         return i;
       };
       line.append(field('a'), el('span', '', label), field('b'));
@@ -372,15 +465,30 @@ async function finish() {
     alert('Die Legs sind noch nicht fertig: Best of ' + m.bo + ' braucht ' + need + ' Legs zum Sieg.');
     return;
   }
-  const stats = {a: {}, b: {}};
-  for (const side of ['a', 'b']) {
+  const stats = {a: {}, b: {}}, missing = [];
+  const required = ['avg','co','first9','until170','hco','hv','darts','s60','s100','s140','s170','s180'];
+  for (const [index, side] of ['a', 'b'].entries()) {
     for (const [key, label] of statKeys) {
-      const text = String(entry.values[side + key] || '').trim().replace(',', '.');
-      if (!text) continue;
-      const v = Number(text);
+      let text = String(entry.values[side + key] || '').trim().replace(',', '.').replace('%', '');
+      const counted = m.c && m.c[index][key];
+      if (!text) {
+        if (!m.e && required.includes(key) && !counted) missing.push((index ? m.b : m.a) + ': ' + label);
+        continue;
+      }
+      if (['co', 'hco', 'until170'].includes(key) && (text === '-' || text === '–')) continue;
+      let v = Number(text);
+      if (key === 'co' && text.includes('/')) {
+        const [hit, tries] = text.split('/').map(Number);
+        v = tries >= hit && hit >= 0 ? (tries ? Math.round(hit * 1000 / tries) / 10 : 0) : NaN;
+      }
       if (!Number.isFinite(v) || v < 0) { alert('Ungültiger Wert bei ' + label); return; }
       stats[side][key] = v;
     }
+  }
+  if (missing.length) {
+    entry.open = true; remember(); render();
+    alert('Es fehlen noch Pflichtfelder:\n' + missing.slice(0, 8).join('\n') + (missing.length > 8 ? '\n… und ' + (missing.length - 8) + ' weitere' : ''));
+    return;
   }
   if (!confirm('Stimmt alles?\n\n' + m.a + '  ' + la + ' : ' + lb + '  ' + m.b +
       '\n\nDanach kann nur noch der Admin etwas ändern.')) return;
@@ -392,11 +500,11 @@ async function finish() {
   } catch (err) { alert('Nicht gesendet. Bitte nochmal speichern.'); }
 }
 function setHint(text) { entry.hint = text; const h = $('hint'); if (h) h.textContent = text; }
-function shrink(file) {
+function shrink(file, size = 2000) {
   return new Promise((done, fail) => {
     const img = new Image();
     img.onload = () => {
-      const f = Math.min(1, 2000 / Math.max(img.width, img.height));
+      const f = Math.min(1, size / Math.max(img.width, img.height));
       const c = document.createElement('canvas');
       c.width = Math.round(img.width * f); c.height = Math.round(img.height * f);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
@@ -415,13 +523,20 @@ async function upload(file) {
     const nonce = Date.now() + '-' + me;
     await post('photos', {p: me, t: entry.t, m: entry.m, img: img, nonce: nonce});
     entry.nonce = nonce;
+    entry.sent = Date.now();
     setHint('Foto wird auf dem Admin-Gerät ausgelesen …');
+    remember();
   } catch (err) { setHint('Hochladen fehlgeschlagen. Bitte nochmal.'); }
 }
 async function checkScan() {
   if (!entry || !entry.nonce) return;
   const r = await fetch(base + 'scans/p' + me + '.json', {cache: 'no-store'});
   const s = r.ok ? await r.json() : null;
+  if (entry && entry.nonce && (!s || s.nonce !== entry.nonce) && Date.now() - entry.sent > 45000) {
+    entry.nonce = null;
+    setHint('Keine Antwort vom Tablet. Ist die App dort offen? Sonst von Hand eintragen.');
+    return;
+  }
   if (!s || !entry || s.nonce !== entry.nonce) return;
   entry.nonce = null;
   if (s.error || !s.count) { entry.open = true; entry.hint = 'Nichts erkannt. Bitte neues Foto oder von Hand eintragen.'; render(); return; }
@@ -432,24 +547,16 @@ async function checkScan() {
     }
   }
   entry.open = true;
+  remember();
   entry.hint = s.count + ' Werte erkannt. Bitte alle prüfen!' +
     (s.found ? '' : ' Namen nicht erkannt: Seiten prüfen und ggf. tauschen.') +
     (s.la === null || s.la === undefined ? '' : ' Legs laut Foto: ' + s.la + ':' + s.lb + '.');
   render();
 }
-function showMe(view, t) {
+function showMyGames(view, t) {
   const open = t.matches.filter(m => !m.done && mine(m));
   view.append(el('h3', '', 'Dein nächstes Spiel'));
   view.append(open.length ? game(open[0], true) : el('p', 'muted', 'Gerade kein Spiel für dich geplant.'));
-  const s = t.stats.find(x => x.p.includes(me));
-  if (s) {
-    view.append(el('h3', '', 'Deine Spielerkarte'));
-    const card = el('div', 'card');
-    card.append(el('div', 'big', s.n === null ? 'n. V.' : s.n.toFixed(1).replace('.', ',')),
-      el('div', 'muted', 'Ø 3-Dart-Average · ' + s.name + ' · ' + s.place));
-    t.columns.forEach((label, i) => card.append(row(label, s.v[i])));
-    view.append(card);
-  }
   const writes = t.matches.filter(m => !m.done && m.s === me);
   if (writes.length) {
     view.append(el('h3', '', 'Hier schreibst du'));
@@ -459,6 +566,134 @@ function showMe(view, t) {
     view.append(el('h3', '', 'Deine weiteren Spiele'));
     open.slice(1).forEach(m => view.append(game(m)));
   }
+  const done = t.matches.filter(m => m.done && mine(m));
+  if (done.length) {
+    view.append(el('h3', '', 'Deine gespielten Spiele'));
+    done.forEach(m => view.append(game(m, true)));
+  }
+}
+function showMe(view, t) {
+  const card = pub && pub.cards.find(c => c.id === me);
+  if (t) showMyGames(view, t);
+  if (card) {
+    view.append(el('h3', '', 'Deine Spielerkarte'), playerCard(card));
+    const edit = el('button', 'go', '✏️ Karte bearbeiten');
+    edit.onclick = () => { if (refuse()) return; tab = 'edit'; render(); window.scrollTo(0, 0); };
+    view.append(edit);
+  }
+  showHistory(view, me);
+}
+const initials = c => c.name.replace(/[^\p{L} ]/gu, '').trim().split(/\s+/).map(x => x[0]).slice(0, 2).join('');
+function face(c) {
+  if (!c.photo) return el('div', 'ph', initials(c));
+  const img = el('img');
+  img.src = 'data:image/jpeg;base64,' + c.photo;
+  return img;
+}
+function playerCard(c, small) {
+  const box = el('div', 'pc' + (c.gold ? ' frame' : '') + (small ? ' small' : ''));
+  box.append(face(c), el('h2', '', c.name));
+  const full = (c.first + ' ' + c.last).trim();
+  if (full && !c.name.includes(full)) box.append(el('div', '', full));
+  if (c.nick) box.append(el('div', 'muted', '„' + c.nick + '“'));
+  const badges = el('div');
+  const badge = (text, color) => { const b = el('span', 'badge', text); b.style.borderColor = b.style.color = color; badges.append(b); };
+  badge('🍺 ' + c.level, c.color);
+  if (c.wins) badge('🏆 Turniersieger' + (c.wins > 1 ? ' ×' + c.wins : ''), '#ffc83d');
+  if (c.theke) badge('👑 Thekenkönig' + (c.theke > 1 ? ' ×' + c.theke : ''), '#f2a900');
+  box.append(badges);
+  const gear = [c.dartName, c.dartWeight ? c.dartWeight + ' g' : ''].filter(x => x).join(' · ');
+  if (gear) box.append(el('div', '', '🎯 ' + gear));
+  if (c.song) box.append(el('div', '', '🎵 ' + c.song));
+  if (!small) {
+    box.append(el('div', 'muted', 'Alltime · ' + c.points + ' Theken-Punkte'));
+    state.all.columns.forEach((label, i) => box.append(row(label, c.v[i])));
+  }
+  return box;
+}
+function showCards(view) {
+  if (!pub) { view.append(el('p', 'muted', 'Karten werden geladen …')); return; }
+  const chosen = pub.cards.find(c => c.id === shownCard);
+  if (chosen) {
+    const back = el('button', 'small', '‹ Alle Karten');
+    back.onclick = () => { shownCard = null; render(); };
+    view.append(back, playerCard(chosen));
+    return;
+  }
+  const grid = el('div', 'grid');
+  for (const c of pub.cards) {
+    const box = playerCard(c, true);
+    box.onclick = () => { shownCard = c.id; render(); window.scrollTo(0, 0); };
+    grid.append(box);
+  }
+  view.append(grid);
+}
+function showTree(view, t) {
+  if (!t.tree) { view.append(el('p', 'muted', 'Dieses Turnier hat keinen Turnierbaum.')); return; }
+  if (t.tree.preview) view.append(el('p', 'muted', 'Vorschau nach dem aktuellen Tabellenstand. Ändert sich live.'));
+  for (const round of t.tree.rounds) {
+    view.append(el('h3', '', round.title));
+    for (const g of round.games) {
+      const c = el('div', 'card');
+      if (t.tree.preview) c.style.opacity = '.75';
+      c.append(row(g.a, g.done ? g.la : ''), row(g.b, g.done ? g.lb : ''));
+      if (g.time) c.append(el('div', 'muted', 'ca. ' + g.time + ' Uhr'));
+      view.append(c);
+    }
+  }
+}
+// Frühere Turniere; mit „who“ nur die eigenen Spiele.
+function showHistory(view, who) {
+  const list = pub ? pub.history.filter(h => who === null || h.places[who]) : [];
+  if (!list.length) return;
+  view.append(el('h3', '', who === null ? 'Frühere Turniere' : 'Deine früheren Turniere'));
+  for (const h of list) {
+    const d = el('details', 'card');
+    const date = h.date.split('-').reverse().join('.');
+    d.append(el('summary', '', h.name + ' · ' + date + (who === null ? '' : ' · ' + h.places[who])),
+      el('div', 'muted', '🏆 ' + h.champion));
+    for (const m of h.matches) {
+      if (who !== null && !m.pa.includes(who) && !m.pb.includes(who)) continue;
+      d.append(row(m.a + ' – ' + m.b, m.la + ':' + m.lb));
+    }
+    view.append(d);
+  }
+}
+function showEdit(view, card) {
+  const back = el('button', 'small', '‹ Zurück');
+  back.onclick = () => { tab = 'me'; render(); };
+  view.append(back, el('h2', '', 'Karte bearbeiten'));
+  const inputs = {};
+  let photo = null;
+  for (const [key, label] of [['first', 'Vorname'], ['last', 'Nachname'], ['nick', 'Spitzname'],
+      ['dartName', 'Meine Pfeile (Name)'], ['dartWeight', 'Gewicht in Gramm'], ['song', 'Einlauflied']]) {
+    const i = el('input');
+    i.type = 'text'; i.maxLength = 40; i.value = card[key] || '';
+    inputs[key] = i;
+    view.append(el('label', '', label), i);
+  }
+  const file = el('input');
+  file.type = 'file'; file.accept = 'image/*';
+  const hint = el('p', 'muted', '');
+  file.onchange = async () => {
+    if (!file.files[0]) return;
+    try { photo = await shrink(file.files[0], 320); hint.textContent = 'Bild gewählt.'; }
+    catch (e) { hint.textContent = 'Bild geht nicht. Bitte ein anderes.'; }
+  };
+  view.append(el('label', '', 'Neues Bild'), file, hint);
+  const save = el('button', 'go', 'Speichern');
+  save.onclick = async () => {
+    if (refuse()) return;
+    const data = {p: me, x: 'profile'};
+    for (const key in inputs) data[key] = inputs[key].value;
+    if (photo) data.photo = photo;
+    try {
+      await post('events', data);
+      alert('Gesendet. In ein paar Sekunden ist deine Karte aktuell.');
+      tab = 'me'; await load(); render();
+    } catch (e) { alert('Nicht gesendet. Bitte nochmal.'); }
+  };
+  view.append(save);
 }
 function showWinner(view, t) {
   if (!t.champion) return;
@@ -491,7 +726,7 @@ function showCompare(view, t) {
   view.append(el('h3', '', '⚔️ Spielervergleich'));
   const list = cmp.all ? (state.all ? state.all.players : [])
     : t.stats.map((s, i) => ({id: i, name: s.name, p: s.p, v: s.v}));
-  const own = list.find(x => cmp.all ? x.id === me : x.p.includes(me));
+  const own = viewer ? null : list.find(x => cmp.all ? x.id === me : x.p.includes(me));
   const find = (id, fallback) => list.find(x => x.id === id) || fallback;
   const a = find(cmp.a, own || list[0]);
   const b = find(cmp.b, list.find(x => x !== a));
@@ -515,6 +750,14 @@ function showCompare(view, t) {
     picks.append(s);
   }
   view.append(picks);
+  if (pub) {
+    const cards = el('div', 'two');
+    for (const x of [a, b]) {
+      const c = pub.cards.find(c => cmp.all ? c.id === x.id : x.p.includes(c.id));
+      cards.append(c ? playerCard(c, true) : el('div'));
+    }
+    view.append(cards);
+  }
   const num = v => parseFloat(String(v).replace('≈', '').replace(',', '.'));
   t.columns.forEach((label, i) => {
     const line = el('div', 'stat');
@@ -546,7 +789,7 @@ function showStats(view, t) {
     rows.forEach((s, j) => view.append(row((j + 1) + '. ' + s.name, s.v[i])));
   });
   if (t.beer.length) {
-    view.append(el('h3', '', '🍺 Bier-König (Punkte)'));
+    view.append(el('h3', '', '👑 Thekenkönig (Punkte)'));
     t.beer.forEach((b, i) => view.append(row((i + 1) + '. ' + b[0], b[1])));
   }
 }
