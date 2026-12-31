@@ -41,7 +41,17 @@
   input[type=text]{font:inherit;width:100%;box-sizing:border-box;padding:10px;text-align:center;background:#22272b;color:#fff;border:1px solid #444;border-radius:8px}
   .go{display:block;width:100%;padding:16px;margin-top:10px;font-size:18px;font-weight:800;background:#2ecc71;color:#000}
   .gold{background:linear-gradient(#8a6a1f,#3a2c0a)}
-  nav.many{grid-template-columns:repeat(3,1fr)}
+  nav.many{grid-template-columns:repeat(4,1fr)}
+  nav.many button{font-size:12px}
+  .over{position:fixed;inset:0;background:#15181bf5;z-index:10;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px}
+  .over .call{font-size:34px;width:100%;box-sizing:border-box}
+  #tv{position:fixed;inset:0;background:#101315;z-index:9;overflow:auto;padding:3vmin;font-size:max(17px,3.2vmin)}
+  #tv h2{color:#2ecc71;margin:0 0 2vmin;font-size:1.7em;text-align:center}
+  #tv .row{padding:1vmin 0;font-size:1.25em}
+  #tv .card{font-size:1.15em}
+  #tvclose{position:fixed;right:10px;bottom:10px;padding:10px 16px;opacity:.7;z-index:11}
+  .chips{margin:4px 0}
+  svg.form{width:100%;height:auto;background:#1b2024;border-radius:12px}
   .sticky{position:sticky;top:0;background:#15181b;z-index:2;padding:4px 0;border-bottom:1px solid #2b3136}
   .sticky h3{margin:6px 0}
   input[type=password]{font:inherit;width:100%;box-sizing:border-box;padding:14px;margin-top:8px;background:#22272b;color:#fff;border:1px solid #444;border-radius:8px}
@@ -96,6 +106,17 @@ function choose(id, hash) {
   } catch (e) {}
   render();
 }
+const waiting = () => Object.keys(pending).sort().map(k => pending[k]).filter(x => x);
+// Gültige Prüfsumme samt Eintragungen, die noch aufs Tablet warten.
+async function pkOf(id) {
+  let k = (state.pk || {})[id] || null;
+  for (const x of waiting()) {
+    if (x.p !== id) continue;
+    if (x.x === 'pw' && !k) k = await sha(x.h);
+    else if (x.x === 'newpw' && await sha(x.h) === k) k = await sha(x.nh);
+  }
+  return k;
+}
 // Name wählen, dann Passwort: beim ersten Mal neu vergeben.
 function showLogin(view) {
   const people = pub ? pub.cards : state.players;
@@ -109,7 +130,7 @@ function showLogin(view) {
     return;
   }
   const person = people.find(p => p.id === choosing);
-  const known = (state.pk || {})[choosing];
+  const known = (state.pk || {})[choosing] || waiting().some(x => x.p === choosing && x.x === 'pw');
   const back = el('button', 'small', '‹ Zurück');
   back.onclick = () => { choosing = null; render(); };
   view.append(back, el('h2', '', person ? person.name : ''),
@@ -124,12 +145,11 @@ function showLogin(view) {
     const id = choosing;
     const hash = await sha(room + '|' + id + '|' + one.value);
     if (known) {
-      if (await sha(hash) !== known) { alert('Falsches Passwort. Vergessen? Der Admin kann es zurücksetzen.'); return; }
+      if (await sha(hash) !== await pkOf(id)) { alert('Falsches Passwort. Vergessen? Der Admin kann es zurücksetzen.'); return; }
     } else {
       if (!one.value) { alert('Bitte ein Passwort eintippen.'); return; }
       if (one.value !== two.value) { alert('Die Passwörter sind verschieden.'); return; }
-      if (refuse()) return;
-      try { await post('events', {p: id, x: 'pw', h: hash}); }
+      try { await post('events', {p: id, x: 'pw', h: hash}, true); }
       catch (e) { alert('Nicht gesendet. Bitte nochmal.'); return; }
     }
     choose(id, hash);
@@ -180,17 +200,19 @@ async function load() {
       }
     }
     // Passwort wurde nicht angenommen oder zurückgesetzt: neu anmelden.
-    if (state && me && pin && !Object.values(pending).some(x => x.p === me && x.x === 'pw')) {
-      const known = (state.pk || {})[me];
+    let justChanged = 0;
+    try { justChanged = Number(localStorage.getItem('changed')) || 0; } catch (e) {}
+    if (state && me && pin && Date.now() - justChanged > 90000) {
+      const known = await pkOf(me);
       if (known && known !== await sha(pin)) choose(null);
     }
-    const waiting = Object.keys(pending).length > 0;
-    light(locked ? 'red' : !state || waiting ? 'yellow' : 'green',
-      locked ? 'Tablet ist aus – nur ansehen'
+    const open = Object.keys(pending).length > 0;
+    light(locked ? 'red' : !state || open ? 'yellow' : 'green',
+      locked ? 'Tablet ist aus – Theke und Profil gehen trotzdem'
       : !state ? 'Warte auf den Admin …'
-      : waiting ? 'Gesendet, wartet auf das Admin-Gerät' : 'Verbunden');
+      : open ? 'Gesendet, wartet auf das Admin-Gerät' : 'Verbunden');
     if (tab === 'entry' && entry && document.querySelector('.num')) { updateEntry(); await checkScan(); }
-    else if (tab === 'edit' || document.activeElement && document.activeElement.tagName === 'INPUT') { /* nicht beim Tippen neu zeichnen */ }
+    else if (tab === 'edit' || document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName)) { /* nicht beim Tippen neu zeichnen */ }
     else if (changed || fresh) { const y = window.scrollY; render(); window.scrollTo(0, y); }
   } catch (err) {
     // Beim naechsten Mal neu zeichnen, sonst bliebe die Seite leer.
@@ -199,19 +221,135 @@ async function load() {
     light('red', state ? 'Anzeigefehler: ' + err.message : 'Keine Verbindung. Internet prüfen.');
   }
 }
-async function send(key, n) {
-  if (refuse()) return;
+async function send(key, n, at) {
   $('status').textContent = 'Sende …';
+  const time = at || Date.now();
   try {
-    const r = await fetch(base + 'events.json', {method: 'POST',
-      body: JSON.stringify({p: me, k: key, n: n, h: pin})});
-    if (!r.ok) throw new Error(r.status);
-    last = n > 0 ? key : null;
+    await post('events', {p: me, k: key, n: n, at: time}, true);
+    setLast(n > 0 ? {p: me, k: key, at: time, when: Date.now()} : null);
     if (navigator.vibrate) navigator.vibrate(30);
     await load();
+    render();
   } catch (err) {
     $('status').textContent = 'Nicht gesendet. Bitte nochmal tippen.';
   }
+}
+// Letztes Getränk, fünf Minuten lang zurücknehmbar.
+function setLast(v) {
+  last = v;
+  try { v ? localStorage.setItem('drink', JSON.stringify(v)) : localStorage.removeItem('drink'); } catch (e) {}
+}
+try { last = JSON.parse(localStorage.getItem('drink') || 'null'); } catch (e) {}
+const itemName = k => (state.items.find(x => x.k === k) || {name: k}).name;
+const nameOf = id => (((pub && pub.cards) || state.players).find(p => p.id === id) || {name: '?'}).name;
+const num1 = v => String(Math.round(v * 10) / 10).replace('.', ',');
+// Theken-Punkte samt noch nicht verarbeiteter Getränke.
+function points(all) {
+  const th = state.theke || {pts: {}, now: {}, all: {}, part: []};
+  const sum = Object.assign({}, all ? th.all : th.now);
+  for (const x of waiting()) {
+    if (x.x || !x.k || (!all && !(state.tour && th.part.includes(x.p)))) continue;
+    sum[x.p] = Math.max(0, (sum[x.p] || 0) + x.n * (th.pts[x.k] || 0));
+  }
+  return Object.entries(sum).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]);
+}
+function ranking(view, title, list) {
+  if (!list.length) return;
+  view.append(el('h3', '', title));
+  list.forEach(([id, v], i) => view.append(row((i + 1) + '. ' + nameOf(Number(id)), num1(v))));
+}
+function showBoard(view) {
+  if (state.tour) ranking(view, '👑 Thekenkönig: aktuelles Turnier', points(false));
+  ranking(view, '🍺 Theke Alltime', points(true));
+  if (!points(true).length) view.append(el('p', 'muted', 'Noch keine Getränke.'));
+}
+// Eigene Getränke mit Uhrzeit.
+function myDrinks(view) {
+  const card = pub && pub.cards.find(c => c.id === me);
+  const list = ((card && card.drinks) || []).slice().reverse();
+  for (const x of waiting()) {
+    if (x.x || x.p !== me || !x.k) continue;
+    if (x.n > 0) list.push([x.at, x.k]);
+    else {
+      const i = list.map(d => d[1]).lastIndexOf(x.k);
+      if (i >= 0) list.splice(i, 1);
+    }
+  }
+  if (!list.length) return;
+  const d = el('details', 'card');
+  d.append(el('summary', '', '🧾 Meine Getränke (' + list.length + ' zuletzt)'));
+  for (const [at, k] of list.reverse().slice(0, 30)) {
+    const time = new Date(at).toLocaleString('de-DE', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
+    d.append(row((icons[k] || '🍽') + ' ' + itemName(k), time));
+  }
+  d.open = drinksOpen;
+  d.ontoggle = () => { drinksOpen = d.open; };
+  view.append(d);
+}
+let drinksOpen = false;
+function showBar(view) {
+  const inTour = state.tour && state.theke && state.theke.part.includes(me);
+  view.append(el('p', 'muted', inTour ? 'Zählt fürs Turnier und für Alltime.' : 'Zählt für die Alltime-Wertung.'));
+  const grid = el('div', 'grid');
+  const counts = state.counts['p' + me] || [];
+  state.items.forEach((item, i) => {
+    const more = waiting().filter(x => !x.x && x.p === me && x.k === item.k).reduce((s, x) => s + x.n, 0);
+    const b = el('button', 'item', (icons[item.k] || '🍽') + ' ' + item.name);
+    b.append(el('b', '', Math.max(0, (counts[i] || 0) + more)));
+    b.onclick = () => send(item.k, 1);
+    grid.append(b);
+  });
+  view.append(grid);
+  if (last && last.p === me && Date.now() - last.when < 300000) {
+    const undo = el('button', 'go', '↩ ' + itemName(last.k) + ' zurücknehmen');
+    undo.style.background = '#e5484d';
+    undo.onclick = () => { if (last) send(last.k, -1, last.at); };
+    view.append(undo);
+  }
+  myDrinks(view);
+}
+// Zusagen fürs nächste Turnier.
+function showNext(view) {
+  const n = state.next;
+  if (!n) return;
+  const yes = new Set(n.yes), no = new Set(n.no);
+  for (const x of waiting()) {
+    if (x.x !== 'rsvp' || x.id !== n.id) continue;
+    (x.yes ? yes : no).add(x.p);
+    (x.yes ? no : yes).delete(x.p);
+  }
+  const c = el('div', 'card');
+  c.append(el('div', 'muted', '📅 Nächstes Turnier'), el('h2', '', n.title), el('div', '', n.when));
+  if (!viewer && me && pin) {
+    const two = el('div', 'two');
+    for (const [v, label] of [[true, '✅ Bin dabei'], [false, '❌ Nicht dabei']]) {
+      const b = el('button', '', label);
+      if ((v ? yes : no).has(me)) b.style.background = v ? '#1e8e4e' : '#8a2b2e';
+      b.onclick = async () => {
+        try { await post('events', {p: me, x: 'rsvp', id: n.id, yes: v}, true); await load(); render(); }
+        catch (e) { alert('Nicht gesendet. Bitte nochmal.'); }
+      };
+      two.append(b);
+    }
+    c.append(two);
+  }
+  if (yes.size) c.append(el('div', 'muted', 'Dabei (' + yes.size + '): ' + [...yes].map(nameOf).join(', ')));
+  if (no.size) c.append(el('div', 'muted', 'Abgesagt: ' + [...no].map(nameOf).join(', ')));
+  view.append(c);
+}
+// Einmal je Spiel groß anzeigen.
+function alertTurn(t) {
+  const open = t.matches.filter(m => !m.done);
+  const m = open.find(m => m.live && mine(m)) || open.find(m => m.ready && mine(m));
+  if (!m || !myCall(t).startsWith('🎯') || document.querySelector('.over')) return;
+  const key = t.id + ':' + m.id;
+  try { if (localStorage.getItem('dran') === key) return; localStorage.setItem('dran', key); } catch (e) { return; }
+  const box = el('div', 'over');
+  const ok = el('button', 'go', 'OK');
+  ok.onclick = () => box.remove();
+  box.append(el('div', 'call', '🎯 Du bist dran!'), el('h2', '', m.a + '  –  ' + m.b), el('h2', '', where(m)), ok);
+  document.body.append(box);
+  if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
 }
 function render() {
   if (!state) return;
@@ -220,54 +358,48 @@ function render() {
   view.replaceChildren();
   if (tab === 'entry' && showEntry(view)) return;
   const player = viewer ? null
-    : (pub && pub.cards.find(p => p.id === me)) || state.players.find(p => p.id === me);
-  if (!viewer && (!player || !pin)) { showLogin(view); return; }
+    : (pub && cardOf(me)) || state.players.find(p => p.id === me);
+  if (!viewer && (!player || !pin)) { showNext(view); showLogin(view); return; }
   const t = state.t;
-  if (t && player) {
+  if (t && player && !t.finished) {
     const call = myCall(t);
     if (call) view.append(el('div', 'call', call));
-    if (call && call !== shownCall && navigator.vibrate) navigator.vibrate([200, 100, 200]);
-    shownCall = call;
+    alertTurn(t);
   }
-  const tabs = viewer ? [['games', 'Spiele'], ['tree', 'Baum'], ['stats', 'Statistik'], ['cards', 'Karten'], ['past', 'Früher']]
-    : [['bar', 'Theke'], ['me', 'Ich'], ['games', 'Spiele'], ['tree', 'Baum'], ['stats', 'Statistik'], ['cards', 'Karten']];
+  const tabs = viewer
+    ? [['games', 'Spiele'], ['tv', '📺 TV-Bild'], ['bar', 'Theke'], ['friends', 'Freundschaft'], ['tree', 'Baum'], ['stats', 'Statistik'], ['rank', 'Wertung'], ['cards', 'Karten'], ['past', 'Beendet'], ['fame', 'Ruhm']]
+    : [['bar', 'Theke'], ['me', 'Ich'], ['friends', 'Freundschaft'], ['games', 'Spiele'], ['tree', 'Baum'], ['stats', 'Statistik'], ['rank', 'Wertung'], ['cards', 'Karten'], ['past', 'Beendet'], ['fame', 'Ruhm'], ['tv', '📺 TV-Bild']];
   if (tab === 'edit' && player) { showEdit(view, player); return; }
   if (!tabs.some(x => x[0] === tab)) tab = viewer ? 'games' : 'bar';
   const nav = el('nav', 'many');
   for (const [key, label] of tabs) {
     const b = el('button', tab === key ? 'on' : '', label);
-    b.onclick = () => { tab = key; shownCard = null; render(); };
+    b.onclick = () => {
+      if (key === 'tv') { openTv(); return; }
+      tab = key; shownCard = null; render();
+    };
     nav.append(b);
   }
   view.append(nav);
   if (viewer) view.append(el('p', 'muted', '👀 Zuschauer: nur ansehen'));
+  else showInvites(view);
+  showNext(view);
+  if (t && t.finished && (tab === 'games' || tab === 'tree' || tab === 'stats')) {
+    view.append(el('div', 'card', '✅ Abgeschlossen: ' + state.title + ' – nur noch ansehen.'));
+  }
   if (tab === 'cards') showCards(view);
+  else if (tab === 'friends') showFriends(view);
   else if (tab === 'past') showHistory(view, null);
+  else if (tab === 'fame') showFame(view);
+  else if (tab === 'rank') showRank(view);
+  else if (tab === 'bar' && viewer) showBoard(view);
   else if (!t && (tab === 'games' || tab === 'tree' || tab === 'stats')) view.append(el('p', 'muted', 'Gerade läuft kein Turnier.'));
   else if (tab === 'games') showGames(view, t);
   else if (tab === 'tree') showTree(view, t);
   else if (tab === 'stats') showStats(view, t);
   if (viewer) return;
-  if (tab !== 'bar' && tab !== 'me') { addSwitch(view); return; }
-  view.append(el('h2', '', player.name));
-  if (tab === 'me') { showMe(view, t); addSwitch(view); return; }
-  const grid = el('div', 'grid');
-  const counts = state.counts['p' + me] || [];
-  state.items.forEach((item, i) => {
-    const waiting = Object.values(pending)
-      .filter(x => x.p === me && x.k === item.k).reduce((s, x) => s + x.n, 0);
-    const b = el('button', 'item', (icons[item.k] || '🍽') + ' ' + item.name);
-    b.append(el('b', '', Math.max(0, (counts[i] || 0) + waiting)));
-    b.onclick = () => send(item.k, 1);
-    grid.append(b);
-  });
-  view.append(grid);
-  if (last) {
-    const item = state.items.find(x => x.k === last);
-    const undo = el('button', 'small', '↩ ' + (item ? item.name : '') + ' zurücknehmen');
-    undo.onclick = () => send(last, -1);
-    view.append(undo);
-  }
+  if (tab === 'bar') { view.append(el('h2', '', player.name)); showBar(view); showBoard(view); }
+  if (tab === 'me') { view.append(el('h2', '', player.name)); showMe(view, t); }
   addSwitch(view);
 }
 function addSwitch(view) {
@@ -343,8 +475,9 @@ function value(m, side, key) {
     .reduce((s, e) => s + e.n, 0);
   return Math.max(0, base + waiting);
 }
-async function post(path, data) {
-  if (locked) throw new Error('offline');
+// „always“: Theke und eigenes Profil gehen auch, wenn das Tablet aus ist.
+async function post(path, data, always) {
+  if (locked && !always) throw new Error('offline');
   const r = await fetch(base + path + '.json', {method: 'POST', body: JSON.stringify({h: pin, ...data})});
   if (!r.ok) throw new Error(r.status);
 }
@@ -503,7 +636,8 @@ async function finish() {
   if (!confirm('Stimmt alles?\n\n' + m.a + '  ' + la + ' : ' + lb + '  ' + m.b +
       '\n\nDanach kann nur noch der Admin etwas ändern.')) return;
   try {
-    await post('events', {p: me, x: 'result', t: entry.t, m: entry.m, la: la, lb: lb, a: stats.a, b: stats.b});
+    const cb = Math.min(la, lb) >= 2 && la !== lb && confirm('Lag der Sieger 0:2 hinten und hat noch gedreht?\n\nOK = Ja, Abbrechen = Nein');
+    await post('events', {p: me, x: 'result', t: entry.t, m: entry.m, la: la, lb: lb, a: stats.a, b: stats.b, cb: cb});
     entry.hint = 'Gesendet, wartet auf das Admin-Gerät.';
     $('hint').textContent = entry.hint;
     await load();
@@ -582,16 +716,402 @@ function showMyGames(view, t) {
     done.forEach(m => view.append(game(m, true)));
   }
 }
+// Karte samt Änderungen, die noch aufs Tablet warten.
+function cardOf(id) {
+  const c = pub && pub.cards.find(c => c.id === id);
+  if (!c) return null;
+  const copy = Object.assign({}, c);
+  for (const x of waiting()) {
+    if (x.x !== 'profile' || x.p !== id) continue;
+    for (const k of ['first', 'last', 'nick', 'dartName', 'dartWeight', 'song', 'photo']) {
+      if (typeof x[k] === 'string' && (x[k].trim() || !['first', 'last', 'photo'].includes(k))) copy[k] = x[k];
+    }
+  }
+  return copy;
+}
 function showMe(view, t) {
-  const card = pub && pub.cards.find(c => c.id === me);
+  const card = cardOf(me);
   if (t) showMyGames(view, t);
   if (card) {
     view.append(el('h3', '', 'Deine Spielerkarte'), playerCard(card));
     const edit = el('button', 'go', '✏️ Karte bearbeiten');
-    edit.onclick = () => { if (refuse()) return; tab = 'edit'; render(); window.scrollTo(0, 0); };
-    view.append(edit);
+    edit.onclick = () => { tab = 'edit'; render(); window.scrollTo(0, 0); };
+    view.append(edit, shareButton('📤 Karte teilen', () => cardPicture(card), card.name));
+    showForm(view, card);
+    myDrinks(view);
   }
+  showPassword(view);
   showHistory(view, me);
+}
+function showPassword(view) {
+  const d = el('details', 'card');
+  d.append(el('summary', '', '🔑 Passwort ändern'));
+  const old = el('input'), one = el('input'), two = el('input');
+  for (const [i, text] of [[old, 'Bisheriges Passwort'], [one, 'Neues Passwort'], [two, 'Neues Passwort wiederholen']]) {
+    i.type = 'password'; i.placeholder = text; d.append(i);
+  }
+  const ok = el('button', 'go', 'Ändern');
+  ok.onclick = async () => {
+    if (await sha(room + '|' + me + '|' + old.value) !== pin) { alert('Das bisherige Passwort stimmt nicht.'); return; }
+    if (!one.value || one.value !== two.value) { alert('Die neuen Passwörter sind leer oder verschieden.'); return; }
+    const next = await sha(room + '|' + me + '|' + one.value);
+    try {
+      try { localStorage.setItem('changed', Date.now()); } catch (e) {}
+      await post('events', {p: me, x: 'newpw', nh: next}, true);
+      choose(me, next);
+      alert('Passwort geändert.');
+    } catch (e) { alert('Nicht gesendet. Bitte nochmal.'); }
+  };
+  d.append(ok);
+  view.append(d);
+}
+// Liniendiagramm mit Werten an den Punkten.
+function chart(list) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'form');
+  svg.setAttribute('viewBox', '0 0 320 140');
+  const add = (tag, attrs, text) => {
+    const e = document.createElementNS(ns, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    svg.append(e);
+  };
+  const values = list.map(x => x[1]);
+  const low = Math.min(...values), span = Math.max(...values) - low || 1;
+  const x = i => list.length === 1 ? 160 : 24 + i * 272 / (list.length - 1);
+  const y = v => 100 - (v - low) * 70 / span;
+  add('polyline', {points: values.map((v, i) => x(i) + ',' + y(v)).join(' '), fill: 'none', stroke: '#2ecc71', 'stroke-width': 3});
+  values.forEach((v, i) => {
+    add('circle', {cx: x(i), cy: y(v), r: 4, fill: '#2ecc71'});
+    if (list.length <= 8 || i % 2 === list.length % 2 - 1 || i === list.length - 1) {
+      add('text', {x: x(i), y: y(v) - 9, fill: '#fff', 'font-size': 11, 'text-anchor': 'middle'}, v.toFixed(1).replace('.', ','));
+    }
+    add('text', {x: x(i), y: 128, fill: '#999', 'font-size': 10, 'text-anchor': 'middle'}, i + 1);
+  });
+  return svg;
+}
+function showForm(view, card) {
+  for (const [list, title] of [[card.form, '📈 Formkurve: Average je Turnier'], [card.now, '📈 Im Turnier: Average je Spiel']]) {
+    if (!list || !list.length) continue;
+    view.append(el('h3', '', title), chart(list));
+    view.append(el('div', 'muted', list.map((x, i) => (i + 1) + ' = ' + x[0]).join(' · ')));
+  }
+}
+const tierColor = {Bronze: '#cd7f32', Silber: '#d5dbe0', Gold: '#ffc83d', Diamant: '#7df9ff'};
+// Teilen: in der Spieler-App über Android, sonst über den Browser.
+function shareButton(label, draw, name) {
+  const b = el('button', 'go', label);
+  b.style.background = '#2f80ed';
+  b.onclick = async () => {
+    try {
+      const canvas = await draw();
+      const data = canvas.toDataURL('image/png');
+      if (window.Teilen) { window.Teilen.postMessage(data.split(',')[1]); return; }
+      const blob = await (await fetch(data)).blob();
+      const file = new File([blob], 'BassTournament.png', {type: 'image/png'});
+      if (navigator.canShare && navigator.canShare({files: [file]})) await navigator.share({files: [file], title: name});
+      else {
+        const a = el('a');
+        a.href = data; a.download = 'BassTournament.png';
+        a.click();
+      }
+    } catch (e) { if (e.name !== 'AbortError') alert('Teilen geht hier nicht: ' + e.message); }
+  };
+  return b;
+}
+function sheet(height, gold) {
+  const c = document.createElement('canvas');
+  c.width = 720; c.height = height;
+  const g = c.getContext('2d');
+  const back = g.createLinearGradient(0, 0, 0, height);
+  back.addColorStop(0, gold ? '#8a6a1f' : '#156844'); back.addColorStop(1, '#0c0f11');
+  g.fillStyle = back; g.fillRect(0, 0, 720, height);
+  g.textAlign = 'center';
+  const write = (text, x, y, size, color, width) => {
+    g.fillStyle = color || '#fff';
+    g.font = 'bold ' + size + 'px system-ui, sans-serif';
+    g.fillText(text, x, y, width || 680);
+  };
+  return [c, g, write];
+}
+async function cardPicture(c) {
+  const columns = state.all.columns;
+  const [canvas, g, write] = sheet(560 + Math.ceil(columns.length / 2) * 46, c.gold);
+  if (c.photo) {
+    const img = new Image();
+    img.src = 'data:image/jpeg;base64,' + c.photo;
+    await img.decode();
+    const side = Math.min(img.width, img.height);
+    g.save(); g.beginPath(); g.arc(360, 170, 130, 0, 7); g.clip();
+    g.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 230, 40, 260, 260);
+    g.restore();
+  } else write(initials(c), 360, 200, 90);
+  write(c.name, 360, 360, 52);
+  if (c.nick) write('„' + c.nick + '“', 360, 400, 28, '#9ee6bd');
+  write('🍺 ' + c.level + (c.wins ? '   🏆 ×' + c.wins : '') + (c.theke ? '   👑 ×' + c.theke : ''), 360, 446, 30);
+  write((c.badges || []).map(b => b[0] + (b[2] ? ' ' + b[2] : ' ' + b[1])).join('  '), 360, 486, 26);
+  columns.forEach((label, i) => {
+    const x = i % 2 ? 540 : 180, y = 540 + Math.floor(i / 2) * 46;
+    write(label + ':  ' + c.v[i], x, y, 25, '#fff', 340);
+  });
+  write('BASSTOURNAMENT', 360, canvas.height - 18, 20, '#888');
+  return canvas;
+}
+function resultPicture(h) {
+  const [canvas, g, write] = sheet(330 + h.ranking.length * 46, true);
+  write(h.name, 360, 70, 44);
+  write(h.date.split('-').reverse().join('.'), 360, 112, 28, '#ddd');
+  write('🏆 ' + h.champion, 360, 190, 48, '#ffc83d');
+  if (h.theke) write('👑 Thekenkönig: ' + h.theke, 360, 240, 28);
+  h.ranking.forEach((n, i) => write((i + 1) + '. ' + n, 360, 300 + i * 46, 30));
+  write('BASSTOURNAMENT', 360, canvas.height - 18, 20, '#888');
+  return canvas;
+}
+function showFame(view) {
+  if (!pub || !pub.history.length) { view.append(el('p', 'muted', 'Noch kein Turnier abgeschlossen.')); return; }
+  view.append(el('h3', '', '🏛️ Ruhmeshalle'));
+  for (const h of pub.history) {
+    const c = el('div', 'card gold');
+    c.append(el('div', 'muted', h.name + ' · ' + h.date.split('-').reverse().join('.')), el('h2', '', '🏆 ' + h.champion));
+    if (h.photo) {
+      const img = el('img');
+      img.src = 'data:image/jpeg;base64,' + h.photo;
+      img.style.cssText = 'width:100%;border-radius:10px';
+      c.append(img);
+    }
+    if (h.theke) c.append(el('div', '', '👑 Thekenkönig: ' + h.theke));
+    view.append(c);
+  }
+}
+let season = null, column = 1, rankFriends = false;
+const fval = {};
+// Offene Freundschaftsspiele samt Eintragungen, die noch aufs Tablet warten.
+function friendlies() {
+  const games = JSON.parse(JSON.stringify(state.friendly || {})), done = [];
+  for (const x of waiting()) {
+    if (x.x === 'invite') { games[x.id] = {a: x.p, b: x.to, bo: x.bo, st: 'invited'}; continue; }
+    const g = games[x.id];
+    if (!g || (x.p !== g.a && x.p !== g.b)) continue;
+    if (x.x === 'fcancel') delete games[x.id];
+    else if (x.x === 'fanswer' && x.p === g.b && g.st === 'invited') { x.yes ? g.st = 'accepted' : delete games[x.id]; }
+    else if (x.x === 'freport' && g.st === 'accepted') {
+      done.push([nameOf(g.a), nameOf(g.b), x.la, x.lb, null, g.a, g.b]);
+      delete games[x.id];
+    }
+  }
+  return {games, done};
+}
+async function friend(data) {
+  try { await post('events', Object.assign({p: me}, data), true); await load(); render(); return true; }
+  catch (e) { alert('Nicht gesendet. Bitte nochmal.'); return false; }
+}
+function answerButtons(id) {
+  const two = el('div', 'two');
+  for (const [yes, label] of [[true, '✅ Annehmen'], [false, '❌ Ablehnen']]) {
+    const b = el('button', '', label);
+    b.onclick = () => friend({x: 'fanswer', id: id, yes: yes});
+    two.append(b);
+  }
+  return two;
+}
+// Einladungen an mich erscheinen auf jeder Seite oben.
+function showInvites(view) {
+  for (const [id, g] of Object.entries(friendlies().games)) {
+    if (g.b !== me || g.st !== 'invited') continue;
+    const c = el('div', 'card live');
+    c.append(el('h2', '', '🤝 ' + nameOf(g.a) + ' lädt dich ein'), el('div', 'muted', 'Freundschaftsspiel, Best of ' + g.bo), answerButtons(id));
+    view.append(c);
+  }
+}
+const friendKeys = [['avg','3-Dart-Avg'],['co','Checkout %'],['hco','Höchstes Finish'],['hv','Höchster Wurf'],['darts','Darts'],['s100','100+'],['s140','140+'],['s180','180']];
+function reportForm(id, g) {
+  const v = fval[id] = fval[id] || {la: 0, lb: 0};
+  const c = el('div', 'card');
+  c.append(row(nameOf(g.a), ''), row(nameOf(g.b), ''), el('div', 'muted', 'Best of ' + g.bo + ' · Gewonnene Legs:'));
+  const legs = el('div', 'two'), need = Math.floor(g.bo / 2) + 1;
+  for (const [key, who] of [['la', g.a], ['lb', g.b]]) {
+    const s = el('select');
+    for (let n = 0; n <= need; n++) {
+      const o = el('option', '', nameOf(who) + ': ' + n);
+      o.value = n; o.selected = v[key] === n;
+      s.append(o);
+    }
+    s.onchange = () => { v[key] = Number(s.value); };
+    legs.append(s);
+  }
+  c.append(legs);
+  const more = el('details');
+  more.append(el('summary', '', 'Werte eintragen (freiwillig)'));
+  more.open = !!v.open;
+  more.ontoggle = () => { v.open = more.open; };
+  for (const [key, label] of friendKeys) {
+    const line = el('div', 'stat');
+    const field = side => {
+      const i = el('input');
+      i.type = 'text'; i.inputMode = 'decimal'; i.value = v[side + key] || '';
+      i.oninput = () => { v[side + key] = i.value; };
+      return i;
+    };
+    line.append(field('a'), el('span', '', label), field('b'));
+    more.append(line);
+  }
+  c.append(more);
+  const save = el('button', 'go', '✅ Ergebnis speichern');
+  save.onclick = async () => {
+    if (Math.max(v.la, v.lb) !== need || Math.min(v.la, v.lb) >= need) { alert('Einer braucht genau ' + need + ' gewonnene Legs.'); return; }
+    const stats = {a: {}, b: {}};
+    for (const side of ['a', 'b']) {
+      for (const [key, label] of friendKeys) {
+        const text = String(v[side + key] || '').trim().replace(',', '.').replace('%', '');
+        if (!text || text === '-') continue;
+        const n = Number(text);
+        if (!Number.isFinite(n) || n < 0) { alert('Ungültiger Wert bei ' + label); return; }
+        stats[side][key] = n;
+      }
+    }
+    if (!confirm('Stimmt alles?\n\n' + nameOf(g.a) + '  ' + v.la + ' : ' + v.lb + '  ' + nameOf(g.b))) return;
+    if (await friend({x: 'freport', id: id, la: v.la, lb: v.lb, a: stats.a, b: stats.b, at: Date.now()})) delete fval[id];
+  };
+  const cancel = el('button', 'small', 'Spiel absagen');
+  cancel.onclick = () => friend({x: 'fcancel', id: id});
+  c.append(save, cancel);
+  return c;
+}
+let invitee = null, inviteBo = 3;
+function showFriends(view) {
+  const {games, done} = friendlies();
+  if (!viewer) {
+    const others = ((pub && pub.cards) || state.players).filter(p => p.id !== me);
+    view.append(el('h3', '', '🤝 Jemanden einladen'));
+    if (others.length) {
+      if (!others.some(p => p.id === invitee)) invitee = others[0].id;
+      const who = el('select'), bo = el('select');
+      for (const p of others) { const o = el('option', '', p.name); o.value = p.id; o.selected = p.id === invitee; who.append(o); }
+      for (const n of [1, 3, 5]) { const o = el('option', '', 'Best of ' + n); o.value = n; o.selected = n === inviteBo; bo.append(o); }
+      who.onchange = () => { invitee = Number(who.value); };
+      bo.onchange = () => { inviteBo = Number(bo.value); };
+      const go = el('button', 'go', 'Einladen');
+      go.onclick = () => friend({x: 'invite', id: Date.now() + '-' + me, to: invitee, bo: inviteBo});
+      view.append(who, bo, go);
+    }
+    const mineGames = Object.entries(games).filter(([id, g]) => g.a === me || g.b === me);
+    if (mineGames.length) view.append(el('h3', '', 'Offene Spiele'));
+    for (const [id, g] of mineGames) {
+      if (g.st === 'accepted') { view.append(reportForm(id, g)); continue; }
+      if (g.b === me) continue;
+      const c = el('div', 'card');
+      c.append(el('div', '', 'Warte auf ' + nameOf(g.b) + ' (Best of ' + g.bo + ')'));
+      const cancel = el('button', 'small', 'Einladung zurückziehen');
+      cancel.onclick = () => friend({x: 'fcancel', id: id});
+      c.append(cancel);
+      view.append(c);
+    }
+  }
+  if (!viewer) friendList(view, '🗂️ Deine Freundschaftsspiele', done, me);
+  friendList(view, viewer ? 'Gespielte Freundschaftsspiele' : 'Alle Freundschaftsspiele', done, null);
+}
+// „who“ gesetzt: nur die eigenen Spiele.
+function friendList(view, title, done, who) {
+  const list = done.concat((pub && pub.friendGames) || []).filter(g => who === null || g[5] === who || g[6] === who);
+  view.append(el('h3', '', title));
+  if (!list.length) view.append(el('p', 'muted', 'Noch keine.'));
+  for (const [a, b, la, lb, date] of list.slice(0, who === null ? 30 : 300)) {
+    view.append(row(a + ' – ' + b, la + ':' + lb),
+      el('div', 'muted', date ? date.split('-').reverse().join('.') : 'neu, noch nicht in der Statistik'));
+  }
+}
+function picker(options, value, change) {
+  const s = el('select');
+  for (const [v, label] of options) {
+    const o = el('option', '', label);
+    o.value = v; o.selected = v === value;
+    s.append(o);
+  }
+  s.onchange = () => { change(Number(s.value)); const y = window.scrollY; render(); window.scrollTo(0, y); };
+  return s;
+}
+function showRank(view) {
+  const years = (pub && pub.season) || [];
+  view.append(el('h3', '', '📅 Jahres- und Saisonwertung'));
+  if (years.length) {
+    const chosen = years.find(y => y.year === season) || years[0];
+    view.append(picker(years.map(y => [y.year, 'Saison ' + y.year]), chosen.year, v => { season = v; }));
+    view.append(el('p', 'muted', 'Platz 1–4 bringt 10, 7, 5, 4 Punkte, jede weitere Teilnahme 1.'));
+    chosen.rows.forEach((r, i) => view.append(row((i + 1) + '. ' + r[0] + (r[3] ? ' 🏆' + r[3] : ''), r[1] + ' Pkt · ' + r[2] + ' Turniere')));
+  } else view.append(el('p', 'muted', 'Gibt es, sobald ein Turnier abgeschlossen ist.'));
+  view.append(el('h3', '', '♾️ Alltime'));
+  const two = el('div', 'two');
+  for (const [f, label] of [[false, 'Turniere'], [true, 'Freundschaft']]) {
+    const b = el('button', '', (rankFriends === f ? '● ' : '') + label);
+    b.onclick = () => { rankFriends = f; render(); };
+    two.append(b);
+  }
+  view.append(two);
+  const all = (rankFriends ? pub && pub.friends : state.all) || {columns: state.all.columns, players: []};
+  view.append(picker(all.columns.map((c, i) => [i, c]), column, v => { column = v; }));
+  const value = v => parseFloat(String(v).replace('≈', '').replace(',', '.')) || 0;
+  all.players.filter(p => value(p.v[column]) > 0).sort((a, b) => value(b.v[column]) - value(a.v[column]))
+    .forEach((p, i) => view.append(row((i + 1) + '. ' + p.name, p.v[column])));
+  ranking(view, '🍺 Theke Alltime', points(true));
+}
+// TV-Bild: Seiten wechseln von selbst, für Laptop, Fernseher oder Handy quer.
+let tvTimer = null, tvPage = 0, wake = null;
+function tvSlides() {
+  const slides = [], t = state.t;
+  const slide = (title, build) => slides.push(box => { box.append(el('h2', '', title)); build(box); });
+  if (t) {
+    if (t.champion) slide('🏆 Turniersieger', b => b.append(el('div', 'big', t.champion)));
+    const open = t.matches.filter(m => !m.done);
+    if (open.length) slide('Jetzt und als Nächstes', b => open.slice(0, 4).forEach(m => b.append(game(m))));
+    const done = t.matches.filter(m => m.done);
+    if (done.length) slide('Letzte Ergebnisse', b => done.slice(-6).forEach(m => b.append(row(m.a + ' – ' + m.b, m.la + ':' + m.lb))));
+    for (const table of t.tables) {
+      slide(table.name, b => table.rows.forEach((r, i) => b.append(row((i + 1) + '. ' + r[0], r[1] + ' Pkt · ' + r[2]))));
+    }
+    for (const round of (t.tree ? t.tree.rounds : [])) {
+      slide(round.title + (t.tree.preview ? ' (Vorschau)' : ''), b => round.games.forEach(g => b.append(row(g.a + ' – ' + g.b, g.done ? g.la + ':' + g.lb : (g.time || '')))));
+    }
+    if (t.kings.length) slide('👑 Könige', b => t.kings.forEach(k => b.append(row(k[0] + ': ' + k[1], k[2]))));
+  }
+  if (state.tour && points(false).length) slide('👑 Thekenkönig', b => ranking(b, 'Punkte', points(false).slice(0, 8)));
+  if (points(true).length) slide('🍺 Theke Alltime', b => ranking(b, 'Punkte', points(true).slice(0, 8)));
+  if (pub && pub.season && pub.season.length) {
+    const s = pub.season[0];
+    slide('Saison ' + s.year, b => s.rows.slice(0, 8).forEach((r, i) => b.append(row((i + 1) + '. ' + r[0], r[1] + ' Pkt'))));
+  }
+  if (state.next) slide('📅 Nächstes Turnier', b => b.append(el('div', 'big', state.next.title), el('h2', '', state.next.when)));
+  return slides;
+}
+function drawTv() {
+  const box = $('tv');
+  if (!box || !state) return;
+  const slides = tvSlides();
+  box.replaceChildren();
+  if (slides.length) slides[tvPage % slides.length](box);
+  else box.append(el('h2', '', state.title));
+  box.querySelectorAll('button').forEach(b => { if (b.id !== 'tvclose') b.remove(); });
+  const close = el('button', '', '✕ Schließen');
+  close.id = 'tvclose';
+  close.onclick = closeTv;
+  box.append(close);
+}
+async function openTv() {
+  const box = el('div'); box.id = 'tv';
+  document.body.append(box);
+  tvPage = 0;
+  drawTv();
+  tvTimer = setInterval(() => { tvPage++; drawTv(); }, 10000);
+  try { if (box.requestFullscreen) await box.requestFullscreen(); } catch (e) {}
+  try { wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+function closeTv() {
+  clearInterval(tvTimer);
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (wake) wake.release().catch(() => {});
+  wake = null;
+  const box = $('tv');
+  if (box) box.remove();
 }
 const initials = c => c.name.replace(/[^\p{L} ]/gu, '').trim().split(/\s+/).map(x => x[0]).slice(0, 2).join('');
 function face(c) {
@@ -609,6 +1129,9 @@ function playerCard(c, small) {
   const badges = el('div');
   const badge = (text, color) => { const b = el('span', 'badge', text); b.style.borderColor = b.style.color = color; badges.append(b); };
   badge('🍺 ' + c.level, c.color);
+  for (const [icon, name, tier] of c.badges || []) {
+    badge(small ? icon : icon + ' ' + name + (tier ? ' · ' + tier : ''), tierColor[tier] || '#9ee6bd');
+  }
   if (c.wins) badge('🏆 Turniersieger' + (c.wins > 1 ? ' ×' + c.wins : ''), '#ffc83d');
   if (c.theke) badge('👑 Thekenkönig' + (c.theke > 1 ? ' ×' + c.theke : ''), '#f2a900');
   box.append(badges);
@@ -617,21 +1140,24 @@ function playerCard(c, small) {
   if (c.song) box.append(el('div', '', '🎵 ' + c.song));
   if (!small) {
     box.append(el('div', 'muted', 'Alltime · ' + c.points + ' Theken-Punkte'));
+    if (c.avgAll !== null && c.avgAll !== undefined) box.append(row('Average Gesamt (inkl. Freundschaft)', String(c.avgAll).replace('.', ',')));
     state.all.columns.forEach((label, i) => box.append(row(label, c.v[i])));
   }
   return box;
 }
 function showCards(view) {
   if (!pub) { view.append(el('p', 'muted', 'Karten werden geladen …')); return; }
-  const chosen = pub.cards.find(c => c.id === shownCard);
+  const chosen = cardOf(shownCard);
   if (chosen) {
     const back = el('button', 'small', '‹ Alle Karten');
     back.onclick = () => { shownCard = null; render(); };
-    view.append(back, playerCard(chosen));
+    view.append(back, playerCard(chosen), shareButton('📤 Karte teilen', () => cardPicture(chosen), chosen.name));
+    showForm(view, chosen);
     return;
   }
   const grid = el('div', 'grid');
-  for (const c of pub.cards) {
+  for (const plain of pub.cards) {
+    const c = cardOf(plain.id);
     const box = playerCard(c, true);
     box.onclick = () => { shownCard = c.id; render(); window.scrollTo(0, 0); };
     grid.append(box);
@@ -652,11 +1178,15 @@ function showTree(view, t) {
     }
   }
 }
+const openPast = new Set();
 // Frühere Turniere; mit „who“ nur die eigenen Spiele.
 function showHistory(view, who) {
   const list = pub ? pub.history.filter(h => who === null || h.places[who]) : [];
-  if (!list.length) return;
-  view.append(el('h3', '', who === null ? 'Frühere Turniere' : 'Deine früheren Turniere'));
+  if (!list.length) {
+    if (who === null) view.append(el('p', 'muted', 'Noch kein Turnier abgeschlossen.'));
+    return;
+  }
+  view.append(el('h3', '', who === null ? '✅ Abgeschlossene Turniere' : 'Deine abgeschlossenen Turniere'));
   for (const h of list) {
     const d = el('details', 'card');
     const date = h.date.split('-').reverse().join('.');
@@ -666,6 +1196,9 @@ function showHistory(view, who) {
       if (who !== null && !m.pa.includes(who) && !m.pb.includes(who)) continue;
       d.append(row(m.a + ' – ' + m.b, m.la + ':' + m.lb));
     }
+    if (h.ranking) d.append(shareButton('📤 Ergebnis teilen', () => resultPicture(h), h.name));
+    d.open = openPast.has(h.name + h.date);
+    d.ontoggle = () => { d.open ? openPast.add(h.name + h.date) : openPast.delete(h.name + h.date); };
     view.append(d);
   }
 }
@@ -693,13 +1226,13 @@ function showEdit(view, card) {
   view.append(el('label', '', 'Neues Bild'), file, hint);
   const save = el('button', 'go', 'Speichern');
   save.onclick = async () => {
-    if (refuse()) return;
     const data = {p: me, x: 'profile'};
     for (const key in inputs) data[key] = inputs[key].value;
     if (photo) data.photo = photo;
     try {
-      await post('events', data);
-      alert('Gesendet. In ein paar Sekunden ist deine Karte aktuell.');
+      await post('events', data, true);
+      alert(locked ? 'Gespeichert. Das Tablet übernimmt es, sobald die App dort wieder läuft.'
+        : 'Gesendet. In ein paar Sekunden ist deine Karte aktuell.');
       tab = 'me'; await load(); render();
     } catch (e) { alert('Nicht gesendet. Bitte nochmal.'); }
   };
