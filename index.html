@@ -379,6 +379,8 @@ function render() {
   const tabs = viewer
     ? [['games', 'Spiele'], ['form', '📈 Form'], ['tv', '📺 TV-Bild'], ['bar', 'Theke'], ['friends', 'Freundschaft'], ['tree', 'Baum'], ['stats', 'Statistik'], ['rank', 'Wertung'], ['cards', 'Karten'], ['past', 'Beendet'], ['fame', 'Ruhm']]
     : [['home', '🏠 Start'], ['form', '📈 Form'], ['bar', 'Theke'], ['me', 'Ich'], ['friends', 'Freundschaft'], ['games', 'Spiele'], ['tree', 'Baum'], ['stats', 'Statistik'], ['rank', 'Wertung'], ['cards', 'Karten'], ['past', 'Beendet'], ['fame', 'Ruhm'], ['tv', '📺 TV-Bild']];
+  if (state.leagues) tabs.splice(viewer ? 1 : 2, 0, ['league', '🏆 Liga']);
+  if (pub && pub.years && pub.years.length) tabs.splice(viewer ? 2 : 3, 0, ['year', '📊 Jahr']);
   if (tab === 'edit' && player) { showEdit(view, player); return; }
   if (!tabs.some(x => x[0] === tab)) tab = viewer ? 'games' : 'home';
   const nav = el('nav', 'many');
@@ -399,6 +401,8 @@ function render() {
   }
   if (tab === 'cards') showCards(view);
   else if (tab === 'friends') showFriends(view);
+  else if (tab === 'league') showLeague(view);
+  else if (tab === 'year') showYear(view);
   else if (tab === 'home') showHome(view, t, player);
   else if (tab === 'form') showCurve(view);
   else if (tab === 'past') showHistory(view, null);
@@ -436,6 +440,49 @@ function myCall(t) {
   if (place === 1) return '⏳ Du bist gleich dran! ' + where(next);
   return '';
 }
+const need = n => Math.floor(n / 2) + 1;
+// Auswahlfelder je Satz (ohne Saetze eine Zeile). „v“ merkt sich die Werte.
+function legFields(v, sets, bo, nameA, nameB) {
+  const box = el('div');
+  for (let i = 0; i < sets; i++) {
+    v[i] = v[i] || [0, 0];
+    if (sets > 1) box.append(el('div', 'muted', 'Satz ' + (i + 1)));
+    const two = el('div', 'two');
+    for (const [side, who] of [[0, nameA], [1, nameB]]) {
+      const sel = el('select');
+      for (let n = 0; n <= need(bo); n++) {
+        const o = el('option', '', who + ': ' + n);
+        o.value = n; o.selected = v[i][side] === n;
+        sel.append(o);
+      }
+      sel.onchange = () => { v[i][side] = Number(sel.value); remember(); };
+      two.append(sel);
+    }
+    box.append(two);
+  }
+  return box;
+}
+// Prueft die Eingabe. Nicht gespielte Saetze bleiben 0:0.
+function score(v, sets, bo, draws) {
+  const list = v.slice(0, sets).filter(x => x && x[0] + x[1] > 0);
+  const win = x => Math.max(x[0], x[1]) === need(bo) && Math.min(x[0], x[1]) < need(bo);
+  if (sets <= 1) {
+    const x = list[0] || [0, 0];
+    const draw = draws && bo % 2 === 0 && x[0] === bo / 2 && x[1] === bo / 2;
+    return win(x) || draw ? {a: x[0], b: x[1], sl: null} : null;
+  }
+  let a = 0, b = 0;
+  for (const x of list) {
+    if (a === need(sets) || b === need(sets) || !win(x)) return null;
+    x[0] > x[1] ? a++ : b++;
+  }
+  return a === need(sets) || b === need(sets) ? {a: a, b: b, sl: list} : null;
+}
+const scoreHelp = (sets, bo) => sets > 1
+  ? need(sets) + ' Sätze zum Sieg, je Satz ' + need(bo) + ' Legs.'
+  : need(bo) + ' Legs zum Sieg.';
+const modeText = (sets, bo) => sets > 1 ? 'Sätze Best of ' + sets + ', Legs Best of ' + bo : 'Best of ' + bo;
+const setText = list => (list || []).map(x => Array.isArray(x) ? x[0] + ':' + x[1] : x.a + ':' + x.b).join('  ');
 function row(left, right) {
   const r = el('div', 'row');
   r.append(el('span', '', left), el('b', '', right));
@@ -452,6 +499,7 @@ function game(m, detail) {
   if (!special(m)) info.push(where(m));
   if (!m.done && m.sn && !viewer) info.push(m.s === me ? 'Du schreibst!' : 'Schreiber: ' + m.sn);
   c.append(el('div', 'muted', info.join(' · ')));
+  if (m.st > 1) c.append(el('div', 'muted', 'Sätze' + (m.sl ? ': ' + setText(m.sl) : ' Best of ' + m.st)));
   const n = v => v === null || v === undefined ? '–' : v;
   if (detail && score && (m.u[0] !== null || m.bl[0] !== null)) {
     c.append(el('div', 'muted', 'Unter 15: ' + n(m.u[0]) + ' : ' + n(m.u[1]) +
@@ -554,8 +602,12 @@ function showEntry(view) {
   if (special(m)) view.append(badge(m));
   // Die Namen bleiben beim Scrollen oben stehen.
   view.append(names());
-  view.append(el('p', 'muted', 'Best of ' + m.bo + (special(m) ? '' : ' · ' + where(m))), pair('leg', 'Leg'),
-    el('h3', '', 'Unter 15'), pair('u15', ''),
+  view.append(el('p', 'muted', modeText(m.st || 1, m.bo) + (special(m) ? '' : ' · ' + where(m))));
+  if (m.st > 1) {
+    if (!entry.sets) entry.sets = (m.sl || []).map(x => [x.a, x.b]);
+    view.append(el('h3', '', 'Sätze (gewonnene Legs)'), legFields(entry.sets, m.st, m.bo, m.a, m.b));
+  } else view.append(pair('leg', 'Leg'));
+  view.append(el('h3', '', 'Unter 15'), pair('u15', ''),
     el('h3', '', 'Miss'), el('p', 'muted', '(schwarzes Feld, nur bis Rest 40)'), pair('black', ''),
     el('h3', '', 'Hohe Aufnahmen'), el('p', 'muted', 'Freiwillig. Jede Aufnahme nur einmal antippen.'));
   for (const key of tallies) {
@@ -614,12 +666,13 @@ async function finish() {
   if (refuse()) return;
   const m = current();
   if (!m) return;
-  const la = value(m, 0, 'leg'), lb = value(m, 1, 'leg'), need = Math.floor(m.bo / 2) + 1;
-  const draw = !m.ko && m.bo % 2 === 0 && la === lb && la === m.bo / 2;
-  if (!draw && !(Math.max(la, lb) === need && Math.min(la, lb) < need)) {
-    alert('Die Legs sind noch nicht fertig: Best of ' + m.bo + ' braucht ' + need + ' Legs zum Sieg.');
+  const result = m.st > 1 ? score(entry.sets || [], m.st, m.bo, false)
+    : score([[value(m, 0, 'leg'), value(m, 1, 'leg')]], 1, m.bo, !m.ko);
+  if (!result) {
+    alert('Das Ergebnis ist noch nicht fertig: ' + scoreHelp(m.st || 1, m.bo));
     return;
   }
+  const la = result.a, lb = result.b;
   const stats = {a: {}, b: {}}, missing = [];
   const required = ['avg','co','first9','until170','hco','hv','darts','s60','s100','s140','s170','s180'];
   for (const [index, side] of ['a', 'b'].entries()) {
@@ -649,7 +702,7 @@ async function finish() {
       '\n\nDanach kann nur noch der Admin etwas ändern.')) return;
   try {
     const cb = Math.min(la, lb) >= 2 && la !== lb && confirm('Lag der Sieger 0:2 hinten und hat noch gedreht?\n\nOK = Ja, Abbrechen = Nein');
-    await post('events', {p: me, x: 'result', t: entry.t, m: entry.m, la: la, lb: lb, a: stats.a, b: stats.b, cb: cb});
+    await post('events', {p: me, x: 'result', t: entry.t, m: entry.m, la: la, lb: lb, sl: result.sl, a: stats.a, b: stats.b, cb: cb});
     entry.hint = 'Gesendet, wartet auf das Admin-Gerät.';
     $('hint').textContent = entry.hint;
     await load();
@@ -1047,7 +1100,7 @@ const fval = {};
 function friendlies() {
   const games = JSON.parse(JSON.stringify(state.friendly || {})), done = [];
   for (const x of waiting()) {
-    if (x.x === 'invite') { games[x.id] = {a: x.p, b: x.to, bo: x.bo, st: 'invited'}; continue; }
+    if (x.x === 'invite') { games[x.id] = {a: x.p, b: x.to, bo: x.bo, sets: x.st || 1, st: 'invited'}; continue; }
     const g = games[x.id];
     if (!g || (x.p !== g.a && x.p !== g.b)) continue;
     if (x.x === 'fcancel') delete games[x.id];
@@ -1077,27 +1130,17 @@ function showInvites(view) {
   for (const [id, g] of Object.entries(friendlies().games)) {
     if (g.b !== me || g.st !== 'invited') continue;
     const c = el('div', 'card live');
-    c.append(el('h2', '', '🤝 ' + nameOf(g.a) + ' lädt dich ein'), el('div', 'muted', 'Freundschaftsspiel, Best of ' + g.bo), answerButtons(id));
+    c.append(el('h2', '', '🤝 ' + nameOf(g.a) + ' lädt dich ein'), el('div', 'muted', 'Freundschaftsspiel, ' + modeText(g.sets || 1, g.bo)), answerButtons(id));
     view.append(c);
   }
 }
 const friendKeys = [['avg','3-Dart-Avg'],['co','Checkout %'],['hco','Höchstes Finish'],['hv','Höchster Wurf'],['darts','Darts'],['s100','100+'],['s140','140+'],['s180','180']];
 function reportForm(id, g) {
-  const v = fval[id] = fval[id] || {la: 0, lb: 0};
+  const v = fval[id] = fval[id] || {legs: []};
+  const sets = g.sets || 1;
   const c = el('div', 'card');
-  c.append(row(nameOf(g.a), ''), row(nameOf(g.b), ''), el('div', 'muted', 'Best of ' + g.bo + ' · Gewonnene Legs:'));
-  const legs = el('div', 'two'), need = Math.floor(g.bo / 2) + 1;
-  for (const [key, who] of [['la', g.a], ['lb', g.b]]) {
-    const s = el('select');
-    for (let n = 0; n <= need; n++) {
-      const o = el('option', '', nameOf(who) + ': ' + n);
-      o.value = n; o.selected = v[key] === n;
-      s.append(o);
-    }
-    s.onchange = () => { v[key] = Number(s.value); };
-    legs.append(s);
-  }
-  c.append(legs);
+  c.append(row(nameOf(g.a), ''), row(nameOf(g.b), ''), el('div', 'muted', modeText(sets, g.bo) + ' · Gewonnene Legs:'));
+  c.append(legFields(v.legs, sets, g.bo, nameOf(g.a), nameOf(g.b)));
   const more = el('details');
   more.append(el('summary', '', 'Werte eintragen (freiwillig)'));
   more.open = !!v.open;
@@ -1116,7 +1159,8 @@ function reportForm(id, g) {
   c.append(more);
   const save = el('button', 'go', '✅ Ergebnis speichern');
   save.onclick = async () => {
-    if (Math.max(v.la, v.lb) !== need || Math.min(v.la, v.lb) >= need) { alert('Einer braucht genau ' + need + ' gewonnene Legs.'); return; }
+    const result = score(v.legs, sets, g.bo, false);
+    if (!result) { alert(scoreHelp(sets, g.bo)); return; }
     const stats = {a: {}, b: {}};
     for (const side of ['a', 'b']) {
       for (const [key, label] of friendKeys) {
@@ -1127,15 +1171,15 @@ function reportForm(id, g) {
         stats[side][key] = n;
       }
     }
-    if (!confirm('Stimmt alles?\n\n' + nameOf(g.a) + '  ' + v.la + ' : ' + v.lb + '  ' + nameOf(g.b))) return;
-    if (await friend({x: 'freport', id: id, la: v.la, lb: v.lb, a: stats.a, b: stats.b, at: Date.now()})) delete fval[id];
+    if (!confirm('Stimmt alles?\n\n' + nameOf(g.a) + '  ' + result.a + ' : ' + result.b + '  ' + nameOf(g.b))) return;
+    if (await friend({x: 'freport', id: id, la: result.a, lb: result.b, sl: result.sl, a: stats.a, b: stats.b, at: Date.now()})) delete fval[id];
   };
   const cancel = el('button', 'small', 'Spiel absagen');
   cancel.onclick = () => friend({x: 'fcancel', id: id});
   c.append(save, cancel);
   return c;
 }
-let invitee = null, inviteBo = 3;
+let invitee = null, inviteBo = 3, inviteSets = 1;
 function showFriends(view) {
   const {games, done} = friendlies();
   if (!viewer) {
@@ -1146,11 +1190,14 @@ function showFriends(view) {
       const who = el('select'), bo = el('select');
       for (const p of others) { const o = el('option', '', p.name); o.value = p.id; o.selected = p.id === invitee; who.append(o); }
       for (const n of [1, 3, 5]) { const o = el('option', '', 'Best of ' + n); o.value = n; o.selected = n === inviteBo; bo.append(o); }
+      const st = el('select');
+      for (const n of [1, 3, 5]) { const o = el('option', '', n === 1 ? 'Ohne Sätze' : 'Sätze Best of ' + n); o.value = n; o.selected = n === inviteSets; st.append(o); }
+      st.onchange = () => { inviteSets = Number(st.value); };
       who.onchange = () => { invitee = Number(who.value); };
       bo.onchange = () => { inviteBo = Number(bo.value); };
       const go = el('button', 'go', 'Einladen');
-      go.onclick = () => friend({x: 'invite', id: Date.now() + '-' + me, to: invitee, bo: inviteBo});
-      view.append(who, bo, go);
+      go.onclick = () => friend({x: 'invite', id: Date.now() + '-' + me, to: invitee, bo: inviteBo, st: inviteSets});
+      view.append(who, bo, st, go);
     }
     const mineGames = Object.entries(games).filter(([id, g]) => g.a === me || g.b === me);
     if (mineGames.length) view.append(el('h3', '', 'Offene Spiele'));
@@ -1158,7 +1205,7 @@ function showFriends(view) {
       if (g.st === 'accepted') { view.append(reportForm(id, g)); continue; }
       if (g.b === me) continue;
       const c = el('div', 'card');
-      c.append(el('div', '', 'Warte auf ' + nameOf(g.b) + ' (Best of ' + g.bo + ')'));
+      c.append(el('div', '', 'Warte auf ' + nameOf(g.b) + ' (' + modeText(g.sets || 1, g.bo) + ')'));
       const cancel = el('button', 'small', 'Einladung zurückziehen');
       cancel.onclick = () => friend({x: 'fcancel', id: id});
       c.append(cancel);
@@ -1176,6 +1223,106 @@ function friendList(view, title, done, who) {
   for (const [a, b, la, lb, date] of list.slice(0, who === null ? 30 : 300)) {
     view.append(row(a + ' – ' + b, la + ':' + lb),
       el('div', 'muted', date ? date.split('-').reverse().join('.') : 'neu, noch nicht in der Statistik'));
+  }
+}
+// Jahresliga: eigene Spiele eintragen, auch wenn das Tablet aus ist.
+let leagueOpen = null;
+const lval = {};
+function leagueForm(l, m) {
+  const id = l.id + '-' + m.id, sets = m.st || 1;
+  const v = lval[id] = lval[id] || {legs: []};
+  const c = el('div', 'card');
+  c.append(row(m.a, ''), row(m.b, ''), el('div', 'muted', modeText(sets, m.bo) + ' · Gewonnene Legs:'));
+  c.append(legFields(v.legs, sets, m.bo, m.a, m.b));
+  const more = el('details');
+  more.append(el('summary', '', 'Werte eintragen (freiwillig)'));
+  more.open = !!v.open;
+  more.ontoggle = () => { v.open = more.open; };
+  for (const [key, label] of friendKeys) {
+    const line = el('div', 'stat');
+    const field = side => {
+      const i = el('input');
+      i.type = 'text'; i.inputMode = 'decimal'; i.value = v[side + key] || '';
+      i.oninput = () => { v[side + key] = i.value; };
+      return i;
+    };
+    line.append(field('a'), el('span', '', label), field('b'));
+    more.append(line);
+  }
+  const save = el('button', 'go', '✅ Ergebnis speichern');
+  save.onclick = async () => {
+    const result = score(v.legs, sets, m.bo, m.bo % 2 === 0);
+    if (!result) { alert(scoreHelp(sets, m.bo)); return; }
+    const stats = {a: {}, b: {}};
+    for (const side of ['a', 'b']) {
+      for (const [key, label] of friendKeys) {
+        const text = String(v[side + key] || '').trim().replace(',', '.').replace('%', '');
+        if (!text || text === '-') continue;
+        const n = Number(text);
+        if (!Number.isFinite(n) || n < 0) { alert('Ungültiger Wert bei ' + label); return; }
+        stats[side][key] = n;
+      }
+    }
+    if (!confirm('Stimmt alles?\n\n' + m.a + '  ' + result.a + ' : ' + result.b + '  ' + m.b +
+        '\n\nDanach kann nur noch der Admin etwas ändern.')) return;
+    if (await friend({x: 'result', t: l.id, m: m.id, la: result.a, lb: result.b, sl: result.sl, a: stats.a, b: stats.b})) delete lval[id];
+  };
+  c.append(more, save);
+  return c;
+}
+function showLeague(view) {
+  for (const l of state.leagues || []) {
+    view.append(el('h2', '', '🏆 ' + l.name));
+    if (l.finished) view.append(el('p', 'call', '✅ Abgeschlossen' + (l.champion ? ' · Sieger: ' + l.champion : '')));
+    const sent = waiting().filter(e => e.x === 'result' && e.t === l.id);
+    const isSent = m => sent.some(e => e.m === m.id);
+    const open = (l.matches || []).filter(m => !m.done);
+    const own = open.filter(mine);
+    if (!viewer && !l.finished) {
+      view.append(el('h3', '', 'Deine offenen Spiele (' + own.length + ')'));
+      for (const m of own) {
+        const id = l.id + '-' + m.id, other = m.pa.includes(me) ? m.b : m.a;
+        if (isSent(m)) { view.append(row('gegen ' + other, '⏳ gesendet')); continue; }
+        if (leagueOpen === id) { view.append(leagueForm(l, m)); continue; }
+        const b = el('button', '', '✏️ gegen ' + other);
+        b.onclick = () => { leagueOpen = id; const y = window.scrollY; render(); window.scrollTo(0, y); };
+        view.append(b);
+      }
+    }
+    for (const table of l.tables || []) {
+      view.append(el('h3', '', 'Tabelle'));
+      (table.rows || []).forEach((r, i) => view.append(row((i + 1) + '. ' + r[0], r[1] + ' Pkt · ' + r[2])));
+    }
+    const done = (l.matches || []).filter(m => m.done);
+    view.append(el('h3', '', 'Gespielt (' + done.length + ')'));
+    for (const m of done.slice().reverse()) {
+      view.append(row(m.a + ' – ' + m.b, m.la + ':' + m.lb));
+      if (m.sl) view.append(el('div', 'muted', setText(m.sl)));
+    }
+    const rest = open.filter(m => viewer || !mine(m));
+    if (rest.length) {
+      const more = el('details');
+      more.append(el('summary', '', 'Alle offenen Spiele (' + rest.length + ')'));
+      for (const m of rest) more.append(el('div', 'muted', m.a + ' – ' + m.b));
+      view.append(more);
+    }
+  }
+}
+// Jahresstatistik: Turniere und Liga eines Jahres zusammen.
+let yearShown = null;
+function showYear(view) {
+  const years = (pub && pub.years) || [];
+  if (!years.length) return;
+  const y = years.find(x => x.year === yearShown) || years[0];
+  view.append(el('h2', '', '📊 Jahr ' + y.year));
+  if (years.length > 1) view.append(picker(years.map(x => [x.year, String(x.year)]), y.year, v => { yearShown = v; }));
+  view.append(el('p', 'muted', 'Alle Turniere und die Jahresliga zusammen.'));
+  const list = (y.players || []).slice().sort((a, b) => number(b.v[1]) - number(a.v[1]));
+  for (const p of list) {
+    const c = el('div', 'card');
+    c.append(el('h3', '', p.name));
+    y.columns.forEach((label, i) => { if (p.v[i] !== 'n. V.') c.append(row(label, p.v[i])); });
+    view.append(c);
   }
 }
 function picker(options, value, change) {
