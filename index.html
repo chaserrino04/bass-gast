@@ -103,6 +103,8 @@
   .pc .foot{font-size:10px;letter-spacing:1.5px}
   .tb{position:relative;width:30px;height:30px;box-sizing:border-box;border-radius:50%;border:2.5px solid #ffd54a;background:#000d;display:inline-flex;align-items:center;justify-content:center;font-size:14px;flex:none}
   .wc{width:28px;height:28px;box-sizing:border-box;border-radius:50%;border:3px solid transparent;background:linear-gradient(#2a0a33,#2a0a33) padding-box,linear-gradient(135deg,#8e2de2,#ff4fa3) border-box;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex:none}
+  .wc.king{position:relative}
+  .wc.king::before{content:'👑';position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-size:11px}
   .tb img{width:80%;height:80%;object-fit:contain}
   .tb em{position:absolute;right:-4px;bottom:-4px;font-style:normal;font-size:11px;line-height:1}
   .tb em.n{color:#000;border-radius:50%;width:16px;height:16px;line-height:16px;font-weight:900;text-shadow:none}
@@ -1208,25 +1210,31 @@ function showHome(view, t, player) {
 
   showNews(view);
   view.append(el('h3', '', '⚡ Meine offenen Spiele'));
-  let leagueGames = 0;
+  // Je Liga und Turnier ein eigener Bereich zum Auf- und Zuklappen.
+  const group = (key, title, items) => {
+    const d = el('details', 'fold h3');
+    d.append(el('summary', '', title + ' (' + items.length + ')'), ...items);
+    view.append(keep(d, 'offen|' + key, true));
+  };
+  let any = false;
   for (const l of state.leagues || []) {
     if (l.finished) continue;
-    for (const m of (l.matches || []).filter(m => !m.done && mine(m))) {
-      leagueGames++;
-      const b = el('button', 'name', '🏆 gegen ' + (m.pa.includes(me) ? m.b : m.a) + ' · Eintragen ›');
+    const items = (l.matches || []).filter(m => !m.done && mine(m)).map(m => {
+      const b = el('button', 'name', 'gegen ' + (m.pa.includes(me) ? m.b : m.a) + ' · Eintragen ›');
       b.onclick = () => { tab = 'league'; leagueOpen = l.id + '-' + m.id; render(); };
-      view.append(b);
-    }
+      return b;
+    });
+    if (items.length) { any = true; group(l.id, '🏆 ' + l.name, items); }
   }
-  const next = t && !t.finished ? t.matches.find(m => !m.done && mine(m)) : null;
+  const open = t && !t.finished ? t.matches.filter(m => !m.done && mine(m)) : [];
+  if (open.length) { any = true; group(state.title, '🎯 ' + state.title, open.map(m => game(m))); }
   const games = Object.values(friendlies().games).filter(g => g.a === me || g.b === me);
-  if (next) view.append(game(next));
   if (games.length) {
-    const b = el('button', 'name', '🤝 ' + games.length + ' offene(s) Freundschaftsspiel(e) ›');
+    const b = el('button', 'name', games.length + ' offene(s) Freundschaftsspiel(e) ›');
     b.onclick = () => { tab = 'friends'; render(); };
-    view.append(b);
+    any = true; group('friends', '🤝 Freundschaft', [b]);
   }
-  if (!next && !games.length && !leagueGames) view.append(el('p', 'muted', 'Gerade steht nichts für dich an.'));
+  if (!any) view.append(el('p', 'muted', 'Gerade steht nichts für dich an.'));
 
   if (results.length) {
     view.append(el('h3', '', '🔥 Deine letzten Spiele (neuestes rechts)'));
@@ -1962,11 +1970,13 @@ function tourBadges(c, wins) {
   if (!played.length) return wins.map(id => [id, 1]);
   return played.map(x => {
     const hit = (c.podium || []).find(p => p[2] === x.id);
-    return [x.id, hit ? hit[0] : wins.includes(x.id) ? 1 : 0];
+    // Die Jahresliga hat kein Podest: hier zählt der Tabellenplatz.
+    return [x.id, hit ? hit[0] : (x.places || {})[c.id] || (wins.includes(x.id) ? 1 : 0)];
   });
 }
 function wanderCoin(icon, name) {
-  const b = el('span', 'wc', icon);
+  // Der Thekenkönig trägt eine Krone auf dem Bierglas.
+  const b = el('span', icon === '🍺' ? 'wc king' : 'wc', icon);
   b.title = name;
   return b;
 }
@@ -2070,19 +2080,37 @@ function cardBack(c) {
   const count = el('div', '', all.length + ' Abzeichen');
   count.style.cssText = 'font-size:13px;color:var(--a)';
   box.append(name, count);
-  if ((c.podium || []).length) {
-    const line = el('div', 'titles');
-    line.style.height = '50px'; line.style.gap = '6px';
-    for (const [place, title, id] of c.podium.slice(0, 5)) {
-      const color = tierColor[tierNames[3 - place]], mark = el('em', 'n', place);
-      mark.style.background = color;
-      const b = titleBadge(id, color, mark, 42);
-      b.onclick = e => { e.stopPropagation(); alert(place + '. Platz: ' + title); };
+  // Turnier-Abzeichen wie vorne: Platz 1 bis 3 farbig, sonst blau.
+  const tours = tourBadges(c, c.winIn || []);
+  for (const [place, , id] of c.podium || []) if (!tours.some(x => x[0] === id)) tours.push([id, place]);
+  if (tours.length) {
+    const head = el('b', '', 'Turnier-Abzeichen'), line = el('div', 'titles');
+    head.style.cssText = 'display:block;font-size:13px;margin-top:4px';
+    line.style.cssText = 'height:auto;gap:4px;flex-wrap:wrap;justify-content:center;margin:2px 0';
+    for (const [id, place] of tours.slice(0, tours.length > 12 ? 11 : 12)) {
+      const rank = place <= 3 ? place : 0;
+      const b = titleBadge(id, rimColors[rank], rank === 1 ? '🏆' : rank ? String(rank) : '', 40);
+      const title = (((pub && pub.sections) || []).find(x => x.id === id) || {}).title ||
+        ((c.podium || []).find(p => p[2] === id) || [])[1] || 'Turnier';
+      b.onclick = e => { e.stopPropagation(); alert(title + ': ' + (place ? place + '. Platz' : 'dabei')); };
       line.append(b);
     }
-    if (c.podium.length > 5) line.append('+' + (c.podium.length - 5));
-    box.append(line);
+    if (tours.length > 12) line.append('+' + (tours.length - 11));
+    box.append(head, line);
   }
+  const heading = text => { const b = el('b', '', text); b.style.cssText = 'display:block;font-size:13px;margin-top:4px'; return b; };
+  if ((c.wander || []).length) {
+    const line = el('div', 'titles');
+    line.style.cssText = 'height:auto;gap:4px;justify-content:center;margin:2px 0';
+    for (const [icon, name] of c.wander) {
+      const b = wanderCoin(icon, name);
+      b.onclick = e => { e.stopPropagation(); alert(name); };
+      line.append(b);
+    }
+    line.style.zoom = Math.min(1, 270 / (c.wander.length * 32));
+    box.append(heading('All-Time-Abzeichen'), line);
+  }
+  if (tours.length || (c.wander || []).length) box.append(heading('Abzeichen'));
   const grid = el('div', 'mg'), wide = all.length <= 12;
   // Wenige Abzeichen werden größer gezeigt; Reihen bleiben oben zusammen.
   grid.style.gridTemplateColumns = 'repeat(' + (wide ? 3 : 4) + ',1fr)';
