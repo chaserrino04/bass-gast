@@ -102,6 +102,7 @@
   .pc .lvl{display:flex;align-items:center;gap:4px;border:2px solid;border-radius:20px;padding:2px 9px 2px 6px;background:#0008}
   .pc .foot{font-size:10px;letter-spacing:1.5px}
   .tb{position:relative;width:30px;height:30px;box-sizing:border-box;border-radius:50%;border:2.5px solid #ffd54a;background:#000d;display:inline-flex;align-items:center;justify-content:center;font-size:14px;flex:none}
+  .wc{width:28px;height:28px;box-sizing:border-box;border-radius:50%;border:3px solid transparent;background:linear-gradient(#2a0a33,#2a0a33) padding-box,linear-gradient(135deg,#8e2de2,#ff4fa3) border-box;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex:none}
   .tb img{width:80%;height:80%;object-fit:contain}
   .tb em{position:absolute;right:-4px;bottom:-4px;font-style:normal;font-size:11px;line-height:1}
   .tb em.n{color:#000;border-radius:50%;width:16px;height:16px;line-height:16px;font-weight:900;text-shadow:none}
@@ -475,7 +476,7 @@ function render() {
   const main = viewer
     ? [['games', 'Spiele'], ['stats', 'Statistik'], ['bar', 'Theke'], ['tv', '📺 TV']]
     : [['home', '🏠 Start'], ['games', 'Spiele'], ['stats', 'Statistik'], ['bar', 'Theke']];
-  const rest = [['medals', '🏅 Abzeichen'], ['form', '📈 Form'], ['friends', 'Freundschaft'], ['tree', 'Baum'], ['rank', 'Wertung'], ['cards', 'Karten'], ['past', 'Beendet'], ['fame', 'Ruhm']];
+  const rest = [['medals', '🏅 Abzeichen'], ['form', '📈 Form'], ['friends', 'Freundschaft'], ['tours', '🎯 Turniere'], ['rank', 'Wertung'], ['cards', 'Karten'], ['past', 'Beendet'], ['fame', 'Ruhm']];
   if (!viewer) rest.push(['me', 'Ich'], ['tv', '📺 TV-Bild']);
   if (state.leagues) rest.unshift(['league', '🏆 Liga']);
   if (tab === 'edit' && player) { showEdit(view, player); return; }
@@ -484,7 +485,7 @@ function render() {
     const b = el('button', tab === key ? 'on' : '', label);
     b.onclick = () => {
       if (key === 'tv') { openTv(); return; }
-      tab = key; shownCard = null; moreOpen = false; render();
+      tab = key; shownCard = null; tourOpen = null; moreOpen = false; render();
     };
     return b;
   };
@@ -519,7 +520,7 @@ function render() {
   else if (tab === 'bar' && viewer) showBoard(body);
   else if (tab === 'games') showGamesTab(body, t);
   else if (tab === 'stats') showStatsTab(body, t);
-  else if (tab === 'tree') t ? showTree(body, t) : body.append(el('p', 'muted', 'Gerade läuft kein Turnier.'));
+  else if (tab === 'tours') showTours(body);
   if (!viewer) {
     if (tab === 'bar') { body.append(el('h2', '', player.name)); showBar(body); showBoard(body); }
     if (tab === 'me') { body.append(el('h2', '', player.name)); showMe(body, t); }
@@ -1037,6 +1038,65 @@ function showFavs(view, card) {
   view.append(box);
 }
 // Reiter „Abzeichen“: Erklärung, Staffelung, eigener Stand und wer es hat.
+const heldText = ms => { const d = Math.floor(ms / 864e5); return d <= 0 ? 'heute' : d === 1 ? '1 Tag' : d + ' Tage'; };
+const dayText = ms => new Date(ms).toLocaleDateString('de-DE', {day: '2-digit', month: '2-digit'});
+function showWander(view) {
+  const list = (pub && pub.wander) || [];
+  if (!list.length) return;
+  if (!viewer) {
+    // Alles, was ich einmal hatte und verloren habe.
+    const lost = [];
+    for (const w of list) {
+      for (const p of w.past || []) if (p[0] === me) lost.push([w, p]);
+    }
+    lost.sort((a, b) => b[1][3] - a[1][3]);
+    view.append(el('h3', '', '🕰️ Mal besessen'));
+    if (!lost.length) view.append(el('p', 'muted', 'Du hast noch keins verloren.'));
+    for (const [w, [id, name, from, at, to]] of lost.slice(0, 15)) {
+      view.append(el('div', 'card', w.icon + ' ' + w.name + ': ' + heldText(at - from) + ' gehalten, am ' + dayText(at) +
+        ' verloren an ' + (to.join(', ') || 'niemanden')));
+    }
+  }
+  view.append(el('h3', '', '💜 Wanderabzeichen'));
+  view.append(el('p', 'muted', 'Gehören immer denen, die Alltime vorne liegen.'));
+  const entry = (icon, title, lines) => {
+    const box = el('div', 'card goalbox'), right = el('div');
+    box.append(wanderCoin(icon, title), right);
+    right.append(el('b', '', title));
+    for (const [cls, text] of lines) if (text) right.append(el('div', cls, text));
+    view.append(box);
+  };
+  if ((pub.crown || []).length) entry('👑', 'Sammler-Krone', [['', pub.crown.map(c => c[1]).join(', ')], ['muted', 'Die meisten Wanderabzeichen']]);
+  for (const w of list) {
+    entry(w.icon, w.name + (w.value ? ' · ' + w.value : ''), [
+      ['', w.holders.map(h => h[1] + ' (' + heldText(Date.now() - h[2]) + ')').join(', ') || 'noch frei'],
+      ['muted', w.chaser && 'Verfolger: ' + w.chaser[0] + (w.chaser[1] ? ' · ' + w.chaser[1] : '')],
+      ['muted', w.record && 'Dauerrekord: ' + w.record[0] + ' · ' + w.record[1]],
+      ['muted', !viewer && w.missing && w.missing[me] && '➡️ ' + w.missing[me]]
+    ]);
+  }
+}
+// Meldung, wenn mir seit dem letzten Besuch eins abgenommen wurde.
+let stolen = null;
+function showStolen(view) {
+  if (!pub || !pub.wander) return;
+  if (stolen === null) {
+    let seen = 0;
+    try { seen = Number(localStorage.getItem('stolen-' + me)) || 0; } catch (e) {}
+    stolen = [];
+    let newest = seen;
+    for (const w of pub.wander) {
+      for (const [id, name, from, at, to] of w.past || []) {
+        if (id !== me || !to.length) continue;
+        newest = Math.max(newest, at);
+        // Beim allerersten Besuch nur die der letzten Woche.
+        if (at > (seen || Date.now() - 7 * 864e5)) stolen.push(to.join(', ') + ' hat dir „' + w.name + '“ abgenommen!');
+      }
+    }
+    try { localStorage.setItem('stolen-' + me, String(newest)); } catch (e) {}
+  }
+  for (const text of stolen) view.append(el('div', 'call keep', '😱 ' + text));
+}
 function showMedals(view) {
   if (!pub) { view.append(el('p', 'muted', 'Wird geladen …')); return; }
   const card = viewer ? null : cardOf(me);
@@ -1044,6 +1104,7 @@ function showMedals(view) {
   if (card) view.append(el('p', '', 'Du hast ' + list.filter(m => m.got).length + ' von ' + list.length + ' Abzeichen.'));
   if (card) showFavs(view, card);
   medalRank(view);
+  showWander(view);
   view.append(el('p', 'muted', 'Bei Spielen zählen Turniere und Jahresliga, keine Freundschaftsspiele.'));
   const sorted = card ? list.filter(m => m.got).concat(list.filter(m => !m.got)) : list;
   const openCount = list.filter(m => !m.got).length;
@@ -1128,6 +1189,7 @@ function checkMedals() {
 function showHome(view, t, player) {
   const card = cardOf(me);
   if (!card) { view.append(el('h2', '', player.name), el('p', 'muted', 'Deine Karte wird geladen …')); return; }
+  showStolen(view);
   view.append(playerCard(card, 'home'), shareButton('📤 Karte teilen', () => cardPicture(card), card.name));
   const column = label => card.v[state.all.columns.indexOf(label)] || '–';
   const results = myResults();
@@ -1250,11 +1312,13 @@ function showNews(view) {
 // Die vier Grand Slams je Jahr; erkannt am Namen des Turniers.
 function showSlams(view) {
   const seasons = [['Frühling', '🌸'], ['Sommer', '☀️'], ['Herbst', '🍂'], ['Winter', '❄️']];
-  const years = {[new Date().getFullYear()]: {}};
+  // Die Grand Slams beginnen 2027.
+  const years = {[Math.max(2027, new Date().getFullYear())]: {}};
   for (const h of (pub && pub.history) || []) {
     const hit = seasons.find(s => h.name.toLowerCase().includes(s[0].toLowerCase()));
     if (!hit) continue;
     const year = (h.name.match(/20\d\d/) || [h.date.slice(0, 4)])[0];
+    if (year < 2027) continue;
     years[year] = years[year] || {};
     years[year][hit[0]] = years[year][hit[0]] || h.champion;
   }
@@ -1786,6 +1850,13 @@ function tvSlides() {
     }
   }
   if (pub && (pub.medalRank || []).length) slide('🏅 Abzeichen-Rangliste', b => pub.medalRank.slice(0, 10).forEach((r, i) => b.append(row((i + 1) + '. ' + r[0], r[1]))));
+  const captured = [];
+  for (const w of (pub && pub.wander) || []) {
+    for (const [id, name, from, at, to] of w.past || []) {
+      if (at > Date.now() - 2 * 864e5 && to.length) captured.push(w.icon + ' ' + to.join(', ') + ' nimmt ' + name + ' „' + w.name + '“ ab');
+    }
+  }
+  if (captured.length) slide('💜 Abzeichen erobert!', b => captured.slice(0, 8).forEach(t => b.append(el('div', 'card', t))));
   const cards = (pub && pub.cards) || [];
   for (let i = 0; i < cards.length; i += 2) {
     slide('🃏 Spielerkarten', b => {
@@ -1869,7 +1940,7 @@ function titleBadge(id, color, mark, size) {
   const b = el('span', 'tb'), logo = logoImage(id);
   b.style.borderColor = color;
   if (size) { b.style.width = b.style.height = size + 'px'; b.style.fontSize = size / 2 + 'px'; }
-  b.append(logo || (mark.nodeType ? '🎯' : '🏆'), mark.nodeType ? mark : el('em', '', mark));
+  b.append(logo || (mark.nodeType || mark !== '🏆' ? '🎯' : '🏆'), mark.nodeType ? mark : el('em', '', mark));
   return b;
 }
 // Lange Namen kleiner schreiben statt abschneiden.
@@ -1881,6 +1952,23 @@ function cardShell(c) {
   pc.style.setProperty('--g', colors[0] + '66');
   pc.append(inner);
   return [pc, inner];
+}
+// Rand: Teilnahme blau, Platz 1 Gold, 2 Silber, 3 Bronze.
+const rimColors = ['#3b9bff', '#ffd54a', '#c7d0d8', '#cd7f32'];
+// Alle beendeten Turniere, bei denen die Person dabei war: [Turnier, Platz].
+function tourBadges(c, wins) {
+  const played = ((pub && pub.sections) || []).filter(x => (x.kind === 'tour' || x.kind === 'league') && !x.running &&
+    (x.players || []).some(p => p.id === c.id));
+  if (!played.length) return wins.map(id => [id, 1]);
+  return played.map(x => {
+    const hit = (c.podium || []).find(p => p[2] === x.id);
+    return [x.id, hit ? hit[0] : wins.includes(x.id) ? 1 : 0];
+  });
+}
+function wanderCoin(icon, name) {
+  const b = el('span', 'wc', icon);
+  b.title = name;
+  return b;
 }
 function cardFront(c) {
   const [pc, box] = cardShell(c);
@@ -1951,8 +2039,20 @@ function cardFront(c) {
   titles.append(level);
   const theke = c.thekeIn || Array(c.theke || 0).fill(null), wins = c.winIn || Array(c.wins || 0).fill(null);
   for (const id of theke.slice(0, 3)) { const m = el('em'); m.append(glassIcon('beer', 16)); titles.append(titleBadge(id, '#f2a900', m)); }
-  for (const id of wins.slice(0, 3)) titles.append(titleBadge(id, '#ffd54a', '🏆'));
+  for (const [id, place] of tourBadges(c, wins).slice(0, 6)) {
+    titles.append(titleBadge(id, rimColors[place], place === 1 ? '🏆' : place ? String(place) : ''));
+  }
+  // Viele Abzeichen: die Reihe wird kleiner.
+  titles.style.zoom = Math.min(1, 270 / (90 + titles.childElementCount * 34));
   box.append(titles);
+  // Wanderabzeichen: gerade bei dieser Person.
+  if ((c.wander || []).length) {
+    const line = el('div', 'titles');
+    line.style.height = '30px';
+    for (const [icon, name] of c.wander) line.append(wanderCoin(icon, name));
+    line.style.zoom = Math.min(1, 270 / (c.wander.length * 32));
+    box.append(line);
+  }
   const front = frontMedals(c);
   if (front.length) {
     const line = el('div', 'titles');
@@ -2071,6 +2171,117 @@ function showTree(view, t) {
       view.append(c);
     }
   }
+}
+// Turniere: Liste aller eigenen, antippen zeigt alles dazu.
+let tourOpen = null;
+const played = x => viewer || x.persons.includes(me);
+function tourRank(x) {
+  const rank = !viewer && x.ranks[me];
+  return rank ? titleBadge(x.id, rimColors[rank <= 3 ? rank : 0], rank === 1 ? '🏆' : rank <= 3 ? String(rank) : '') : null;
+}
+const tourDate = x => x.date ? x.date.split('-').reverse().join('.') : '';
+function showTours(view) {
+  const tours = (pub && pub.tours) || [];
+  const x = tours.find(x => x.id === tourOpen);
+  if (x) { showTour(view, x); return; }
+  showNext(view);
+  if (!pub || !pub.tours) {
+    view.append(el('p', 'muted', 'Die Turniere kommen, sobald das Tablet die neue App hat.'));
+    return;
+  }
+  const mine1 = tours.filter(played);
+  if (!mine1.length) view.append(el('p', 'muted', 'Noch kein Turnier mit dir.'));
+  const groups = [['▶️ Läuft gerade', x => !x.finished && !x.planned], ['📅 Geplant', x => x.planned], ['✅ Gespielt', x => x.finished]];
+  for (const [title, test] of groups) {
+    const list = mine1.filter(test).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+    if (!list.length) continue;
+    view.append(el('h3', '', title));
+    for (const x of list) {
+      const c = el('div', 'card tap goalbox'), right = el('div');
+      const badge = tourRank(x);
+      if (badge) c.append(badge);
+      right.append(el('b', '', (x.yearly ? '🏆 ' : '') + x.name));
+      const info = [tourDate(x)];
+      if (!viewer && x.ranks[me]) info.push('Dein Platz: ' + x.ranks[me] + '.');
+      if (x.champion) info.push('Sieger: ' + x.champion);
+      right.append(el('div', 'muted', info.filter(i => i).join(' · ')));
+      c.append(right);
+      c.onclick = () => { tourOpen = x.id; render(); window.scrollTo(0, 0); };
+      view.append(c);
+    }
+  }
+}
+// Average und Platz gegenueber dem letzten Turnier davor.
+function compareLast(view, x) {
+  const value = t => (t.stats.find(s => s.p.includes(me)) || {}).n;
+  const before = ((pub && pub.tours) || [])
+    .filter(t => t.id !== x.id && t.finished && !t.yearly && value(t) != null &&
+      (t.date < x.date || t.date === x.date && t.id < x.id))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)[0];
+  if (!before || value(x) == null) return;
+  view.append(el('h3', '', '📈 Vergleich zu ' + before.name));
+  const diff = value(x) - value(before);
+  view.append(row('Dein Average', value(x).toFixed(1).replace('.', ',') + ' (' + (diff >= 0 ? '+' : '') + diff.toFixed(1).replace('.', ',') + ')'));
+  const now = x.ranks[me], old = before.ranks[me];
+  if (now && old) {
+    const d = old - now;
+    view.append(row('Dein Platz', now + '. (' + (d === 0 ? 'wie zuletzt' : Math.abs(d) + (d > 0 ? ' besser' : ' schlechter')) + ')'));
+  }
+}
+function showTour(view, x) {
+  const back = el('button', 'small keep', '‹ Alle Turniere');
+  back.onclick = () => { tourOpen = null; render(); window.scrollTo(0, 0); };
+  // Das laufende Turnier live, mit Eintragen.
+  const live = state.t && state.t.id === x.id ? state.t : null;
+  const t = live || x;
+  const title = el('div', 'keep', x.name);
+  title.style.cssText = 'font-size:24px;font-weight:900;margin-top:12px';
+  view.append(back, title, el('div', 'muted keep', tourDate(x)));
+  const top = el('div', 'keep');
+  const old = ((pub && pub.history) || []).find(h => h.name === x.name && h.date === x.date);
+  if (old && old.photo) {
+    const img = el('img');
+    img.src = 'data:image/jpeg;base64,' + old.photo;
+    img.style.cssText = 'width:100%;border-radius:10px';
+    top.append(img);
+  }
+  if (x.podium.length) {
+    const box = el('div', 'card gold');
+    x.podium.forEach((name, i) => box.append(row(['🥇', '🥈', '🥉'][i] + ' ' + name, '')));
+    top.append(box);
+  }
+  view.append(top);
+  const own = t.matches.filter(mine);
+  if (!viewer && own.length) {
+    view.append(el('h3', '', '🧭 Mein Weg'));
+    for (const m of own) {
+      const first = m.pa.includes(me);
+      const other = first ? m.b : m.a, a = first ? m.la : m.lb, b = first ? m.lb : m.la;
+      view.append(row((m.done ? (a > b ? '✅ ' : a < b ? '❌ ' : '➖ ') : '⏳ ') + m.day + ': ' + other, m.done ? a + ':' + b : ''));
+    }
+  }
+  if (!viewer) compareLast(view, x);
+  for (const table of t.tables) {
+    view.append(el('h3', '', table.name));
+    table.rows.forEach((r, i) => view.append(tappable(row((i + 1) + '. ' + r[0], r[1] + ' Pkt · ' + r[2]), r[0])));
+  }
+  if (t.tree) {
+    view.append(el('h2', '', '🌳 Turnierbaum'));
+    showTree(view, t);
+  }
+  view.append(el('h2', '', '🎯 Spiele'));
+  if (live) for (const m of t.matches) view.append(game(m));
+  else for (const m of t.matches) view.append(row(m.a + ' – ' + m.b, m.done ? m.la + ':' + m.lb : 'offen'));
+  if (t.kings.length || t.beer.length) {
+    view.append(el('h2', '', '👑 Turnier-Könige'));
+    t.kings.forEach(k => view.append(row(k[0] + ': ' + k[1], k[2])));
+    if (t.beer.length) view.append(row('🍺 Thekenkönig: ' + t.beer[0][0], t.beer[0][1]));
+  }
+  view.append(el('h2', '', '📊 Statistik'));
+  t.numbers.forEach(n => view.append(row(n[0], n[1])));
+  const box = el('div');
+  sectionBody(box, {key: 'tour' + x.id, players: t.stats.map(s => ({id: s.p.join('-'), name: s.name, v: s.v}))}, t.columns);
+  view.append(box);
 }
 const openPast = new Set();
 // Frühere Turniere; mit „who“ nur die eigenen Spiele.
