@@ -401,7 +401,7 @@ function showBoard(view) {
     view.append(el('h3', '', '🍺 Theke ' + year));
     rows.forEach(([name, v], i) => view.append(row((i + 1) + '. ' + name, v)));
   }
-  ranking(view, '🍺 Theke All-Time Gesamt', points(true));
+  ranking(view, '🍺 Theke All-Time', points(true));
   if (!points(true).length) view.append(el('p', 'muted', 'Noch keine Getränke.'));
 }
 // Eigene Getränke mit Uhrzeit.
@@ -631,10 +631,10 @@ function render() {
   const main = viewer
     ? [['games', 'Spiele'], ['stats', 'Statistik'], ['bar', 'Theke'], ['tv', '📺 TV']]
     : [['home', '🏠 Start'], ['games', 'Spiele'], ['stats', 'Statistik'], ['bar', 'Theke']];
-  const rest = [['medals', '🏅 Abzeichen'], ['form', '📈 Form'], ['friends', 'Freundschaft'], ['tours', '🎯 Turniere'], ['rank', 'Wertung'], ['cards', 'Karten'], ['past', 'Beendet'], ['fame', 'Ruhm']];
+  const rest = [['medals', '🏅 Abzeichen'], ['form', '📈 Formkurve'], ['friends', 'Freundschaftsduell'], ['tours', '🎯 Turniere'], ['rank', 'Wertung'], ['cards', 'Spielerkarten'], ['past', 'Archiv'], ['fame', 'Hall of Fame']];
   if (!viewer) rest.push(['me', 'Ich'], ['tv', '📺 TV-Bild']);
   if (state.leagues) rest.unshift(['league', '🏆 Liga']);
-  rest.unshift(['vs', '⚔️ Vergleich']);
+  rest.unshift(['vs', '⚔️ Duell']);
   if (liveList().length) {
     main.unshift(['live', '🔴 Live']);
     // Beim Öffnen direkt ins laufende Turnier, wenn man mitspielt.
@@ -1237,7 +1237,7 @@ function showWander(view) {
         ' verloren an ' + (to.join(', ') || 'niemanden')));
     }
   }
-  view.append(el('h3', '', '💜 All-Time ' + (pub.year || '')));
+  view.append(el('h3', '', '💜 Saison ' + (pub.year || '')));
   view.append(el('p', 'muted', 'Gehören immer denen, die in diesem Jahr vorne liegen. Am 1.1. geht es neu los.'));
   const entry = (icon, title, lines, total) => {
     const box = el('div', 'card goalbox'), right = el('div');
@@ -1261,7 +1261,7 @@ function showWander(view) {
     ]);
   }
   showVitrine(view);
-  view.append(el('h3', '', '🌈 All-Time Gesamt'));
+  view.append(el('h3', '', '🌈 All-Time'));
   if ((pub.crownAll || []).length) entry('👑', 'Sammler-Krone', [['', pub.crownAll.map(c => c[1]).join(', ')]], true);
   for (const w of pub.wanderAll || []) {
     entry(w.icon, w.name + (w.value ? ' · ' + w.value : ''), [['', w.holders.map(h => h[1]).join(', ') || 'noch frei']], true);
@@ -1414,12 +1414,12 @@ function medalCatalog(view) {
   item(trophyCoin('year', '🌟', 44), 'Jahres-Champion', 'Die meisten Punkte in der Jahreswertung.');
   item(big('🌈'), 'Regenbogen-Rahmen', 'Alle vier Grand Slams gewinnen, egal in welchen Jahren.');
   item(trophyCoin('king', '👑', 44), 'Grand-Slam-König', 'Alle vier Grand Slams in einem Jahr gewinnen.');
-  view.append(el('h3', '', '💜 All-Time je Jahr (startet am 1.1. neu)'));
+  view.append(el('h3', '', '💜 Saison (startet jedes Jahr am 1.1. neu)'));
   view.append(el('p', 'muted', 'Wer am Jahresende vorne liegt, behält das Abzeichen mit Jahreszahl.'));
   for (const w of pub.wander || []) item(wanderCoin(w.icon, w.name), w.name, 'In diesem Jahr ganz vorne liegen.');
   item(wanderCoin('👑', 'Sammler-Krone'), 'Sammler-Krone', 'Die meisten dieser Abzeichen haben.');
-  view.append(el('h3', '', '🌈 All-Time Gesamt (läuft immer weiter)'));
-  const c = wanderCoin('♾️', 'Gesamt');
+  view.append(el('h3', '', '🌈 All-Time (läuft immer weiter)'));
+  const c = wanderCoin('♾️', 'All-Time');
   c.classList.add('all');
   item(c, 'Dieselben Abzeichen über alle Jahre', 'Mit Regenbogen-Rand, unter „Abzeichen“ und auf der Kartenrückseite.');
 }
@@ -1441,7 +1441,7 @@ function showMedals(view) {
   if (card) showFavs(view, card);
   medalRank(view);
   showWander(view);
-  view.append(el('p', 'muted', 'Bei Spielen zählen Turniere und Jahresliga, keine Freundschaftsspiele.'));
+  view.append(el('p', 'muted', 'Bei Spielen zählen Turniere und Jahresliga, keine Freundschaftsduelle.'));
   const sorted = card ? list.filter(m => m.got).concat(list.filter(m => !m.got)) : list;
   const openCount = list.filter(m => !m.got).length;
   let part = null;
@@ -1536,7 +1536,7 @@ function showHome(view, t, player) {
   const season = pub.season && pub.season[0];
   const place = season ? season.rows.findIndex(r => r[0] === card.name) : -1;
   for (const [label, value] of [['Ø Average', column('Ø Avg')], ['Siege', column('Siege') + ' / ' + column('Spiele')],
-      [season ? 'Platz Saison ' + season.year : 'Platz Saison', place < 0 ? '–' : (place + 1) + '.'], ['Theken-Punkte', card.points]]) {
+      [season ? 'Order of Merit ' + season.year : 'Order of Merit', place < 0 ? '–' : (place + 1) + '.'], ['Theken-Punkte', card.points]]) {
     const tile = el('div', 'tile');
     tile.append(el('b', '', value), el('span', 'muted', label));
     tiles.append(tile);
@@ -1565,9 +1565,9 @@ function showHome(view, t, player) {
   if (open.length) { any = true; group(state.title, '🎯 ' + state.title, open.map(m => game(m))); }
   const games = Object.values(friendlies().games).filter(g => g.a === me || g.b === me);
   if (games.length) {
-    const b = el('button', 'name', games.length + ' offene(s) Freundschaftsspiel(e) ›');
+    const b = el('button', 'name', games.length + ' offene(s) Freundschaftsduell(e) ›');
     b.onclick = () => { tab = 'friends'; render(); };
-    any = true; group('friends', '🤝 Freundschaft', [b]);
+    any = true; group('friends', '🤝 Freundschaftsduell', [b]);
   }
   if (!any) view.append(el('p', 'muted', 'Gerade steht nichts für dich an.'));
 
@@ -1809,7 +1809,7 @@ function resultPicture(h) {
 function fameWander(view) {
   const list = (pub && pub.wander) || [];
   if (!list.length) return;
-  view.append(el('h3', '', '💜 All-Time ' + (pub.year || '')));
+  view.append(el('h3', '', '💜 Saison ' + (pub.year || '')));
   for (const w of list) {
     const box = el('div', 'card goalbox'), right = el('div');
     box.append(wanderCoin(w.icon, w.name), right);
@@ -1843,7 +1843,7 @@ function showFame(view) {
 }
 let season = null, column = 1, rankFriends = false;
 const fval = {};
-// Offene Freundschaftsspiele samt Eintragungen, die noch aufs Tablet warten.
+// Offene Freundschaftsduelle samt Eintragungen, die noch aufs Tablet warten.
 function friendlies() {
   const games = JSON.parse(JSON.stringify(state.friendly || {})), done = [];
   for (const x of waiting()) {
@@ -1877,7 +1877,7 @@ function showInvites(view) {
   for (const [id, g] of Object.entries(friendlies().games)) {
     if (g.b !== me || g.st !== 'invited') continue;
     const c = el('div', 'card live');
-    c.append(el('h2', '', '🤝 ' + nameOf(g.a) + ' lädt dich ein'), el('div', 'muted', 'Freundschaftsspiel, ' + modeText(g.sets || 1, g.bo)), answerButtons(id));
+    c.append(el('h2', '', '🤝 ' + nameOf(g.a) + ' lädt dich ein'), el('div', 'muted', 'Freundschaftsduell, ' + modeText(g.sets || 1, g.bo)), answerButtons(id));
     view.append(c);
   }
 }
@@ -1959,8 +1959,8 @@ function showFriends(view) {
       view.append(c);
     }
   }
-  if (!viewer) friendList(view, '🗂️ Deine Freundschaftsspiele', done, me);
-  friendList(view, viewer ? 'Gespielte Freundschaftsspiele' : 'Alle Freundschaftsspiele', done, null);
+  if (!viewer) friendList(view, '🗂️ Deine Freundschaftsduelle', done, me);
+  friendList(view, viewer ? 'Gespielte Freundschaftsduelle' : 'Alle Freundschaftsduelle', done, null);
 }
 // „who“ gesetzt: nur die eigenen Spiele.
 function friendList(view, title, done, who) {
@@ -2055,7 +2055,7 @@ function leagueStats(box, l) {
   const sum = keep(el('details', 'fold sec h3'), 'league|sum|' + l.id, true);
   sum.append(el('summary', '', 'Liga gesamt'));
   for (const [label, value] of totals) sum.append(row(label, value));
-  box.append(sum, el('p', 'muted', 'Spalte antippen zum Sortieren, seitlich wischen für mehr, Namen antippen für den Direktvergleich.'));
+  box.append(sum, el('p', 'muted', 'Spalte antippen zum Sortieren, seitlich wischen für mehr, Namen antippen für das Duell.'));
   const wide = el('div', 'wide');
   wide.onscroll = () => { leagueLeft[l.id] = wide.scrollLeft; };
   const value = v => { const n = parseFloat(String(v).replace('≈', '').replace(',', '.')); return isNaN(n) ? null : n; };
@@ -2109,7 +2109,7 @@ function showLeague(view) {
         if (leagueOpen === id) { view.append(leagueForm(l, m), ask); continue; }
         const b = el('button', '', '✏️ gegen ' + other);
         b.onclick = () => { leagueOpen = id; const y = window.scrollY; render(); window.scrollTo(0, y); };
-        const who = tappable(el('div', 'muted', '⚔️ Direktvergleich mit ' + other), other);
+        const who = tappable(el('div', 'muted', '⚔️ Duell mit ' + other), other);
         view.append(b, ask, who);
       }
     }
@@ -2150,16 +2150,16 @@ function picker(options, value, change) {
 }
 function showRank(view) {
   const years = (pub && pub.season) || [];
-  view.append(el('h3', '', '📅 Jahres- und Saisonwertung'));
+  view.append(el('h3', '', '📅 Order of Merit'));
   if (years.length) {
     const chosen = years.find(y => y.year === season) || years[0];
-    view.append(picker(years.map(y => [y.year, 'Saison ' + y.year]), chosen.year, v => { season = v; }));
+    view.append(picker(years.map(y => [y.year, 'Order of Merit ' + y.year]), chosen.year, v => { season = v; }));
     view.append(el('p', 'muted', 'Platz 1–4 bringt 10, 7, 5, 4 Punkte, jede weitere Teilnahme 1.'));
     chosen.rows.forEach((r, i) => view.append(row((i + 1) + '. ' + r[0] + (r[3] ? ' 🏆' + r[3] : ''), r[1] + ' Pkt · ' + r[2] + ' Turniere')));
   } else view.append(el('p', 'muted', 'Gibt es, sobald ein Turnier abgeschlossen ist.'));
   view.append(el('h3', '', '♾️ Alltime'));
   const two = el('div', 'two');
-  for (const [f, label] of [[false, 'Turniere'], [true, 'Freundschaft']]) {
+  for (const [f, label] of [[false, 'Turniere'], [true, 'Freundschaftsduell']]) {
     const b = el('button', '', (rankFriends === f ? '● ' : '') + label);
     b.onclick = () => { rankFriends = f; render(); };
     two.append(b);
@@ -2196,7 +2196,7 @@ function tvSlides() {
   if (points(true).length) slide('🍺 Theke Alltime', b => ranking(b, 'Punkte', points(true).slice(0, 8)));
   if (pub && pub.season && pub.season.length) {
     const s = pub.season[0];
-    slide('Saison ' + s.year, b => s.rows.slice(0, 8).forEach((r, i) => b.append(row((i + 1) + '. ' + r[0], r[1] + ' Pkt'))));
+    slide('Order of Merit ' + s.year, b => s.rows.slice(0, 8).forEach((r, i) => b.append(row((i + 1) + '. ' + r[0], r[1] + ' Pkt'))));
   }
   for (const l of state.leagues || []) {
     for (const table of l.tables || []) {
@@ -2518,7 +2518,7 @@ function cardBack(c) {
       line.append(b);
     }
     line.style.zoom = Math.min(1, 270 / (c.wander.length * 32));
-    box.append(heading('All-Time ' + ((pub && pub.year) || '')), line);
+    box.append(heading('Saison ' + ((pub && pub.year) || '')), line);
   }
   if ((c.wanderAll || []).length) {
     const line = el('div', 'titles');
@@ -2526,11 +2526,11 @@ function cardBack(c) {
     for (const [icon, name] of c.wanderAll) {
       const b = wanderCoin(icon, name);
       b.classList.add('all');
-      b.onclick = e => { e.stopPropagation(); alert(name + ' (All-Time Gesamt)'); };
+      b.onclick = e => { e.stopPropagation(); alert(name + ' (All-Time)'); };
       line.append(b);
     }
     line.style.zoom = Math.min(1, 270 / (c.wanderAll.length * 32));
-    box.append(heading('All-Time Gesamt'), line);
+    box.append(heading('All-Time'), line);
   }
   if (tours.length || (c.wander || []).length || (c.wanderAll || []).length) box.append(heading('Abzeichen'));
   const grid = el('div', 'mg'), wide = all.length <= 12;
@@ -2894,7 +2894,7 @@ function showStatsTab(view, t) {
   for (const x of sections) statSection(view, x, x.columns);
   if (t) {
     const d = keep(el('details', 'fold sec h3'), 'stats|detail', false);
-    d.append(el('summary', '', '🔍 ' + state.title + ' im Detail (Könige, Vergleich)'));
+    d.append(el('summary', '', '🔍 ' + state.title + ' im Detail (Könige, Duell)'));
     showStats(d, t);
     view.append(d);
   }
@@ -2921,11 +2921,11 @@ function showGamesTab(view, t) {
     past.querySelector('h3').remove();
     view.append(...past.children);
   }
-  view.append(el('h2', '', '🤝 Freundschaft'));
+  view.append(el('h2', '', '🤝 Freundschaftsduell'));
   friendList(view, 'Gespielt', friendlies().done, null);
 }
 function showCompare(view, t) {
-  if (tab !== 'vs') view.append(el('h3', '', '⚔️ Spielervergleich'));
+  if (tab !== 'vs') view.append(el('h3', '', '⚔️ Duell'));
   if (!t) cmp.all = true;
   const list = cmp.all ? (state.all ? state.all.players : [])
     : t.stats.map((s, i) => ({id: i, name: s.name, p: s.p, v: s.v}));
