@@ -195,7 +195,8 @@ async function load() {
   } catch (err) {
     // Beim naechsten Mal neu zeichnen, sonst bliebe die Seite leer.
     seen = '';
-    light('red', 'Keine Verbindung. Internet prüfen.');
+    // Fehler in der Seite selbst anzeigen, nicht als fehlendes Internet.
+    light('red', state ? 'Anzeigefehler: ' + err.message : 'Keine Verbindung. Internet prüfen.');
   }
 }
 async function send(key, n) {
