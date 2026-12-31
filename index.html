@@ -72,6 +72,19 @@
   .pc{width:308px;height:722px;flex:none;box-sizing:border-box;padding:4px;color:#fff;text-align:center;line-height:1.17;font-family:Roboto,system-ui,sans-serif;
     background:linear-gradient(135deg,var(--a),var(--c),var(--b),var(--a));filter:drop-shadow(0 0 9px var(--g));text-shadow:0 0 6px #000;
     clip-path:polygon(34px 0,calc(100% - 34px) 0,100% 34px,100% calc(100% - 34px),calc(100% - 34px) 100%,34px 100%,0 calc(100% - 34px),0 34px)}
+  .pc.slam{background:linear-gradient(135deg,#ff3b6b,#ffc83d,#2ecc71,#3bc9ff,#b45cff,#ff3b6b);--g:#ffd54a88}
+  .tc{display:inline-flex;width:var(--s);height:var(--s);border-radius:50%;padding:calc(var(--s)*.09);box-sizing:border-box;flex:none;background:conic-gradient(#9af0be,#156844,#9af0be)}
+  .tc i{flex:1;border-radius:50%;background:#15101c;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:calc(var(--s)*.44)}
+  .tc.year{background:conic-gradient(#ffe9a6,#9c7420,#ffe9a6)}
+  .tc.defend{background:conic-gradient(#9fe8ff,#2a6fdb,#9fe8ff)}
+  .tc.king{position:relative;padding:calc(var(--s)*.12);background:none;box-shadow:0 0 calc(var(--s)*.35) #ffd54a}
+  .tc.king::before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(#ff3b6b,#ffc83d,#2ecc71,#3bc9ff,#b45cff,#ff3b6b);animation:spin 4s linear infinite}
+  .tc.king i{position:relative;border:2px solid #ffd54a}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0}
+  .slams{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;margin:6px 0}
+  .slams b{display:block;font-size:30px}
+  .slams div.open{opacity:.3}
   .pc .in{position:relative;width:300px;height:714px;box-sizing:border-box;padding:12px 14px 9px;display:flex;flex-direction:column;align-items:center;overflow:hidden;
     background:linear-gradient(var(--b),var(--c));
     clip-path:polygon(32px 0,calc(100% - 32px) 0,100% 32px,100% calc(100% - 32px),calc(100% - 32px) 100%,32px 100%,0 calc(100% - 32px),0 32px)}
@@ -104,6 +117,8 @@
   .tb{position:relative;width:30px;height:30px;box-sizing:border-box;border-radius:50%;border:2.5px solid #ffd54a;background:#000d;display:inline-flex;align-items:center;justify-content:center;font-size:14px;flex:none}
   .wc{width:28px;height:28px;box-sizing:border-box;border-radius:50%;border:3px solid transparent;background:linear-gradient(#2a0a33,#2a0a33) padding-box,linear-gradient(135deg,#8e2de2,#ff4fa3) border-box;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex:none}
   .wc.king{position:relative}
+  .wc.all{background:linear-gradient(#2a0a33,#2a0a33) padding-box,conic-gradient(#ff3b30,#ff9500,#ffe600,#34c759,#00c7ff,#5856d6,#ff2d92,#ff3b30) border-box}
+  .yc{display:inline-flex;flex-direction:column;align-items:center;font-size:9px;font-weight:900;line-height:1}
   .wc.king::before{content:'👑';position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-size:11px}
   .tb img{width:80%;height:80%;object-fit:contain}
   .tb em{position:absolute;right:-4px;bottom:-4px;font-style:normal;font-size:11px;line-height:1}
@@ -138,6 +153,9 @@
   .wide th:first-child,.wide td:first-child{position:sticky;left:0;background:#22272b;text-align:left;max-width:135px;overflow:hidden;text-overflow:ellipsis}
   .wide .on{color:#2ecc71;font-weight:800}
   .badge{display:inline-block;border:2px solid;border-radius:20px;padding:2px 10px;margin:3px;font-weight:800;font-size:13px}
+.blink { font-size: 1.5rem; animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: .35; } }
+.toast { position: fixed; left: 10px; right: 10px; top: 12px; z-index: 99; background: #f2a900; color: #000; font-weight: 800; font-size: 1.3rem; text-align: center; padding: 14px; border-radius: 12px; }
 </style>
 </head>
 <body>
@@ -311,6 +329,7 @@ async function load() {
     else if (tab === 'edit' || document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName)) { /* nicht beim Tippen neu zeichnen */ }
     else if (changed || fresh) { const y = window.scrollY; render(); window.scrollTo(0, y); }
     if (fresh) checkMedals();
+    if (state) checkLeader();
   } catch (err) {
     // Beim naechsten Mal neu zeichnen, sonst bliebe die Seite leer.
     seen = '';
@@ -318,18 +337,37 @@ async function load() {
     light('red', state ? 'Anzeigefehler: ' + err.message : 'Keine Verbindung. Internet prüfen.');
   }
 }
-async function send(key, n, at) {
+async function send(key, n, at, t) {
   $('status').textContent = 'Sende …';
   const time = at || Date.now();
   try {
-    await post('events', {p: me, k: key, n: n, at: time}, true);
-    setLast(n > 0 ? {p: me, k: key, at: time, when: Date.now()} : null);
+    await post('events', {p: me, k: key, n: n, at: time, ...(t ? {t: t} : {})}, true);
+    setLast(n > 0 ? {p: me, k: key, at: time, t: t || null, when: Date.now()} : null);
+    try {
+      if (n > 0) localStorage.setItem('again' + me, key);
+      else if (localStorage.getItem('again' + me) === key) localStorage.removeItem('again' + me);
+    } catch (e) {}
     if (navigator.vibrate) navigator.vibrate(30);
     await load();
     render();
   } catch (err) {
     $('status').textContent = 'Nicht gesendet. Bitte nochmal tippen.';
   }
+}
+// Ganz vorne an der Theke: dasselbe wie zuletzt mit einem Tippen.
+const againName = {beer:'ein Bier', mix:'eine Mische', liquor:'ein Likör', shot:'ein Schnaps', water:'ein Alkoholfreies', cig:'eine Zigarette', 'food:Bockwurst':'eine Bockwurst', 'food:Pizza':'eine Pizza'};
+function againButton(view, t) {
+  let k = null;
+  try { k = localStorage.getItem('again' + me); } catch (e) {}
+  if (!k) {
+    const card = pub && cardOf(me);
+    k = card && card.drinks && card.drinks.length ? card.drinks[0][1] : null;
+  }
+  if (!k || !state.items.some(item => item.k === k)) return;
+  const b = el('button', 'go', (icons[k] || '🍽') + ' Noch ' + (againName[k] || 'mal ' + itemName(k)));
+  b.style.marginBottom = '10px';
+  b.onclick = () => { b.disabled = true; send(k, 1, null, t); };
+  view.append(b);
 }
 // Letztes Getränk, fünf Minuten lang zurücknehmbar.
 function setLast(v) {
@@ -357,7 +395,13 @@ function ranking(view, title, list) {
 }
 function showBoard(view) {
   if (state.tour) ranking(view, '👑 Thekenkönig: aktuelles Turnier', points(false));
-  ranking(view, '🍺 Theke Alltime', points(true));
+  // Je Jahr alle Spieler, dann alles zusammen.
+  for (const [year, rows] of (pub && pub.yearDrinks) || []) {
+    if (!rows.length) continue;
+    view.append(el('h3', '', '🍺 Theke ' + year));
+    rows.forEach(([name, v], i) => view.append(row((i + 1) + '. ' + name, v)));
+  }
+  ranking(view, '🍺 Theke All-Time Gesamt', points(true));
   if (!points(true).length) view.append(el('p', 'muted', 'Noch keine Getränke.'));
 }
 // Eigene Getränke mit Uhrzeit.
@@ -384,7 +428,101 @@ function myDrinks(view) {
   view.append(d);
 }
 let drinksOpen = false;
+// Laufende Turniere; im Live-Reiter gewählt.
+let liveId = null;
+const liveList = () => state.live || [];
+const liveNow = () => liveList().find(l => l.id === liveId) || liveList().find(l => l.part.includes(me)) || liveList()[0];
+// Punkte eines laufenden Turniers samt noch nicht verarbeiteter Getränke.
+function livePoints(l) {
+  const sum = Object.assign({}, l.pts);
+  for (const x of waiting()) {
+    if (x.x || !x.k || x.t !== l.id || !l.part.includes(x.p)) continue;
+    sum[x.p] = Math.max(0, (sum[x.p] || 0) + x.n * ((state.theke.pts || {})[x.k] || 0));
+  }
+  return Object.entries(sum).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]);
+}
+function showLive(view) {
+  const l = liveNow();
+  if (!l) { view.append(el('p', 'muted', 'Gerade läuft kein Turnier.')); return; }
+  liveId = l.id;
+  if (liveList().length > 1) {
+    const pick = el('div', 'two');
+    for (const x of liveList()) {
+      const b = el('button', x.id === l.id ? 'go' : '', x.name);
+      b.onclick = () => { liveId = x.id; render(); };
+      pick.append(b);
+    }
+    view.append(pick);
+  }
+  view.append(el('h2', '', '🔴 ' + l.name));
+  if (!viewer && l.part.includes(me)) {
+    const call = myCall(l);
+    if (call) view.append(el('div', 'call blink', call));
+    view.append(el('h3', '', '🍺 Theke'), el('p', 'muted', 'Zählt fürs Turnier und für Alltime.'));
+    drinkButtons(view, l);
+    view.append(el('h3', '', '🎯 Meine nächsten Spiele'));
+    const open = l.matches.filter(m => !m.done && mine(m));
+    if (!open.length) view.append(el('p', 'muted', 'Gerade steht nichts für dich an.'));
+    for (const m of open.slice(0, 3)) view.append(game(m, false, l.id));
+  }
+  view.append(el('h3', '', '👑 Thekenkönig live'));
+  const top = livePoints(l);
+  if (top.length) top.forEach(([id, v], i) => view.append(row((i + 1) + '. ' + nameOf(Number(id)), num1(v))));
+  else view.append(el('p', 'muted', 'Noch keine Getränke.'));
+  for (const table of l.tables || []) {
+    view.append(el('h3', '', '📋 ' + table.name));
+    table.rows.forEach((r, i) => view.append(row((i + 1) + '. ' + r[0], r[1] + ' Pkt · ' + r[2])));
+  }
+  for (const round of (l.tree ? l.tree.rounds : [])) {
+    view.append(el('h3', '', round.title + (l.tree.preview ? ' (Vorschau)' : '')));
+    for (const g of round.games) view.append(row(g.a + ' – ' + g.b, g.done ? g.la + ':' + g.lb : (g.time || '')));
+  }
+  if (!viewer && l.part.includes(me)) {
+    view.append(el('h3', '', '🧾 Mein Deckel heute'));
+    const tab0 = Object.assign({}, (l.deckel || {})[me]);
+    for (const x of waiting()) if (!x.x && x.p === me && x.t === l.id && x.k) tab0[x.k] = Math.max(0, (tab0[x.k] || 0) + x.n);
+    const list = Object.entries(tab0).filter(e => e[1] > 0);
+    if (!list.length) view.append(el('p', 'muted', 'Noch nichts.'));
+    for (const [k, n] of list) view.append(row((icons[k] || '🍽') + ' ' + itemName(k), n));
+  }
+}
+function drinkButtons(view, l) {
+  againButton(view, l.id);
+  const grid = el('div', 'grid');
+  for (const item of state.items) {
+    const more = waiting().filter(x => !x.x && x.p === me && x.k === item.k && x.t === l.id).reduce((s, x) => s + x.n, 0);
+    const b = el('button', 'item', (icons[item.k] || '🍽') + ' ' + item.name);
+    b.append(el('b', '', Math.max(0, (((l.deckel || {})[me] || {})[item.k] || 0) + more)));
+    b.onclick = () => send(item.k, 1, null, l.id);
+    grid.append(b);
+  }
+  view.append(grid);
+  undoButton(view);
+}
+function undoButton(view) {
+  if (!last || last.p !== me || Date.now() - last.when >= 300000) return;
+  const undo = el('button', 'go', '↩ ' + itemName(last.k) + ' zurücknehmen');
+  undo.style.background = '#e5484d';
+  undo.onclick = () => { if (last) send(last.k, -1, last.at, last.t); };
+  view.append(undo);
+}
+// Einmalige Meldung, wenn beim Thekenkönig jemand Neues führt.
+function checkLeader() {
+  for (const l of liveList()) {
+    const top = livePoints(l)[0];
+    if (!top) continue;
+    let before = null;
+    try { before = localStorage.getItem('koenig' + l.id); localStorage.setItem('koenig' + l.id, top[0]); } catch (e) { return; }
+    // Nur bei echter Führung, nicht bei Gleichstand.
+    const old = livePoints(l).find(e => e[0] === before);
+    if (before === null || before === top[0] || (old && old[1] >= top[1])) continue;
+    const box = el('div', 'toast', '👑 Neuer Thekenkönig: ' + nameOf(Number(top[0])) + ' (' + num1(top[1]) + ' Pkt)');
+    ($('tv') || document.body).append(box);
+    setTimeout(() => box.remove(), 8000);
+  }
+}
 function showBar(view) {
+  againButton(view);
   const inTour = state.tour && state.theke && state.theke.part.includes(me);
   view.append(el('p', 'muted', inTour ? 'Zählt fürs Turnier und für Alltime.' : 'Zählt für die Alltime-Wertung.'));
   const grid = el('div', 'grid');
@@ -397,12 +535,7 @@ function showBar(view) {
     grid.append(b);
   });
   view.append(grid);
-  if (last && last.p === me && Date.now() - last.when < 300000) {
-    const undo = el('button', 'go', '↩ ' + itemName(last.k) + ' zurücknehmen');
-    undo.style.background = '#e5484d';
-    undo.onclick = () => { if (last) send(last.k, -1, last.at); };
-    view.append(undo);
-  }
+  undoButton(view);
   myDrinks(view);
 }
 // Zusagen fürs nächste Turnier.
@@ -448,7 +581,7 @@ function alertTurn(t) {
   document.body.append(box);
   if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
 }
-let moreOpen = false;
+let moreOpen = false, jumped = false;
 // Auf- und Zuklappen: merkt sich je Ueberschrift, was offen war.
 const folds = (() => { try { return JSON.parse(localStorage.getItem('fold') || '{}'); } catch (e) { return {}; } })();
 function keep(details, key, open) {
@@ -491,7 +624,7 @@ function render() {
   if (!viewer && (!player || !pin)) { showNext(view); showLogin(view); return; }
   const t = state.t;
   if (t && player && !t.finished) {
-    const call = myCall(t);
+    const call = tab === 'live' ? '' : myCall(t);
     if (call) view.append(el('div', 'call', call));
     alertTurn(t);
   }
@@ -501,6 +634,13 @@ function render() {
   const rest = [['medals', '🏅 Abzeichen'], ['form', '📈 Form'], ['friends', 'Freundschaft'], ['tours', '🎯 Turniere'], ['rank', 'Wertung'], ['cards', 'Karten'], ['past', 'Beendet'], ['fame', 'Ruhm']];
   if (!viewer) rest.push(['me', 'Ich'], ['tv', '📺 TV-Bild']);
   if (state.leagues) rest.unshift(['league', '🏆 Liga']);
+  rest.unshift(['vs', '⚔️ Vergleich']);
+  if (liveList().length) {
+    main.unshift(['live', '🔴 Live']);
+    // Beim Öffnen direkt ins laufende Turnier, wenn man mitspielt.
+    if (!jumped && !viewer && tab === 'home' && liveList().some(l => l.part.includes(me))) tab = 'live';
+    jumped = true;
+  }
   if (tab === 'edit' && player) { showEdit(view, player); return; }
   if (!main.concat(rest).some(x => x[0] === tab)) tab = viewer ? 'games' : 'home';
   const button = ([key, label]) => {
@@ -530,7 +670,8 @@ function render() {
   if (tab === (viewer ? 'games' : 'home')) showNext(view);
   const body = el('div');
   view.append(body);
-  if (tab === 'cards') showCards(body);
+  if (tab === 'live') showLive(body);
+  else if (tab === 'cards') showCards(body);
   else if (tab === 'medals') showMedals(body);
   else if (tab === 'friends') showFriends(body);
   else if (tab === 'league') showLeague(body);
@@ -543,11 +684,12 @@ function render() {
   else if (tab === 'games') showGamesTab(body, t);
   else if (tab === 'stats') showStatsTab(body, t);
   else if (tab === 'tours') showTours(body);
+  else if (tab === 'vs') showCompare(body, t);
   if (!viewer) {
     if (tab === 'bar') { body.append(el('h2', '', player.name)); showBar(body); showBoard(body); }
     if (tab === 'me') { body.append(el('h2', '', player.name)); showMe(body, t); }
   }
-  fold(body, tab);
+  if (tab !== 'live' && tab !== 'vs') fold(body, tab);
   addSwitch(view);
 }
 function addSwitch(view) {
@@ -631,7 +773,7 @@ function row(left, right) {
   r.append(el('span', '', left), el('b', '', right));
   return r;
 }
-function game(m, detail) {
+function game(m, detail, tid) {
   const c = el('div', 'card' + (m.live && !m.done ? ' live' : ''));
   const score = m.done || m.live;
   if (special(m)) c.append(badge(m));
@@ -650,7 +792,7 @@ function game(m, detail) {
   }
   if (!viewer && !m.done && m.ready && (mine(m) || m.s === me)) {
     const b = el('button', 'go', '✏️ Eintragen');
-    b.onclick = () => { tab = 'entry'; entry = {t: state.t.id, m: m.id, values: {}, open: !!m.e, nonce: null, hint: ''}; remember(); render(); window.scrollTo(0, 0); };
+    b.onclick = () => { tab = 'entry'; entry = {t: tid || state.t.id, m: m.id, values: {}, open: !!m.e, nonce: null, hint: ''}; remember(); render(); window.scrollTo(0, 0); };
     c.append(b);
   }
   return c;
@@ -667,7 +809,10 @@ try {
   if (!viewer && kept && kept.me === me && Date.now() - kept.at < 3600000) { entry = kept.e; tab = 'entry'; }
 } catch (e) {}
 function leave() { tab = 'me'; entry = null; remember(); render(); window.scrollTo(0, 0); }
-const current = () => state.t && state.t.id === entry.t ? state.t.matches.find(m => m.id === entry.m) : null;
+const current = () => {
+  const t = state.t && state.t.id === entry.t ? state.t : liveList().find(l => l.id === entry.t);
+  return t ? t.matches.find(m => m.id === entry.m) : null;
+};
 // Gespeicherter Stand plus noch nicht verarbeitete eigene Tipps.
 function value(m, side, key) {
   const base = key === 'leg' ? (side ? m.lb : m.la)
@@ -1010,7 +1155,7 @@ const tierNames = ['Bronze', 'Silber', 'Gold', 'Diamant'];
 // Alle Abzeichen einer Karte: {d, value, tier, got}.
 function medalsOf(c) {
   if (pub && pub.medalDefs && c.medals) {
-    return pub.medalDefs.map(d => { const m = c.medals[d.id] || [0, 0, false]; return {d, value: m[0], tier: m[1], got: m[2]}; });
+    return pub.medalDefs.map(d => { const m = c.medals[d.id] || [0, 0, false]; return {d, value: m[0], tier: m[1], got: m[2], year: m[3]}; });
   }
   return oldDefs.map(d => {
     const b = (c.badges || []).find(b => b[1] === d.name);
@@ -1032,6 +1177,7 @@ function coin(m, size) {
 }
 function medalInfo(m) {
   const text = [m.d.icon + ' ' + medalTitle(m), '', m.d.how];
+  if (m.got && m.year) text.push('🗓️ Geholt ' + m.year);
   if (m.d.steps.length) {
     text.push('');
     m.d.steps.forEach((s, i) => text.push((m.tier > i ? '✅ ' : '▫️ ') + tierNames[i] + ': ' + s));
@@ -1048,7 +1194,9 @@ function frontMedals(c) {
 }
 function showFavs(view, card) {
   if (!pub.medalDefs) return;
-  const all = medalsOf(card).filter(m => m.got);
+  // Abzeichen aus früheren Jahren lassen sich ebenfalls wählen.
+  const all = medalsOf(card).filter(m => m.got).concat((card.vitrine || []).map(([id, icon, name, year]) =>
+    ({got: true, tier: 0, d: {id: id, icon: icon, name: name + ' ' + year}})));
   view.append(el('h3', '', '⭐ Deine Lieblingsabzeichen'));
   if (!all.length) { view.append(el('p', 'muted', 'Sobald du Abzeichen hast, wählst du hier drei für deine Karte.')); return; }
   const chosen = (card.favs || []).filter(id => all.some(m => m.d.id === id));
@@ -1089,11 +1237,13 @@ function showWander(view) {
         ' verloren an ' + (to.join(', ') || 'niemanden')));
     }
   }
-  view.append(el('h3', '', '💜 Wanderabzeichen'));
-  view.append(el('p', 'muted', 'Gehören immer denen, die Alltime vorne liegen.'));
-  const entry = (icon, title, lines) => {
+  view.append(el('h3', '', '💜 All-Time ' + (pub.year || '')));
+  view.append(el('p', 'muted', 'Gehören immer denen, die in diesem Jahr vorne liegen. Am 1.1. geht es neu los.'));
+  const entry = (icon, title, lines, total) => {
     const box = el('div', 'card goalbox'), right = el('div');
-    box.append(wanderCoin(icon, title), right);
+    const c = wanderCoin(icon, title);
+    if (total) c.classList.add('all');
+    box.append(c, right);
     right.append(el('b', '', title));
     for (const [cls, text] of lines) if (text) right.append(el('div', cls, text));
     view.append(box);
@@ -1104,8 +1254,29 @@ function showWander(view) {
       ['', w.holders.map(h => h[1] + ' (' + heldText(Date.now() - h[2]) + ')').join(', ') || 'noch frei'],
       ['muted', w.chaser && 'Verfolger: ' + w.chaser[0] + (w.chaser[1] ? ' · ' + w.chaser[1] : '')],
       ['muted', w.record && 'Dauerrekord: ' + w.record[0] + ' · ' + w.record[1]],
+      ['', w.holders.filter(h => (w.streak || {})[h[0]]).map(h => '🔥 ' + h[1] + ': ' + w.streak[h[0]] + ' Jahre in Folge').join(', ')],
+      ['muted', w.mark && '🎯 Zu schlagen ' + w.mark],
+      ['muted', !viewer && w.markGap && w.markGap[me] && 'Dir fehlen dafür noch ' + w.markGap[me]],
       ['muted', !viewer && w.missing && w.missing[me] && '➡️ ' + w.missing[me]]
     ]);
+  }
+  showVitrine(view);
+  view.append(el('h3', '', '🌈 All-Time Gesamt'));
+  if ((pub.crownAll || []).length) entry('👑', 'Sammler-Krone', [['', pub.crownAll.map(c => c[1]).join(', ')]], true);
+  for (const w of pub.wanderAll || []) {
+    entry(w.icon, w.name + (w.value ? ' · ' + w.value : ''), [['', w.holders.map(h => h[1]).join(', ') || 'noch frei']], true);
+  }
+}
+// Stand am Ende früherer Jahre.
+function showVitrine(view) {
+  let last = null;
+  for (const b of pub.vitrine || []) {
+    if (b.year !== last) { last = b.year; view.append(el('h3', '', '🗄️ Vitrine ' + b.year)); }
+    const box = el('div', 'card goalbox'), right = el('div');
+    box.append(wanderCoin(b.icon, b.name), right);
+    right.append(el('b', '', b.name + ' ' + b.year + (b.value ? ' · ' + b.value : '')),
+      el('div', '', b.holders.map(h => h[1] + (h[2] > 1 ? ' (🔥 ' + h[2] + ' in Folge)' : '')).join(', ')));
+    view.append(box);
   }
 }
 // Meldung, wenn mir seit dem letzten Besuch eins abgenommen wurde.
@@ -1129,11 +1300,144 @@ function showStolen(view) {
   }
   for (const text of stolen) view.append(el('div', 'call keep', '😱 ' + text));
 }
+// Sonderabzeichen: king, year, defend, join.
+function trophyCoin(kind, icon, size) {
+  const c = el('span', 'tc ' + kind);
+  c.style.setProperty('--s', size + 'px');
+  c.append(el('i', '', icon));
+  return c;
+}
+const seasons = [['frühling', '🌸', 'Frühling'], ['sommer', '☀️', 'Sommer'], ['herbst', '🍂', 'Herbst'], ['winter', '❄️', 'Winter']];
+const germanDay = d => (d || '').split('-').reverse().join('.');
+function badgeInfo(id, place, name, date) {
+  const box = el('div', 'over');
+  const close = el('button', '', 'Schließen'), open = el('button', 'go', 'Turnier ansehen');
+  box.append(el('h2', '', name), el('p', '', germanDay(date)), el('div', 'call', place ? place + '. Platz' : '✅ Dabei gewesen'));
+  open.onclick = () => { box.remove(); tab = 'tours'; tourOpen = id; render(); window.scrollTo(0, 0); };
+  close.onclick = () => box.remove();
+  if ((pub.tours || []).some(t => t.id === id)) box.append(open);
+  box.append(close);
+  document.body.append(box);
+}
+// Turnier-Abzeichen einer Person, nach Jahren sortiert.
+function personBadges(box, p) {
+  const special = el('div', 'badges');
+  for (const [kind, icon, name, how] of p.special) {
+    const c = trophyCoin(kind, icon, kind === 'king' ? 62 : 46);
+    c.onclick = () => alert(name + '\n' + how);
+    special.append(c);
+  }
+  if (p.special.length) box.append(special);
+  const year = pub.slamYear, grid = el('div', 'slams'), missing = [], never = [];
+  for (const [key, icon, label] of seasons) {
+    const won = (p.slams[key] || []).includes(year);
+    if (!won) missing.push(label);
+    if (!p.slams[key]) never.push(label);
+    const cell = el('div', won ? '' : 'open');
+    cell.append(el('b', '', icon), el('span', '', label));
+    grid.append(cell);
+  }
+  box.append(el('b', '', 'Grand-Slam-Sammlung ' + year), grid,
+    el('div', '', missing.length ? 'Zum König ' + year + ' fehlt noch: ' + missing.join(', ') : '👑 Grand-Slam-König ' + year + '!'),
+    el('div', 'muted', never.length ? 'Zum eigenen Kartenrahmen fehlt noch: ' + never.join(', ') : '🌈 Alle vier gewonnen: eigener Kartenrahmen für immer'));
+  for (const y of [...new Set(p.list.map(x => x[2]))].sort((a, b) => b - a)) {
+    const line = el('div', 'badges');
+    for (const [id, place, , name, date] of p.list.filter(x => x[2] === y)) {
+      const rank = place <= 3 ? place : 0;
+      const b = titleBadge(id, rimColors[rank], rank === 1 ? '🏆' : rank ? String(rank) : '', 46);
+      b.onclick = () => badgeInfo(id, place, name, date);
+      line.append(b);
+    }
+    box.append(el('h4', '', String(y)), line);
+  }
+}
+const badgeCount = n => n[0] + '× dabei · ' + n[1] + '× Gold · ' + n[2] + '× Silber · ' + n[3] + '× Bronze';
+function kingsBoard(box) {
+  if (!(pub.kings || []).length) box.append(el('p', 'muted', 'Noch frei: alle vier Grand Slams in einem Jahr gewinnen.'));
+  for (const [year, , name] of pub.kings || []) {
+    const line = row(name, String(year));
+    line.prepend(trophyCoin('king', '👑', 40));
+    box.append(line);
+  }
+}
+function showTrophies(view, card) {
+  // Erst wenn das Tablet die neue Fassung hat, kommen die Daten.
+  if (!pub.trophies) return;
+  const all = pub.trophies;
+  if (card) {
+    const mine = all.find(p => p.id === card.id);
+    view.append(el('h3', '', '🎯 Turnier-Abzeichen'));
+    if (mine) {
+      view.append(el('div', '', badgeCount(mine.n)));
+      const box = el('div');
+      personBadges(box, mine);
+      view.append(box);
+    } else view.append(el('p', 'muted', 'Dein erstes gibt es nach deinem ersten Turnier.'));
+  }
+  if (all.length) {
+    view.append(el('h3', '', '🥇 Rangliste Turnier-Abzeichen'));
+    all.forEach((p, i) => {
+      const d = el('details', 'card'), inner = el('div');
+      d.append(el('summary', '', (i + 1) + '. ' + p.name + ' · ' + p.n[0]), el('div', 'muted', badgeCount(p.n)), inner);
+      d.addEventListener('toggle', () => { if (d.open && !inner.childElementCount) personBadges(inner, p); });
+      view.append(d);
+    });
+  }
+  view.append(el('h3', '', '👑 Ewige Tafel der Grand-Slam-Könige'));
+  const board = el('div');
+  kingsBoard(board);
+  view.append(board);
+}
+let medalPart = 'mine';
+// Alles, was man bekommen kann, mit Erklärung.
+function medalCatalog(view) {
+  const item = (icon, name, how) => {
+    const box = el('div', 'card goalbox'), right = el('div');
+    box.append(icon, right);
+    right.append(el('b', '', name), el('div', '', how));
+    view.append(box);
+    return right;
+  };
+  const big = text => { const x = el('span', '', text); x.style.fontSize = '36px'; return x; };
+  view.append(el('h3', '', '🎯 Zum Sammeln (bleiben für immer)'));
+  for (const m of medalsOf({})) {
+    const right = item(coin({d: m.d, got: true, tier: m.d.steps.length ? 3 : 0}, 48), m.d.name, m.d.how);
+    if (m.d.steps.length) right.append(el('div', 'muted', m.d.steps.map((s, i) => tierNames[i] + ' ' + s).join(' · ')));
+  }
+  if (pub.glass) item(glassIcon('beer', 48), 'Bierglas', 'Theken-Punkte sammeln: ' + pub.glass.map(([n, from]) => from ? n + ' ab ' + from : n).join(' · '));
+  view.append(el('h3', '', '🏆 Turniere (bleiben für immer)'));
+  item(big('🎖️'), 'Turnier-Abzeichen', 'Bei jedem Turnier dabei: Gold für Platz 1, Silber für 2, Bronze für 3, sonst Blau.');
+  item(big('🖼️'), 'Goldener Rahmen', 'Turnier gewinnen. Er wandert erst weiter, wenn du mitspielst und ein anderer gewinnt.');
+  item(big('👑'), 'Thekenkönig des Turniers', 'Die meisten Theken-Punkte im Turnier.');
+  item(trophyCoin('defend', '🛡️', 44), 'Titelverteidiger', 'Dasselbe Turnier zweimal in Folge gewinnen.');
+  item(trophyCoin('join', '🎖️', 44), 'Treue', '5, 10 oder 25 Turniere mitgespielt.');
+  item(trophyCoin('year', '🌟', 44), 'Jahres-Champion', 'Die meisten Punkte in der Jahreswertung.');
+  item(big('🌈'), 'Regenbogen-Rahmen', 'Alle vier Grand Slams gewinnen, egal in welchen Jahren.');
+  item(trophyCoin('king', '👑', 44), 'Grand-Slam-König', 'Alle vier Grand Slams in einem Jahr gewinnen.');
+  view.append(el('h3', '', '💜 All-Time je Jahr (startet am 1.1. neu)'));
+  view.append(el('p', 'muted', 'Wer am Jahresende vorne liegt, behält das Abzeichen mit Jahreszahl.'));
+  for (const w of pub.wander || []) item(wanderCoin(w.icon, w.name), w.name, 'In diesem Jahr ganz vorne liegen.');
+  item(wanderCoin('👑', 'Sammler-Krone'), 'Sammler-Krone', 'Die meisten dieser Abzeichen haben.');
+  view.append(el('h3', '', '🌈 All-Time Gesamt (läuft immer weiter)'));
+  const c = wanderCoin('♾️', 'Gesamt');
+  c.classList.add('all');
+  item(c, 'Dieselben Abzeichen über alle Jahre', 'Mit Regenbogen-Rand, unter „Abzeichen“ und auf der Kartenrückseite.');
+}
 function showMedals(view) {
   if (!pub) { view.append(el('p', 'muted', 'Wird geladen …')); return; }
+  const two = el('div', 'two');
+  two.classList.add('keep');
+  for (const [key, label] of [['mine', viewer ? 'Wer hat was' : 'Meine'], ['all', '📖 Alle zum Holen']]) {
+    const b = el('button', medalPart === key ? 'go' : '', label);
+    b.onclick = () => { medalPart = key; render(); window.scrollTo(0, 0); };
+    two.append(b);
+  }
+  view.append(two);
+  if (medalPart === 'all') { medalCatalog(view); return; }
   const card = viewer ? null : cardOf(me);
   const list = medalsOf(card || {});
   if (card) view.append(el('p', '', 'Du hast ' + list.filter(m => m.got).length + ' von ' + list.length + ' Abzeichen.'));
+  showTrophies(view, card);
   if (card) showFavs(view, card);
   medalRank(view);
   showWander(view);
@@ -1148,6 +1452,7 @@ function showMedals(view) {
     // Zuschauer sehen alle in Farbe.
     box.append(coin(card ? m : {d: m.d, got: true, tier: m.d.steps.length ? 3 : 0}, 52), right);
     right.append(el('b', '', card ? medalTitle(m) + (m.got && !m.tier ? ' ✓' : '') : m.d.name), el('div', '', m.d.how));
+    if (card && m.got && m.year) right.append(el('div', 'muted', '🗓️ Geholt ' + m.year));
     if (m.d.steps.length) {
       const steps = el('div');
       m.d.steps.forEach((s, i) => {
@@ -1500,10 +1805,30 @@ function resultPicture(h) {
   write('BASSTOURNAMENT', 360, canvas.height - 18, 20, '#888');
   return canvas;
 }
+// All-Time-Abzeichen mit ihren aktuellen Besitzern.
+function fameWander(view) {
+  const list = (pub && pub.wander) || [];
+  if (!list.length) return;
+  view.append(el('h3', '', '💜 All-Time ' + (pub.year || '')));
+  for (const w of list) {
+    const box = el('div', 'card goalbox'), right = el('div');
+    box.append(wanderCoin(w.icon, w.name), right);
+    right.append(el('b', '', w.name + (w.value ? ' · ' + w.value : '')),
+      el('div', '', w.holders.map(h => h[1]).join(', ') || 'noch frei'));
+    view.append(box);
+  }
+  showVitrine(view);
+}
 function showFame(view) {
+  fameWander(view);
   if (!pub || !pub.history.length) { view.append(el('p', 'muted', 'Noch kein Turnier abgeschlossen.')); return; }
-  view.append(el('h3', '', '🏛️ Ruhmeshalle'));
+  view.append(el('h3', '', '👑 Ewige Tafel der Grand-Slam-Könige'));
+  const board = el('div');
+  kingsBoard(board);
+  view.append(board, el('h3', '', '🏛️ Sieger-Wand'));
+  let last = null;
   for (const h of pub.history) {
+    if (h.year && h.year !== last) { last = h.year; view.append(el('h4', '', String(h.year))); }
     const c = el('div', 'card gold');
     c.append(el('div', 'muted', h.name + ' · ' + h.date.split('-').reverse().join('.')), el('h2', '', '🏆 ' + h.champion));
     if (h.photo) {
@@ -1888,6 +2213,44 @@ function tvSlides() {
     }
   }
   if (pub && (pub.medalRank || []).length) slide('🏅 Abzeichen-Rangliste', b => pub.medalRank.slice(0, 10).forEach((r, i) => b.append(row((i + 1) + '. ' + r[0], r[1]))));
+  // Sieger-Wand, Grand-Slam-König und am Jahresende der Rückblick.
+  const history = (pub && pub.history) || [];
+  for (let i = 0; i < history.length; i += 4) {
+    slide('🏛️ Sieger-Wand', b => {
+      const two = el('div', 'two');
+      for (const h of history.slice(i, i + 4)) {
+        const c = el('div', 'card gold');
+        c.append(el('h2', '', '🏆 ' + h.champion), el('div', 'muted', h.name + ' · ' + germanDay(h.date)));
+        if (h.photo) {
+          const img = el('img');
+          img.src = 'data:image/jpeg;base64,' + h.photo;
+          img.style.cssText = 'width:100%;max-height:28vh;object-fit:cover;border-radius:10px';
+          c.append(img);
+        }
+        two.append(c);
+      }
+      b.append(two);
+    });
+  }
+  const kings = (pub && pub.kings) || [];
+  for (const [year, , name] of kings.filter(k => k[0] >= new Date().getFullYear() - 1)) {
+    slide('👑 GRAND-SLAM-KÖNIG ' + year + ' 👑', b => {
+      const big = el('div', 'badges');
+      big.append(trophyCoin('king', '👑', 180));
+      b.append(big, el('div', 'big', name), el('h2', '', '🎉 Alle vier Grand Slams in einem Jahr! 🎉'));
+    });
+  }
+  if (kings.length) slide('👑 Ewige Tafel', b => kingsBoard(b));
+  const now = new Date(), past = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
+  const year = history.filter(h => h.year === past);
+  if ((now.getMonth() === 11 || now.getMonth() === 0) && year.length) {
+    slide('🎆 Jahresrückblick ' + past, b => {
+      for (const h of year.slice(0, 8)) b.append(row('🏆 ' + h.name, h.champion));
+      const table = ((pub.season || []).find(s => s.year === past) || {}).rows || [];
+      if (table.length) b.append(el('h2', '', 'Jahreswertung'));
+      table.slice(0, 5).forEach((r, i) => b.append(row((i + 1) + '. ' + r[0], r[1] + ' Pkt')));
+    });
+  }
   const captured = [];
   for (const w of (pub && pub.wander) || []) {
     for (const [id, name, from, at, to] of w.past || []) {
@@ -1988,6 +2351,7 @@ function cardShell(c) {
   const pc = el('div', 'pc'), inner = el('div', 'in');
   ['--a', '--b', '--c'].forEach((k, i) => pc.style.setProperty(k, colors[i]));
   pc.style.setProperty('--g', colors[0] + '66');
+  if (c.slam) pc.classList.add('slam');
   pc.append(inner);
   return [pc, inner];
 }
@@ -2003,6 +2367,11 @@ function tourBadges(c, wins) {
     // Die Jahresliga hat kein Podest: hier zählt der Tabellenplatz.
     return [x.id, hit ? hit[0] : (x.places || {})[c.id] || (wins.includes(x.id) ? 1 : 0)];
   });
+}
+function yearCoin(icon, name, year) {
+  const box = el('span', 'yc');
+  box.append(wanderCoin(icon, name + ' ' + year), el('small', '', String(year)));
+  return box;
 }
 function wanderCoin(icon, name) {
   // Der Thekenkönig trägt eine Krone auf dem Bierglas.
@@ -2086,17 +2455,28 @@ function cardFront(c) {
   titles.style.zoom = Math.min(1, 270 / (90 + titles.childElementCount * 34));
   box.append(titles);
   // Wanderabzeichen: gerade bei dieser Person.
-  if ((c.wander || []).length) {
+  const kings = c.kings || [];
+  if ((c.wander || []).length || kings.length) {
     const line = el('div', 'titles');
-    line.style.height = '30px';
-    for (const [icon, name] of c.wander) line.append(wanderCoin(icon, name));
-    line.style.zoom = Math.min(1, 270 / (c.wander.length * 32));
+    line.style.height = kings.length ? '42px' : '30px';
+    for (const year of kings) {
+      const box = el('span', 'yc'), k = trophyCoin('king', '👑', 28);
+      k.title = 'Grand-Slam-König ' + year;
+      box.append(k, el('small', '', String(year)));
+      line.append(box);
+    }
+    for (const [icon, name] of c.wander || []) line.append(wanderCoin(icon, name));
+    line.style.zoom = Math.min(1, 270 / (((c.wander || []).length + kings.length) * 32));
     box.append(line);
   }
-  const front = frontMedals(c);
-  if (front.length) {
+  // Vorne höchstens drei: gewählte Jahres-Abzeichen zuerst.
+  const years = (c.vitrine || []).filter(v => (c.favs || []).includes(v[0])).slice(0, 3);
+  const ownMedal = medalsOf(c).some(m => m.got && (c.favs || []).includes(m.d.id));
+  const front = years.length && !ownMedal ? [] : frontMedals(c).slice(0, 3 - years.length);
+  if (front.length || years.length) {
     const line = el('div', 'titles');
     line.style.height = '40px'; line.style.gap = '8px';
+    for (const [, icon, name, year] of years) line.append(yearCoin(icon, name, year));
     for (const m of front) line.append(coin(m, 36));
     box.append(line);
   }
@@ -2138,9 +2518,21 @@ function cardBack(c) {
       line.append(b);
     }
     line.style.zoom = Math.min(1, 270 / (c.wander.length * 32));
-    box.append(heading('All-Time-Abzeichen'), line);
+    box.append(heading('All-Time ' + ((pub && pub.year) || '')), line);
   }
-  if (tours.length || (c.wander || []).length) box.append(heading('Abzeichen'));
+  if ((c.wanderAll || []).length) {
+    const line = el('div', 'titles');
+    line.style.cssText = 'height:auto;gap:4px;justify-content:center;margin:2px 0';
+    for (const [icon, name] of c.wanderAll) {
+      const b = wanderCoin(icon, name);
+      b.classList.add('all');
+      b.onclick = e => { e.stopPropagation(); alert(name + ' (All-Time Gesamt)'); };
+      line.append(b);
+    }
+    line.style.zoom = Math.min(1, 270 / (c.wanderAll.length * 32));
+    box.append(heading('All-Time Gesamt'), line);
+  }
+  if (tours.length || (c.wander || []).length || (c.wanderAll || []).length) box.append(heading('Abzeichen'));
   const grid = el('div', 'mg'), wide = all.length <= 12;
   // Wenige Abzeichen werden größer gezeigt; Reihen bleiben oben zusammen.
   grid.style.gridTemplateColumns = 'repeat(' + (wide ? 3 : 4) + ',1fr)';
@@ -2533,7 +2925,8 @@ function showGamesTab(view, t) {
   friendList(view, 'Gespielt', friendlies().done, null);
 }
 function showCompare(view, t) {
-  view.append(el('h3', '', '⚔️ Spielervergleich'));
+  if (tab !== 'vs') view.append(el('h3', '', '⚔️ Spielervergleich'));
+  if (!t) cmp.all = true;
   const list = cmp.all ? (state.all ? state.all.players : [])
     : t.stats.map((s, i) => ({id: i, name: s.name, p: s.p, v: s.v}));
   const own = viewer ? null : list.find(x => cmp.all ? x.id === me : x.p.includes(me));
@@ -2541,7 +2934,7 @@ function showCompare(view, t) {
   const a = find(cmp.a, own || list[0]);
   const b = find(cmp.b, list.find(x => x !== a));
   const toggle = el('div', 'two');
-  for (const [all, label] of [[false, 'Turnier'], [true, 'Alltime']]) {
+  for (const [all, label] of t ? [[false, 'Turnier'], [true, 'Alltime']] : [[true, 'Alltime']]) {
     const btn = el('button', '', (cmp.all === all ? '● ' : '') + label);
     btn.onclick = () => { cmp = {a: null, b: null, all: all}; render(); };
     toggle.append(btn);
@@ -2569,7 +2962,18 @@ function showCompare(view, t) {
     view.append(cards);
   }
   const num = v => parseFloat(String(v).replace('≈', '').replace(',', '.'));
-  t.columns.forEach((label, i) => {
+  // Direkte Bilanz aus allen Spielen gegeneinander.
+  const card = x => pub && pub.cards.find(c => cmp.all ? c.id === x.id : x.p.includes(c.id));
+  const ca = card(a), cb = card(b);
+  if (ca && cb && ca.id !== cb.id) {
+    const low = Math.min(ca.id, cb.id), high = Math.max(ca.id, cb.id);
+    const r = (pub.duels || {})[low + '-' + high] || [0, 0, 0];
+    const line = el('div', 'stat');
+    line.append(el('b', '', ca.id === low ? r[0] : r[1]), el('span', 'muted', 'Direkte Siege (Alltime)'),
+      el('b', '', cb.id === low ? r[0] : r[1]));
+    view.append(line);
+  }
+  ((cmp.all && state.all && state.all.columns) || t.columns).forEach((label, i) => {
     const line = el('div', 'stat');
     const x = el('b', '', a.v[i]), y = el('b', '', b.v[i]);
     // Besserer Wert gruen; bei "Unter 15" gewinnt niemand.
