@@ -194,10 +194,30 @@ async function pkOf(id) {
   return k;
 }
 // Name wählen, dann Passwort: beim ersten Mal neu vergeben.
+// Auswahl nach dem QR-Code: Zuschauer bekommen den Nur-Ansehen-Link.
+let asPlayer = false;
+function switchViewer(on) {
+  try {
+    if (on) localStorage.setItem('watch', '1'); else localStorage.removeItem('watch');
+  } catch (e) {}
+  location.hash = room + (on ? '.z' : '');
+  location.reload();
+}
 function showLogin(view) {
   const people = pub ? pub.cards : state.players;
+  if (!choosing && !asPlayer) {
+    view.append(el('p', '', 'Wie möchtest du dabei sein?'));
+    const play = el('button', 'name', '🎯 Ich bin Spieler');
+    play.onclick = () => { asPlayer = true; render(); };
+    const watch = el('button', 'name', '👀 Ich bin Zuschauer');
+    watch.onclick = () => switchViewer(true);
+    view.append(play, watch);
+    return;
+  }
   if (!choosing) {
-    view.append(el('p', '', 'Wer bist du?'));
+    const home = el('button', 'small', '‹ Zurück');
+    home.onclick = () => { asPlayer = false; render(); };
+    view.append(home, el('p', '', 'Wer bist du?'));
     for (const p of people) {
       const b = el('button', 'name', p.name);
       b.onclick = () => { choosing = p.id; render(); };
@@ -531,7 +551,17 @@ function render() {
   addSwitch(view);
 }
 function addSwitch(view) {
-  if (viewer) return;
+  if (viewer) {
+    // Nur wer sich selbst als Zuschauer gewählt hat, kann zurück.
+    let chose = null;
+    try { chose = localStorage.getItem('watch'); } catch (e) {}
+    if (!chose) return;
+    const back = el('button', 'small', 'Doch als Spieler anmelden');
+    back.classList.add('keep');
+    back.onclick = () => switchViewer(false);
+    view.append(back);
+    return;
+  }
   const other = el('button', 'small', 'Ich bin jemand anderes');
   other.classList.add('keep');
   other.onclick = () => choose(null);
