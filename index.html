@@ -51,6 +51,16 @@
   #tv .card{font-size:1.15em}
   #tvclose{position:fixed;right:10px;bottom:10px;padding:10px 16px;opacity:.7;z-index:11}
   .chips{margin:4px 0}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tile{background:#22272b;border-radius:12px;padding:12px;text-align:center}
+  .tile b{display:block;font-size:28px;color:#2ecc71}
+  .medal{background:#22272b;border:2px solid #3a4248;border-radius:12px;padding:10px;text-align:center;font-size:30px}
+  .medal div{font-size:13px;font-weight:700}
+  .medal.off{filter:grayscale(1);opacity:.55}
+  .bar{height:8px;background:#3a4248;border-radius:4px;margin-top:6px;overflow:hidden}
+  .bar i{display:block;height:8px;background:#2ecc71}
+  .last{display:flex;gap:10px;justify-content:center;margin:8px 0}
+  .last span{width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px}
   svg.form{width:100%;height:auto;background:#1b2024;border-radius:12px}
   .sticky{position:sticky;top:0;background:#15181b;z-index:2;padding:4px 0;border-bottom:1px solid #2b3136}
   .sticky h3{margin:6px 0}
@@ -75,7 +85,7 @@ const viewer = location.hash.endsWith('.z');
 const room = location.hash.slice(1).replace(/\.z$/, '');
 const base = DB + '/r/' + encodeURIComponent(room) + '/';
 const icons = {beer:'🍺', mix:'🍹', liquor:'🍸', shot:'🥃', water:'💧', 'food:Bockwurst':'🌭', 'food:Pizza':'🍕'};
-let state = null, pending = {}, me = null, last = null, tab = 'bar', shownCall = '';
+let state = null, pending = {}, me = null, last = null, tab = 'home', shownCall = '';
 let pin = null, pub = null, pubVer = null, shownCard = null, choosing = null, beatT = null;
 try {
   me = Number(localStorage.getItem('me')) || null;
@@ -368,9 +378,9 @@ function render() {
   }
   const tabs = viewer
     ? [['games', 'Spiele'], ['tv', '📺 TV-Bild'], ['bar', 'Theke'], ['friends', 'Freundschaft'], ['tree', 'Baum'], ['stats', 'Statistik'], ['rank', 'Wertung'], ['cards', 'Karten'], ['past', 'Beendet'], ['fame', 'Ruhm']]
-    : [['bar', 'Theke'], ['me', 'Ich'], ['friends', 'Freundschaft'], ['games', 'Spiele'], ['tree', 'Baum'], ['stats', 'Statistik'], ['rank', 'Wertung'], ['cards', 'Karten'], ['past', 'Beendet'], ['fame', 'Ruhm'], ['tv', '📺 TV-Bild']];
+    : [['home', '🏠 Start'], ['bar', 'Theke'], ['me', 'Ich'], ['friends', 'Freundschaft'], ['games', 'Spiele'], ['tree', 'Baum'], ['stats', 'Statistik'], ['rank', 'Wertung'], ['cards', 'Karten'], ['past', 'Beendet'], ['fame', 'Ruhm'], ['tv', '📺 TV-Bild']];
   if (tab === 'edit' && player) { showEdit(view, player); return; }
-  if (!tabs.some(x => x[0] === tab)) tab = viewer ? 'games' : 'bar';
+  if (!tabs.some(x => x[0] === tab)) tab = viewer ? 'games' : 'home';
   const nav = el('nav', 'many');
   for (const [key, label] of tabs) {
     const b = el('button', tab === key ? 'on' : '', label);
@@ -389,6 +399,7 @@ function render() {
   }
   if (tab === 'cards') showCards(view);
   else if (tab === 'friends') showFriends(view);
+  else if (tab === 'home') showHome(view, t, player);
   else if (tab === 'past') showHistory(view, null);
   else if (tab === 'fame') showFame(view);
   else if (tab === 'rank') showRank(view);
@@ -764,6 +775,119 @@ function showPassword(view) {
   };
   d.append(ok);
   view.append(d);
+}
+// Eigene gespielte Turnierspiele, älteste zuerst.
+function myResults() {
+  const list = [];
+  const add = m => {
+    const a = m.pa.includes(me);
+    if (!a && !m.pb.includes(me)) return;
+    list.push({won: a ? m.la > m.lb : m.lb > m.la, draw: m.la === m.lb, score: a ? m.la + ':' + m.lb : m.lb + ':' + m.la,
+      other: a ? m.b : m.a, avg: m.avg ? m.avg[a ? 0 : 1] : null});
+  };
+  for (const h of ((pub && pub.history) || []).slice().reverse()) h.matches.forEach(add);
+  const t = state.t;
+  if (t && !t.finished) t.matches.filter(m => m.done).forEach(add);
+  return list;
+}
+const number = v => parseFloat(String(v).replace('≈', '').replace(',', '.')) || 0;
+function goal(label, have, steps, names, unit) {
+  const i = steps.findIndex(s => have < s);
+  const box = el('div', 'card');
+  if (i < 0) { box.append(el('div', '', label + ': höchste Stufe erreicht 🎉')); return box; }
+  const from = i ? steps[i - 1] : 0, left = steps[i] - have;
+  box.append(el('div', '', label + ': noch ' + num1(left) + ' ' + unit + ' bis ' + names[i]));
+  const bar = el('div', 'bar'), fill = el('i');
+  fill.style.width = Math.max(3, Math.min(100, (have - from) * 100 / (steps[i] - from))) + '%';
+  bar.append(fill); box.append(bar);
+  return box;
+}
+const medals = [['🎯', '180er', 'Wirf 180. Bronze 1×, Silber 5×, Gold 10×, Diamant 100×'],
+  ['💯', 'Checkout 100+', 'Spiele mit Finish ab 100. Bronze 1, Silber 5, Gold 10'],
+  ['📈', 'Average', 'In einem Spiel. Bronze 40, Silber 50, Gold 60'],
+  ['🗡️', 'Riesentöter', 'Schlag den Sieger des letzten Turniers'],
+  ['🔄', 'Comeback', '0:2 hinten und noch gewonnen'],
+  ['🎬', 'Krimi', '5× im Entscheidungsleg gewonnen']];
+function showHome(view, t, player) {
+  const card = cardOf(me);
+  if (!card) { view.append(el('h2', '', player.name), el('p', 'muted', 'Deine Karte wird geladen …')); return; }
+  view.append(playerCard(card, true), shareButton('📤 Karte teilen', () => cardPicture(card), card.name));
+  const column = label => card.v[state.all.columns.indexOf(label)] || '–';
+  const results = myResults();
+
+  view.append(el('h3', '', '📊 Deine Zahlen'));
+  const tiles = el('div', 'tiles');
+  const season = pub.season && pub.season[0];
+  const place = season ? season.rows.findIndex(r => r[0] === card.name) : -1;
+  for (const [label, value] of [['Ø Average', column('Ø Avg')], ['Siege', column('Siege') + ' / ' + column('Spiele')],
+      [season ? 'Platz Saison ' + season.year : 'Platz Saison', place < 0 ? '–' : (place + 1) + '.'], ['Theken-Punkte', card.points]]) {
+    const tile = el('div', 'tile');
+    tile.append(el('b', '', value), el('span', 'muted', label));
+    tiles.append(tile);
+  }
+  view.append(tiles);
+
+  view.append(el('h3', '', '⚡ Aktuell'));
+  const next = t && !t.finished ? t.matches.find(m => !m.done && mine(m)) : null;
+  const games = Object.values(friendlies().games).filter(g => g.a === me || g.b === me);
+  if (next) view.append(game(next));
+  if (games.length) {
+    const b = el('button', 'name', '🤝 ' + games.length + ' offene(s) Freundschaftsspiel(e) ›');
+    b.onclick = () => { tab = 'friends'; render(); };
+    view.append(b);
+  }
+  if (!next && !games.length) view.append(el('p', 'muted', 'Gerade steht nichts für dich an.'));
+
+  if (results.length) {
+    view.append(el('h3', '', '🔥 Deine letzten Spiele (neuestes rechts)'));
+    const dots = el('div', 'last');
+    for (const r of results.slice(-5)) {
+      const d = el('span', '', r.score);
+      d.style.background = r.won ? '#1e8e4e' : r.draw ? '#666' : '#b3373b';
+      d.title = r.other;
+      dots.append(d);
+    }
+    view.append(dots);
+  }
+
+  view.append(el('h3', '', '🏅 Deine Abzeichen'));
+  const have = {};
+  for (const [icon, name, tier] of card.badges || []) have[name] = tier;
+  const grid = el('div', 'grid');
+  for (const [icon, name, how] of medals) {
+    const got = name in have;
+    const box = el('div', 'medal' + (got ? '' : ' off'), icon);
+    if (got && have[name]) box.style.borderColor = tierColor[have[name]];
+    box.append(el('div', '', name + (have[name] ? ' · ' + have[name] : got ? ' ✓' : '')), el('div', 'muted', how));
+    grid.append(box);
+  }
+  view.append(grid);
+
+  view.append(el('h3', '', '🎯 Nächste Ziele'));
+  // Nie unter die schon erreichte Stufe.
+  const reached = (name, steps) => steps[Object.keys(tierColor).indexOf(have[name])] || 0;
+  view.append(goal('180er', Math.max(number(column('180')), reached('180er', [1, 5, 10, 100])), [1, 5, 10, 100], ['Bronze', 'Silber', 'Gold', 'Diamant'], '× 180'));
+  const best = Math.max(0, ...results.map(r => r.avg || 0));
+  view.append(goal('Average', Math.max(best, reached('Average', [40, 50, 60])), [40, 50, 60], ['Bronze', 'Silber', 'Gold'], 'Punkte im Spiel'));
+  view.append(goal('Bierglas', number(card.points), [50, 100, 250, 500, 750, 1000],
+    ['Silber', 'Gold', 'Platin', 'Smaragd', 'Diamant', 'Champion'], 'Punkte'));
+
+  showForm(view, card);
+
+  const rivals = {};
+  for (const r of results) {
+    const x = rivals[r.other] = rivals[r.other] || {w: 0, l: 0};
+    if (r.won) x.w++; else if (!r.draw) x.l++;
+  }
+  const list = Object.entries(rivals);
+  const enemy = list.filter(x => x[1].l).sort((a, b) => b[1].l - a[1].l || a[1].w - b[1].w)[0];
+  const favourite = list.filter(x => x[1].w).sort((a, b) => b[1].w - a[1].w || a[1].l - b[1].l)[0];
+  if (enemy || favourite) {
+    view.append(el('h3', '', '⚔️ Deine Gegner'));
+    if (enemy) view.append(row('😈 Angstgegner: ' + enemy[0], enemy[1].w + ' : ' + enemy[1].l));
+    if (favourite) view.append(row('😎 Lieblingsgegner: ' + favourite[0], favourite[1].w + ' : ' + favourite[1].l));
+    view.append(el('div', 'muted', 'Siege : Niederlagen aus deiner Sicht'));
+  }
 }
 // Liniendiagramm mit Werten an den Punkten.
 function chart(list) {
