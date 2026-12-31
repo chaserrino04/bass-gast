@@ -170,7 +170,14 @@ async function load() {
     let fresh = false;
     if (state && state.ver !== pubVer) {
       const r = await fetch(base + 'scans/pub.json', {cache: 'no-store'});
-      if (r.ok) { pub = await r.json(); pubVer = state.ver; fresh = true; }
+      if (r.ok) {
+        // Das Tablet schickt die Daten als Text.
+        let data = await r.json();
+        if (typeof data === 'string') data = JSON.parse(data);
+        pub = data && data.cards ? data : null;
+        pubVer = state.ver;
+        fresh = true;
+      }
     }
     // Passwort wurde nicht angenommen oder zurückgesetzt: neu anmelden.
     if (state && me && pin && !Object.values(pending).some(x => x.p === me && x.x === 'pw')) {
@@ -186,6 +193,8 @@ async function load() {
     else if (tab === 'edit' || document.activeElement && document.activeElement.tagName === 'INPUT') { /* nicht beim Tippen neu zeichnen */ }
     else if (changed || fresh) { const y = window.scrollY; render(); window.scrollTo(0, y); }
   } catch (err) {
+    // Beim naechsten Mal neu zeichnen, sonst bliebe die Seite leer.
+    seen = '';
     light('red', 'Keine Verbindung. Internet prüfen.');
   }
 }
