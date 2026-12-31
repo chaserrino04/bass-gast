@@ -66,11 +66,55 @@
   .sticky h3{margin:6px 0}
   input[type=password]{font:inherit;width:100%;box-sizing:border-box;padding:14px;margin-top:8px;background:#22272b;color:#fff;border:1px solid #444;border-radius:8px}
   label{display:block;margin-top:10px;color:#999;font-size:13px}
-  .pc{background:#22272b;border:2px solid #3a4248;border-radius:16px;padding:12px;margin:8px 0;text-align:center}
-  .pc.frame{border:4px solid #ffc83d;background:linear-gradient(#4a3a10,#22272b 45%)}
-  .pc img,.pc .ph{width:120px;height:120px;border-radius:60px;object-fit:cover;background:#2b3136;display:inline-flex;align-items:center;justify-content:center;font-size:46px}
-  .pc.small{margin:0;padding:8px}
-  .pc.small img,.pc.small .ph{width:64px;height:64px;font-size:26px}
+  .pcwrap{display:flex;justify-content:center;margin:8px 0;cursor:pointer}
+  .pcwrap.turn .pc{animation:turn .35s}
+  @keyframes turn{from{transform:perspective(900px) rotateY(90deg)}to{transform:none}}
+  .pc{width:308px;height:722px;flex:none;box-sizing:border-box;padding:4px;color:#fff;text-align:center;line-height:1.17;font-family:Roboto,system-ui,sans-serif;
+    background:linear-gradient(135deg,var(--a),var(--c),var(--b),var(--a));filter:drop-shadow(0 0 9px var(--g));text-shadow:0 0 6px #000;
+    clip-path:polygon(34px 0,calc(100% - 34px) 0,100% 34px,100% calc(100% - 34px),calc(100% - 34px) 100%,34px 100%,0 calc(100% - 34px),0 34px)}
+  .pc .in{position:relative;width:300px;height:714px;box-sizing:border-box;padding:12px 14px 9px;display:flex;flex-direction:column;align-items:center;overflow:hidden;
+    background:linear-gradient(var(--b),var(--c));
+    clip-path:polygon(32px 0,calc(100% - 32px) 0,100% 32px,100% calc(100% - 32px),calc(100% - 32px) 100%,32px 100%,0 calc(100% - 32px),0 32px)}
+  .pc .bg{position:absolute;left:0;right:0;top:0;height:300px;overflow:hidden;opacity:.3;display:flex;align-items:center;justify-content:center;font-size:290px;line-height:1}
+  .pc .shade{position:absolute;inset:0;background:linear-gradient(transparent 30%,var(--c) 67%)}
+  .pc .in>*:not(.bg):not(.shade){position:relative}
+  .pc .top{height:182px;width:100%;flex:none}
+  .pc .ring{position:absolute;left:50%;top:3px;width:176px;height:176px;margin-left:-88px;box-sizing:border-box;padding:4px;border-radius:50%;background:linear-gradient(90deg,var(--a),var(--c),var(--a));box-shadow:0 0 24px var(--g)}
+  .pc .ring img,.pc .ring .ph{width:168px;height:168px;border-radius:50%;object-fit:cover;background:#2b3136;display:flex;align-items:center;justify-content:center;font-size:60px}
+  .pc .avg{position:absolute;left:-2px;top:0;z-index:1}
+  .pc .avg b{display:block;font-size:28px;font-weight:900}
+  .pc .avg i{display:block;font-style:normal;font-size:9px;letter-spacing:2px;color:var(--a)}
+  .pc .avg span{display:block;font-size:11px}
+  .pc .logo{position:absolute;right:-2px;top:0;width:44px;height:44px;object-fit:contain}
+  .pc .flag{position:absolute;right:2px;bottom:0;font-size:30px}
+  .pc .nm{width:100%;flex:none;margin-top:5px;padding:2px 6px;box-sizing:border-box;white-space:nowrap;overflow:hidden;font-weight:900;font-style:italic;letter-spacing:1px;height:33px;line-height:30px;background:linear-gradient(90deg,transparent,var(--g),transparent)}
+  .pc .one{max-width:100%;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pc .place{height:22px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:700;white-space:nowrap}
+  .pc .place span{display:inline-flex;align-items:center;font-weight:900;font-size:13px;gap:2px}
+  .pc .vals{width:100%;flex:none;display:grid;grid-template-columns:1fr 1fr;gap:2px 6px;margin-top:4px}
+  .pc .vals div{height:21px;padding:0 7px;border-radius:6px;background:#0006;display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:#ffffffb3;white-space:nowrap}
+  .pc .vals b{font-size:15px;font-weight:900;color:#fff}
+  .pc .rates{width:100%;flex:none;display:flex;gap:6px;margin-top:5px}
+  .pc .rates div{flex:1;background:#0007;border:1px solid var(--a);border-radius:9px;padding:3px;font-size:10.5px;color:var(--a)}
+  .pc .rates b{display:block;font-size:19px;font-weight:900;color:#fff}
+  .pc .gap{flex:1}
+  .pc .titles{height:34px;flex:none;display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:900}
+  .pc .lvl{display:flex;align-items:center;gap:4px;border:2px solid;border-radius:20px;padding:2px 9px 2px 6px;background:#0008}
+  .pc .foot{font-size:10px;letter-spacing:1.5px}
+  .tb{position:relative;width:30px;height:30px;box-sizing:border-box;border-radius:50%;border:2.5px solid #ffd54a;background:#000d;display:inline-flex;align-items:center;justify-content:center;font-size:14px;flex:none}
+  .tb img{width:80%;height:80%;object-fit:contain}
+  .tb em{position:absolute;right:-4px;bottom:-4px;font-style:normal;font-size:11px;line-height:1}
+  .tb em.n{color:#000;border-radius:50%;width:16px;height:16px;line-height:16px;font-weight:900;text-shadow:none}
+  .coin{display:inline-flex;box-sizing:border-box;align-items:center;justify-content:center;border-radius:50%;border:3px solid;flex:none}
+  .coin.off{filter:grayscale(1);opacity:.35}
+  .pc .mg{width:100%;flex:1;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;margin:4px 0}
+  .pc .mg>div{font-size:9.5px;white-space:nowrap}
+  .pc .mg small{display:block;height:11px;font-size:9px;font-weight:800}
+  .goalbox{display:flex;gap:10px;align-items:center}
+  .goalbox>div:last-child{flex:1}
+  .pick{display:flex;flex-wrap:wrap;gap:8px}
+  .pick button{padding:8px 12px;font-size:14px}
+  .pick button.on{background:#2ecc71;color:#000;font-weight:800}
   nav.main{grid-template-columns:repeat(5,1fr)}
   nav.main button{font-size:13px;padding:12px 0}
   nav.rest{grid-template-columns:repeat(3,1fr);background:#1d2226;border-radius:12px;padding:8px}
@@ -103,7 +147,7 @@ const DB = 'https://basstournament-default-rtdb.europe-west1.firebasedatabase.ap
 const viewer = location.hash.endsWith('.z');
 const room = location.hash.slice(1).replace(/\.z$/, '');
 const base = DB + '/r/' + encodeURIComponent(room) + '/';
-const icons = {beer:'🍺', mix:'🍹', liquor:'🍸', shot:'🥃', water:'💧', 'food:Bockwurst':'🌭', 'food:Pizza':'🍕'};
+const icons = {beer:'🍺', mix:'🍹', liquor:'🍸', shot:'🥃', water:'💧', cig:'🚬', 'food:Bockwurst':'🌭', 'food:Pizza':'🍕'};
 let state = null, pending = {}, me = null, last = null, tab = 'home', shownCall = '';
 let pin = null, pub = null, pubVer = null, shownCard = null, choosing = null, beatT = null;
 try {
@@ -243,6 +287,7 @@ async function load() {
     if (tab === 'entry' && entry && document.querySelector('.num')) { updateEntry(); await checkScan(); }
     else if (tab === 'edit' || document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName)) { /* nicht beim Tippen neu zeichnen */ }
     else if (changed || fresh) { const y = window.scrollY; render(); window.scrollTo(0, y); }
+    if (fresh) checkMedals();
   } catch (err) {
     // Beim naechsten Mal neu zeichnen, sonst bliebe die Seite leer.
     seen = '';
@@ -430,7 +475,7 @@ function render() {
   const main = viewer
     ? [['games', 'Spiele'], ['stats', 'Statistik'], ['bar', 'Theke'], ['tv', '📺 TV']]
     : [['home', '🏠 Start'], ['games', 'Spiele'], ['stats', 'Statistik'], ['bar', 'Theke']];
-  const rest = [['form', '📈 Form'], ['friends', 'Freundschaft'], ['tree', 'Baum'], ['rank', 'Wertung'], ['cards', 'Karten'], ['past', 'Beendet'], ['fame', 'Ruhm']];
+  const rest = [['medals', '🏅 Abzeichen'], ['form', '📈 Form'], ['friends', 'Freundschaft'], ['tree', 'Baum'], ['rank', 'Wertung'], ['cards', 'Karten'], ['past', 'Beendet'], ['fame', 'Ruhm']];
   if (!viewer) rest.push(['me', 'Ich'], ['tv', '📺 TV-Bild']);
   if (state.leagues) rest.unshift(['league', '🏆 Liga']);
   if (tab === 'edit' && player) { showEdit(view, player); return; }
@@ -463,6 +508,7 @@ function render() {
   const body = el('div');
   view.append(body);
   if (tab === 'cards') showCards(body);
+  else if (tab === 'medals') showMedals(body);
   else if (tab === 'friends') showFriends(body);
   else if (tab === 'league') showLeague(body);
   else if (tab === 'home') showHome(body, t, player);
@@ -851,6 +897,7 @@ function cardOf(id) {
   if (!c) return null;
   const copy = Object.assign({}, c);
   for (const x of waiting()) {
+    if (x.x === 'favs' && x.p === id) copy.favs = x.ids || [];
     if (x.x !== 'profile' || x.p !== id) continue;
     for (const k of ['first', 'last', 'nick', 'dartName', 'dartWeight', 'song', 'photo']) {
       if (typeof x[k] === 'string' && (x[k].trim() || !['first', 'last', 'photo'].includes(k))) copy[k] = x[k];
@@ -866,6 +913,7 @@ function showMe(view, t) {
     const edit = el('button', 'go', '✏️ Karte bearbeiten');
     edit.onclick = () => { tab = 'edit'; render(); window.scrollTo(0, 0); };
     view.append(edit, shareButton('📤 Karte teilen', () => cardPicture(card), card.name));
+    showFavs(view, card);
     showForm(view, card);
     myDrinks(view);
   }
@@ -920,16 +968,167 @@ function goal(label, have, steps, names, unit) {
   bar.append(fill); box.append(bar);
   return box;
 }
-const medals = [['🎯', '180er', 'Wirf 180. Bronze 1×, Silber 5×, Gold 10×, Diamant 100×'],
-  ['💯', 'Checkout 100+', 'Spiele mit Finish ab 100. Bronze 1, Silber 5, Gold 10'],
-  ['📈', 'Average', 'In einem Spiel. Bronze 40, Silber 50, Gold 60'],
-  ['🗡️', 'Riesentöter', 'Schlag den Sieger des letzten Turniers'],
-  ['🔄', 'Comeback', '0:2 hinten und noch gewonnen'],
-  ['🎬', 'Krimi', '5× im Entscheidungsleg gewonnen']];
+// Alte Abzeichen, solange das Tablet noch die vorige App hat.
+const oldDefs = [['🎯', '180er', 'Wirf die 180'], ['💯', 'Checkout 100+', 'Spiele mit einem Finish ab 100'],
+  ['📈', 'Average', 'Bester Average in einem Spiel'], ['🗡️', 'Riesentöter', 'Den Sieger des letzten Turniers geschlagen'],
+  ['🔄', 'Comeback', '0:2 hinten und noch gewonnen'], ['🎬', 'Krimi', '5× im Entscheidungsleg gewonnen']]
+  .map(d => ({id: d[1], icon: d[0], name: d[1], how: d[2], steps: [], unit: ''}));
+const tierNames = ['Bronze', 'Silber', 'Gold', 'Diamant'];
+// Alle Abzeichen einer Karte: {d, value, tier, got}.
+function medalsOf(c) {
+  if (pub && pub.medalDefs && c.medals) {
+    return pub.medalDefs.map(d => { const m = c.medals[d.id] || [0, 0, false]; return {d, value: m[0], tier: m[1], got: m[2]}; });
+  }
+  return oldDefs.map(d => {
+    const b = (c.badges || []).find(b => b[1] === d.name);
+    return {d, value: 0, tier: b ? tierNames.indexOf(b[2]) + 1 : 0, got: !!b};
+  });
+}
+const medalColor = m => m.tier ? tierColor[tierNames[m.tier - 1]] : '#9ee6bd';
+const medalTitle = m => m.d.name + (m.tier ? ' · ' + tierNames[m.tier - 1] : '');
+function missing(m) {
+  if (!m.d.steps.length) return '';
+  if (m.tier >= m.d.steps.length) return 'Höchste Stufe erreicht';
+  return 'Noch ' + num1(Math.ceil(Math.round((m.d.steps[m.tier] - m.value) * 100) / 10) / 10) + ' ' + m.d.unit + ' bis ' + tierNames[m.tier];
+}
+function coin(m, size) {
+  const c = el('span', 'coin' + (m.got ? '' : ' off'), m.d.icon), color = m.got ? medalColor(m) : '#fff';
+  c.style.cssText = 'width:' + size + 'px;height:' + size + 'px;font-size:' + size * .5 + 'px;border-width:' + size * .075 +
+    'px;border-color:' + color + ';background:radial-gradient(' + color + '77,#000d)';
+  return c;
+}
+function medalInfo(m) {
+  const text = [m.d.icon + ' ' + medalTitle(m), '', m.d.how];
+  if (m.d.steps.length) {
+    text.push('');
+    m.d.steps.forEach((s, i) => text.push((m.tier > i ? '✅ ' : '▫️ ') + tierNames[i] + ': ' + s));
+    text.push('', missing(m));
+  } else text.push('', m.got ? '✅ Geschafft' : 'Noch nicht geschafft');
+  if (pub && pub.active) text.push('', 'Haben ' + ((pub.rare || {})[m.d.id] || 0) + ' von ' + pub.active + ' Spielern');
+  alert(text.join('\n'));
+}
+// Vorne auf der Karte: die eigene Wahl, sonst die besten.
+function frontMedals(c) {
+  const all = medalsOf(c).filter(m => m.got);
+  const own = (c.favs || []).map(id => all.find(m => m.d.id === id)).filter(x => x);
+  return (own.length ? own : all.slice().sort((a, b) => b.tier - a.tier)).slice(0, 3);
+}
+function showFavs(view, card) {
+  if (!pub.medalDefs) return;
+  const all = medalsOf(card).filter(m => m.got);
+  view.append(el('h3', '', '⭐ Deine Lieblingsabzeichen'));
+  if (!all.length) { view.append(el('p', 'muted', 'Sobald du Abzeichen hast, wählst du hier drei für deine Karte.')); return; }
+  const chosen = (card.favs || []).filter(id => all.some(m => m.d.id === id));
+  view.append(el('p', 'muted', 'Bis zu drei stehen vorne auf deiner Karte. Ohne Auswahl sind es die besten.'));
+  const box = el('div', 'pick');
+  for (const m of all) {
+    const on = chosen.includes(m.d.id);
+    const b = el('button', on ? 'on' : '', m.d.icon + ' ' + m.d.name);
+    b.onclick = async () => {
+      if (!on && chosen.length >= 3) { alert('Es passen nur drei. Tippe erst eines an, um es abzuwählen.'); return; }
+      const ids = on ? chosen.filter(id => id !== m.d.id) : chosen.concat(m.d.id);
+      box.querySelectorAll('button').forEach(x => { x.disabled = true; });
+      const y = window.scrollY;
+      await friend({x: 'favs', ids: ids});
+      window.scrollTo(0, y);
+    };
+    box.append(b);
+  }
+  view.append(box);
+}
+// Reiter „Abzeichen“: Erklärung, Staffelung, eigener Stand und wer es hat.
+function showMedals(view) {
+  if (!pub) { view.append(el('p', 'muted', 'Wird geladen …')); return; }
+  const card = viewer ? null : cardOf(me);
+  const list = medalsOf(card || {});
+  if (card) view.append(el('p', '', 'Du hast ' + list.filter(m => m.got).length + ' von ' + list.length + ' Abzeichen.'));
+  if (card) showFavs(view, card);
+  medalRank(view);
+  view.append(el('p', 'muted', 'Bei Spielen zählen Turniere und Jahresliga, keine Freundschaftsspiele.'));
+  const sorted = card ? list.filter(m => m.got).concat(list.filter(m => !m.got)) : list;
+  const openCount = list.filter(m => !m.got).length;
+  let part = null;
+  for (const m of sorted) {
+    const title = !card ? '📖 So bekommt man sie' : m.got ? '✅ Geschafft (' + (list.length - openCount) + ')' : '🔒 Das fehlt dir noch (' + openCount + ')';
+    if (title !== part) { part = title; view.append(el('h3', '', title)); }
+    const box = el('div', 'card goalbox'), right = el('div');
+    // Zuschauer sehen alle in Farbe.
+    box.append(coin(card ? m : {d: m.d, got: true, tier: m.d.steps.length ? 3 : 0}, 52), right);
+    right.append(el('b', '', card ? medalTitle(m) + (m.got && !m.tier ? ' ✓' : '') : m.d.name), el('div', '', m.d.how));
+    if (m.d.steps.length) {
+      const steps = el('div');
+      m.d.steps.forEach((s, i) => {
+        const x = el('span', '', (card && m.tier > i ? '✅ ' : '') + tierNames[i] + ' ' + s);
+        x.style.cssText = 'display:inline-block;margin-right:10px;font-weight:800;color:' + tierColor[tierNames[i]];
+        steps.append(x);
+      });
+      right.append(steps);
+      if (card) right.append(el('div', 'muted', missing(m)));
+    }
+    const who = !pub.medalDefs ? [] : pub.cards.map(c => [c.name, medalsOf(c).find(x => x.d.id === m.d.id)]).filter(x => x[1].got)
+      .sort((a, b) => b[1].tier - a[1].tier);
+    if (pub.active) right.append(el('div', 'muted', 'Haben ' + who.length + ' von ' + pub.active + (who.length ? ': ' +
+      who.map(x => x[0] + (x[1].tier ? ' (' + tierNames[x[1].tier - 1] + ')' : '')).join(', ') : '')));
+    view.append(box);
+  }
+  view.append(el('h3', '', '✨ Außerdem'));
+  if (pub.glass) {
+    const beer = el('div', 'card goalbox'), info = el('div'), steps = el('div');
+    beer.append(glassIcon('beer', 52), info);
+    info.append(el('b', '', 'Bierglas' + (card ? ' · ' + card.level : '')), el('div', '', 'Steht auf jeder Karte, nach allen Theken-Punkten zusammen.'), steps);
+    for (const [name, from] of pub.glass) {
+      const x = el('span', '', (card && number(card.points) >= from ? '✅ ' : '') + name + (from ? ' ' + from : ''));
+      x.style.cssText = 'display:inline-block;margin-right:10px;font-weight:800';
+      steps.append(x);
+    }
+    if (card) info.append(el('div', 'muted', 'Du hast ' + card.points + ' Punkte'));
+    view.append(beer);
+  }
+  const box = el('div', 'card goalbox'), right = el('div');
+  right.append(el('b', '', 'Podest'), el('div', '', 'Platz 1, 2 oder 3 in einem Turnier: Gold, Silber oder Bronze mit Turnierlogo, für jedes Turnier einzeln.'));
+  box.append(el('div', '', '🥇'), right);
+  box.firstChild.style.fontSize = '40px';
+  view.append(box);
+}
+function medalRank(view) {
+  if (!pub || !(pub.medalRank || []).length) return;
+  view.append(el('h3', '', '🏅 Abzeichen-Rangliste'));
+  pub.medalRank.forEach((r, i) => view.append(row((i + 1) + '. ' + r[0], r[1] + ' Abzeichen')));
+}
+// Neue Abzeichen: Glückwunsch auf dem eigenen Handy, Einblendung im TV-Bild.
+let tvMedals = [], medalSeen = null;
+const levels = c => Object.fromEntries(medalsOf(c).filter(m => m.got).map(m => [m.d.id, m.tier]));
+function checkMedals() {
+  if (!pub || !pub.medalDefs) return;
+  const now = Object.fromEntries(pub.cards.map(c => [c.id, levels(c)]));
+  const fresh = (c, old) => medalsOf(c).filter(m => m.got && (old[m.d.id] === undefined || m.tier > old[m.d.id]));
+  if (medalSeen && $('tv')) {
+    for (const c of pub.cards) for (const m of fresh(c, medalSeen[c.id] || {})) if (tvMedals.length < 5) tvMedals.push([c, m]);
+  }
+  medalSeen = now;
+  const card = me && !viewer && pin && pub.cards.find(c => c.id === me);
+  if (!card || document.querySelector('.over')) return;
+  const key = 'medals-' + me;
+  let old = null;
+  try { old = JSON.parse(localStorage.getItem(key) || 'null'); localStorage.setItem(key, JSON.stringify(now[me])); } catch (e) { return; }
+  const list = old ? fresh(card, old) : [];
+  if (!list.length) return;
+  const box = el('div', 'over');
+  box.append(el('div', 'call', '🎉 ' + (list.length > 1 ? list.length + ' neue Abzeichen!' : list[0].tier ? tierNames[list[0].tier - 1] + ' geschafft!' : 'Neues Abzeichen!')));
+  for (const m of list.slice(0, 4)) {
+    const c = coin(m, list.length > 1 ? 64 : 130);
+    c.style.margin = '14px 0 4px';
+    box.append(c, el('b', '', medalTitle(m)), el('div', 'muted', m.d.how));
+  }
+  const ok = el('button', 'go', 'Super!');
+  ok.onclick = () => box.remove();
+  box.append(ok);
+  document.body.append(box);
+}
 function showHome(view, t, player) {
   const card = cardOf(me);
   if (!card) { view.append(el('h2', '', player.name), el('p', 'muted', 'Deine Karte wird geladen …')); return; }
-  view.append(playerCard(card, true), shareButton('📤 Karte teilen', () => cardPicture(card), card.name));
+  view.append(playerCard(card, 'home'), shareButton('📤 Karte teilen', () => cardPicture(card), card.name));
   const column = label => card.v[state.all.columns.indexOf(label)] || '–';
   const results = myResults();
 
@@ -982,24 +1181,28 @@ function showHome(view, t, player) {
   showSlams(view);
 
   view.append(el('h3', '', '🏅 Deine Abzeichen'));
-  const have = {};
-  for (const [icon, name, tier] of card.badges || []) have[name] = tier;
-  const grid = el('div', 'grid');
-  for (const [icon, name, how] of medals) {
-    const got = name in have;
-    const box = el('div', 'medal' + (got ? '' : ' off'), icon);
-    if (got && have[name]) box.style.borderColor = tierColor[have[name]];
-    box.append(el('div', '', name + (have[name] ? ' · ' + have[name] : got ? ' ✓' : '')), el('div', 'muted', how));
-    grid.append(box);
-  }
-  view.append(grid);
+  const list0 = medalsOf(card), got = list0.filter(m => m.got);
+  view.append(el('div', 'muted', got.length + ' von ' + list0.length + ' · antippen für Details'));
+  const coins = el('div', 'pick');
+  coins.style.margin = '8px 0';
+  for (const m of got) { const c = coin(m, 52); c.onclick = () => medalInfo(m); coins.append(c); }
+  const all0 = el('button', 'name', '🏅 Alle Abzeichen und Stufen ›');
+  all0.onclick = () => { tab = 'medals'; render(); window.scrollTo(0, 0); };
+  view.append(coins, all0);
 
   view.append(el('h3', '', '🎯 Nächste Ziele'));
-  // Nie unter die schon erreichte Stufe.
-  const reached = (name, steps) => steps[Object.keys(tierColor).indexOf(have[name])] || 0;
-  view.append(goal('180er', Math.max(number(column('180')), reached('180er', [1, 5, 10, 100])), [1, 5, 10, 100], ['Bronze', 'Silber', 'Gold', 'Diamant'], '× 180'));
-  const best = Math.max(0, ...results.map(r => r.avg || 0));
-  view.append(goal('Average', Math.max(best, reached('Average', [40, 50, 60])), [40, 50, 60], ['Bronze', 'Silber', 'Gold'], 'Punkte im Spiel'));
+  // Die drei, die am naechsten an der naechsten Stufe sind.
+  const from = m => m.tier ? m.d.steps[m.tier - 1] : 0;
+  const part = m => (m.value - from(m)) / (m.d.steps[m.tier] - from(m));
+  for (const m of list0.filter(m => m.d.steps.length && m.tier < m.d.steps.length).sort((a, b) => part(b) - part(a)).slice(0, 3)) {
+    const box = el('div', 'card goalbox'), right = el('div');
+    const bar = el('div', 'bar'), fill = el('i');
+    fill.style.width = Math.max(3, Math.min(100, part(m) * 100)) + '%';
+    bar.append(fill);
+    right.append(el('div', '', m.d.name + ': ' + missing(m)), bar);
+    box.append(coin(m, 40), right);
+    view.append(box);
+  }
   view.append(goal('Bierglas', number(card.points), [50, 100, 250, 500, 750, 1000],
     ['Silber', 'Gold', 'Platin', 'Smaragd', 'Diamant', 'Champion'], 'Punkte'));
 
@@ -1177,7 +1380,7 @@ async function cardPicture(c) {
   write(c.name, 360, 360, 52);
   if (c.nick) write('„' + c.nick + '“', 360, 400, 28, '#9ee6bd');
   write('🍺 ' + c.level + (c.wins ? '   🏆 ×' + c.wins : '') + (c.theke ? '   👑 ×' + c.theke : ''), 360, 446, 30);
-  write((c.badges || []).map(b => b[0] + (b[2] ? ' ' + b[2] : ' ' + b[1])).join('  '), 360, 486, 26);
+  write(frontMedals(c).map(m => m.d.icon + ' ' + medalTitle(m)).join('   '), 360, 486, 26);
   columns.forEach((label, i) => {
     const x = i % 2 ? 540 : 180, y = 540 + Math.floor(i / 2) * 46;
     write(label + ':  ' + c.v[i], x, y, 25, '#fff', 340);
@@ -1540,6 +1743,7 @@ function showRank(view) {
   const value = v => parseFloat(String(v).replace('≈', '').replace(',', '.')) || 0;
   all.players.filter(p => value(p.v[column]) > 0).sort((a, b) => value(b.v[column]) - value(a.v[column]))
     .forEach((p, i) => view.append(row((i + 1) + '. ' + p.name, p.v[column])));
+  medalRank(view);
   ranking(view, '🍺 Theke Alltime', points(true));
 }
 // TV-Bild: Seiten wechseln von selbst, für Laptop, Fernseher oder Handy quer.
@@ -1581,11 +1785,12 @@ function tvSlides() {
       if (best.length) slide(x.title + ': ' + label, b => best.forEach((p, j) => b.append(row((j + 1) + '. ' + p.name, p.v[i]))));
     }
   }
+  if (pub && (pub.medalRank || []).length) slide('🏅 Abzeichen-Rangliste', b => pub.medalRank.slice(0, 10).forEach((r, i) => b.append(row((i + 1) + '. ' + r[0], r[1]))));
   const cards = (pub && pub.cards) || [];
   for (let i = 0; i < cards.length; i += 2) {
     slide('🃏 Spielerkarten', b => {
       const two = el('div', 'two');
-      for (const c of cards.slice(i, i + 2)) two.append(playerCard(c, true));
+      for (const c of cards.slice(i, i + 2)) two.append(playerCard(c, 'tv'));
       b.append(two);
     });
   }
@@ -1597,7 +1802,13 @@ function drawTv() {
   if (!box || !state) return;
   const slides = tvSlides();
   box.replaceChildren();
-  if (slides.length) slides[tvPage % slides.length](box);
+  if (tvMedals.length) {
+    const [c, m] = tvMedals.shift();
+    const big = coin(m, 180), mid = el('div');
+    mid.style.textAlign = 'center';
+    mid.append(big, el('div', 'big', medalTitle(m)), el('h2', '', c.name), el('div', '', m.d.how));
+    box.append(el('h2', '', '🎉 Neues Abzeichen!'), mid);
+  } else if (slides.length) slides[tvPage % slides.length](box);
   else box.append(el('h2', '', state.title));
   box.querySelectorAll('button').forEach(b => { if (b.id !== 'tvclose') b.remove(); });
   const close = el('button', '', '✕ Schließen');
@@ -1631,30 +1842,181 @@ function face(c) {
   img.src = 'data:image/jpeg;base64,' + c.photo;
   return img;
 }
-function playerCard(c, small) {
-  const box = el('div', 'pc' + (c.gold ? ' frame' : '') + (small ? ' small' : ''));
-  box.append(face(c), el('h2', '', c.name));
-  const full = (c.first + ' ' + c.last).trim();
-  if (full && !c.name.includes(full)) box.append(el('div', '', full));
-  if (c.nick) box.append(el('div', 'muted', '„' + c.nick + '“'));
-  const badges = el('div');
-  const badge = (text, color) => { const b = el('span', 'badge', text); b.style.borderColor = b.style.color = color; badges.append(b); };
-  badge('🍺 ' + c.level, c.color);
-  for (const [icon, name, tier] of c.badges || []) {
-    badge(small ? icon : icon + ' ' + name + (tier ? ' · ' + tier : ''), tierColor[tier] || '#9ee6bd');
+// Gläser wie in der Admin-App.
+const glass = {
+  beer: '<path fill="#f2a900" d="M5 7h11v14H5z"/><path d="M5 7h11v14H5zM16 9a4.5 4.5 0 0 1 0 9"/><g fill="#fff" stroke="none"><circle cx="7" cy="6" r="2.6"/><circle cx="10.5" cy="6" r="2.6"/><circle cx="14" cy="6" r="2.6"/></g>',
+  mix: '<path fill="#8a4b20" stroke="none" d="M7 9h10l-1 13H8z"/><path d="M6 4h12l-2 18H8zM12 14l5-13"/>',
+  liquor: '<path fill="#d6336c" stroke="none" d="M8 12h8l-1.5 5h-5z"/><path d="M6 8h12l-5 9h-2zM12 17v4M8.5 21.5h7"/>',
+  shot: '<path fill="#e0b35c" stroke="none" d="M8.2 13h7.6L15 19H9z"/><path d="M7 8h10l-2 13H9z"/>',
+  water: '<path fill="#4fc3f7" stroke="none" d="M7.3 10h9.4L16 21H8z"/><path d="M6.5 5h11L16 21H8z"/>'};
+function glassIcon(type, size) {
+  const s = el('span');
+  s.innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round">' + glass[type] + '</svg>';
+  return s.firstChild;
+}
+const rims = {green: ['#55f0a0', '#156844', '#07140e'], bronze: ['#e8a872', '#7a4520', '#1c0f06'],
+  silver: ['#e9eef2', '#5c6872', '#11161a'], gold: ['#ffe9a6', '#9c7420', '#241a05']};
+const cardKeys = ['matches', 'wins', 'played', 'legs', 'wrSteel', 'wrE', 'avg', 'first9', 'until170', 'co', 'hco', 'hv', 's60', 's100', 's140', 's180', 'u15', 'black'];
+const flipped = new Set();
+function logoImage(id) {
+  const data = ((pub && pub.logos) || {})[id];
+  if (!data) return null;
+  const img = el('img');
+  img.src = 'data:image/*;base64,' + data;
+  return img;
+}
+function titleBadge(id, color, mark, size) {
+  const b = el('span', 'tb'), logo = logoImage(id);
+  b.style.borderColor = color;
+  if (size) { b.style.width = b.style.height = size + 'px'; b.style.fontSize = size / 2 + 'px'; }
+  b.append(logo || (mark.nodeType ? '🎯' : '🏆'), mark.nodeType ? mark : el('em', '', mark));
+  return b;
+}
+// Lange Namen kleiner schreiben statt abschneiden.
+const fit = (text, size, width) => Math.min(size, width / Math.max(1, text.length) / .68) + 'px';
+function cardShell(c) {
+  const colors = rims[c.rim || (c.gold ? 'gold' : 'green')];
+  const pc = el('div', 'pc'), inner = el('div', 'in');
+  ['--a', '--b', '--c'].forEach((k, i) => pc.style.setProperty(k, colors[i]));
+  pc.style.setProperty('--g', colors[0] + '66');
+  pc.append(inner);
+  return [pc, inner];
+}
+function cardFront(c) {
+  const [pc, box] = cardShell(c);
+  const v = c.c || Object.fromEntries(cardKeys.map((k, i) => [k, (c.v || [])[i]]));
+  const val = k => v[k] === undefined ? '–' : v[k];
+  const flag = c.flag !== undefined ? c.flag : (c.name.match(/^\p{RI}\p{RI}/u) || [''])[0];
+  const short = c.short || c.name.replace(/^\p{RI}\p{RI}\s*/u, '');
+  if (flag) box.append(el('div', 'bg', flag));
+  box.append(el('div', 'shade'));
+  const top = el('div', 'top'), ring = el('div', 'ring'), avg = el('div', 'avg');
+  ring.append(face(c));
+  const mean = parseFloat(String(val('avg')).replace('≈', '').replace(',', '.'));
+  const one = n => Number(n).toFixed(1).replace('.', ',');
+  avg.append(el('b', '', isNaN(mean) ? 'n. V.' : one(mean)), el('i', '', 'AVERAGE'));
+  if (c.trend) {
+    const t = el('span', '', c.trend > 0 ? '▲ Form' : '▼ Form');
+    t.style.cssText = 'font-weight:900;font-size:12px;color:' + (c.trend > 0 ? '#55f0a0' : '#ff7a7a');
+    avg.append(t);
   }
-  if (c.wins) badge('🏆 Turniersieger' + (c.wins > 1 ? ' ×' + c.wins : ''), '#ffc83d');
-  if (c.theke) badge('👑 Thekenkönig' + (c.theke > 1 ? ' ×' + c.theke : ''), '#f2a900');
-  box.append(badges);
+  if (c.avgAll !== null && c.avgAll !== undefined) avg.append(el('span', '', 'Gesamt ' + one(c.avgAll)));
+  top.append(ring, avg);
+  const logo = logoImage(c.logo);
+  if (logo) { logo.className = 'logo'; top.append(logo); }
+  if (flag) top.append(el('div', 'flag', flag));
+  const title = (c.cup ? '👑 ' : '') + short.toUpperCase(), name = el('div', 'nm', title);
+  name.style.fontSize = fit(title, 25, 260);
+  box.append(top, name);
+  if (c.nick) {
+    const nick = el('div', 'one', '„' + c.nick + '“');
+    nick.style.cssText = 'font-size:14px;color:var(--a)';
+    box.append(nick);
+  }
+  const place = el('div', 'place'), text = c.place || (c.wins ? c.wins + '× Turniersieger' : 'Gesamtkarte');
+  place.append(text);
+  place.style.fontSize = c.dr ? '14px' : '15px';
+  if (c.dr) for (const k of Object.keys(glass)) {
+    const x = el('span');
+    x.append(glassIcon(k, 16), String(c.dr[k] || 0));
+    place.append(x);
+  }
+  // Passt es nicht in eine Zeile, wird sie kleiner.
+  if (c.dr) place.style.zoom = Math.min(1, 270 / (text.length * 7.6 + 5 * 25 + Object.values(c.dr).join('').length * 8 + 30));
+  const vals = el('div', 'vals');
+  for (const [k, label] of [['matches', 'Spiele'], ['s60', '60+'], ['wins', 'Wins'], ['s100', '100+'], ['co', 'Checkout %'], ['s140', '140+'],
+      ['first9', 'First 9'], ['s170', '170+'], ['hco', 'High Fi.'], ['s180', '180'], ['u15', 'U15'], ['black', 'Miss'],
+      ['hv', 'High Wurf'], ['until170', 'Bis 170'], ['played', 'Legs gespielt'], ['legs', 'Legs Wins']]) {
+    const line = el('div', '', label);
+    line.append(el('b', '', val(k)));
+    vals.append(line);
+  }
+  const rates = el('div', 'rates');
+  for (const [k, label] of [['wrSteel', 'Siege St.Dart %'], ['wrE', 'Siege E-Dart %']]) {
+    const r = el('div');
+    r.append(el('b', '', /\d/.test(val(k)) ? val(k) + ' %' : 'n. V.'), label);
+    rates.append(r);
+  }
+  box.append(place, vals, rates, el('div', 'gap'));
   const gear = [c.dartName, c.dartWeight ? c.dartWeight + ' g' : ''].filter(x => x).join(' · ');
-  if (gear) box.append(el('div', '', '🎯 ' + gear));
-  if (c.song) box.append(el('div', '', '🎵 ' + c.song));
-  if (!small) {
-    box.append(el('div', 'muted', 'Alltime · ' + c.points + ' Theken-Punkte'));
-    if (c.avgAll !== null && c.avgAll !== undefined) box.append(row('Average Gesamt (inkl. Freundschaft)', String(c.avgAll).replace('.', ',')));
-    state.all.columns.forEach((label, i) => box.append(row(label, c.v[i])));
+  for (const line of [gear && '🎯 ' + gear, c.song && '🎵 ' + c.song]) {
+    if (!line) continue;
+    const l = el('div', 'one', line);
+    l.style.fontSize = '11.5px';
+    box.append(l);
   }
-  return box;
+  const titles = el('div', 'titles'), level = el('span', 'lvl');
+  level.style.borderColor = level.style.color = c.color;
+  level.append(glassIcon('beer', 20), c.level);
+  titles.append(level);
+  const theke = c.thekeIn || Array(c.theke || 0).fill(null), wins = c.winIn || Array(c.wins || 0).fill(null);
+  for (const id of theke.slice(0, 3)) { const m = el('em'); m.append(glassIcon('beer', 16)); titles.append(titleBadge(id, '#f2a900', m)); }
+  for (const id of wins.slice(0, 3)) titles.append(titleBadge(id, '#ffd54a', '🏆'));
+  box.append(titles);
+  const front = frontMedals(c);
+  if (front.length) {
+    const line = el('div', 'titles');
+    line.style.height = '40px'; line.style.gap = '8px';
+    for (const m of front) line.append(coin(m, 36));
+    box.append(line);
+  }
+  box.append(el('div', 'one foot', 'BASSTOURNAMENT · Alle Turniere'));
+  return pc;
+}
+function cardBack(c) {
+  const [pc, box] = cardShell(c);
+  const all = medalsOf(c).filter(m => m.got), short = c.short || c.name, name = el('div', 'one', short.toUpperCase());
+  name.style.cssText = 'font-weight:900;font-style:italic;max-width:210px;font-size:' + fit(short, 24, 200);
+  const count = el('div', '', all.length + ' Abzeichen');
+  count.style.cssText = 'font-size:13px;color:var(--a)';
+  box.append(name, count);
+  if ((c.podium || []).length) {
+    const line = el('div', 'titles');
+    line.style.height = '50px'; line.style.gap = '6px';
+    for (const [place, title, id] of c.podium.slice(0, 5)) {
+      const color = tierColor[tierNames[3 - place]], mark = el('em', 'n', place);
+      mark.style.background = color;
+      const b = titleBadge(id, color, mark, 42);
+      b.onclick = e => { e.stopPropagation(); alert(place + '. Platz: ' + title); };
+      line.append(b);
+    }
+    if (c.podium.length > 5) line.append('+' + (c.podium.length - 5));
+    box.append(line);
+  }
+  const grid = el('div', 'mg'), wide = all.length <= 12;
+  // Wenige Abzeichen werden größer gezeigt; Reihen bleiben oben zusammen.
+  grid.style.gridTemplateColumns = 'repeat(' + (wide ? 3 : 4) + ',1fr)';
+  grid.style.gridTemplateRows = 'repeat(' + Math.max(wide ? 4 : 5, Math.ceil(all.length / (wide ? 3 : 4))) + ',1fr)';
+  for (const m of all) {
+    const cell = el('div', '', ''), label = el('div', '', m.d.name), tier = el('small', '', m.tier ? tierNames[m.tier - 1] : '');
+    tier.style.color = medalColor(m);
+    cell.append(coin(m, wide ? 62 : 46), label, tier);
+    cell.onclick = e => { e.stopPropagation(); medalInfo(m); };
+    grid.append(cell);
+  }
+  if (all.length) box.append(grid, el('div', 'foot', 'Abzeichen antippen für Details'));
+  else { const none = el('div', 'mg', 'Noch keine Abzeichen'); none.style.cssText = 'display:block;padding-top:150px;font-size:16px'; box.append(none); }
+  return pc;
+}
+// „mode“: 'home', 'tv', true = klein nebeneinander, sonst gross.
+function playerCard(c, mode) {
+  const wrap = el('div', 'pcwrap'), page = Math.min(window.innerWidth, 1200);
+  const width = mode === 'tv' ? Math.min(window.innerWidth / 2 - 50, (window.innerHeight - 130) * .42)
+    : mode === true ? Math.min((page - 46) / 2, 300)
+    : mode === 'home' ? Math.min(page - 32, 270) : Math.min(page - 32, 350);
+  const turns = mode !== true && mode !== 'tv';
+  const draw = () => {
+    const pc = turns && flipped.has(c.id) ? cardBack(c) : cardFront(c);
+    pc.style.zoom = width / 308;
+    wrap.replaceChildren(pc);
+  };
+  draw();
+  if (turns) wrap.onclick = () => {
+    flipped.has(c.id) ? flipped.delete(c.id) : flipped.add(c.id);
+    draw();
+    wrap.classList.remove('turn'); void wrap.offsetWidth; wrap.classList.add('turn');
+  };
+  return wrap;
 }
 function showCards(view) {
   if (!pub) { view.append(el('p', 'muted', 'Karten werden geladen …')); return; }
@@ -1682,7 +2044,7 @@ function showCards(view) {
       b.onclick = () => step(n);
       arrows.append(b);
     }
-    view.append(back, el('div', 'muted', 'Zum Blättern wischen'), box, arrows,
+    view.append(back, el('div', 'muted', 'Wischen zum Blättern, antippen zum Umdrehen'), box, arrows,
       shareButton('📤 Karte teilen', () => cardPicture(chosen), chosen.name));
     showForm(view, chosen);
     return;
