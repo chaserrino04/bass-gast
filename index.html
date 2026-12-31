@@ -84,6 +84,12 @@
   details.sec{background:#1d2226;border-radius:12px;padding:4px 12px}
   details.sec>summary .muted{display:block;font-weight:400;margin-left:18px}
   .tap{cursor:pointer}
+  .wide{overflow-x:auto;margin:8px 0;-webkit-overflow-scrolling:touch}
+  .wide table{border-collapse:collapse;font-size:15px;white-space:nowrap}
+  .wide th,.wide td{padding:9px 10px;text-align:right;border-bottom:1px solid #2b3136}
+  .wide th{color:#999;font-weight:600;font-size:13px;cursor:pointer}
+  .wide th:first-child,.wide td:first-child{position:sticky;left:0;background:#22272b;text-align:left;max-width:135px;overflow:hidden;text-overflow:ellipsis}
+  .wide .on{color:#2ecc71;font-weight:800}
   .badge{display:inline-block;border:2px solid;border-radius:20px;padding:2px 10px;margin:3px;font-weight:800;font-size:13px}
 </style>
 </head>
@@ -1402,6 +1408,54 @@ function tablePicture(name, rows, played, total) {
   write('BASSTOURNAMENT', 360, canvas.height - 18, 20, '#888');
   return canvas;
 }
+// Dieselbe Statistik wie im Turnier-Menü des Admins: Summen und die Tabelle
+// aller Teilnehmer. „full“ kommt erst mit der neuen Tablet-App.
+const leagueSort = {}, leagueLeft = {};
+function leagueStats(box, l) {
+  const full = l.full || {columns: l.columns || [], stats: l.stats || [], totals: null};
+  const columns = full.columns, stats = full.stats || [];
+  if (!stats.length) { box.append(el('p', 'muted', 'Noch keine Teilnehmer.')); return; }
+  let totals = full.totals;
+  if (!totals) {
+    const done = (l.matches || []).filter(m => m.done);
+    const legs = done.filter(m => m.ready).reduce((n, m) => n + (m.sl && m.sl.length
+      ? m.sl.reduce((k, x) => k + x.a + x.b, 0) : (m.la || 0) + (m.lb || 0)), 0);
+    totals = [['Matches', done.length], ['Legs', legs]].concat(l.numbers || []);
+  }
+  const sum = keep(el('details', 'fold sec h3'), 'league|sum|' + l.id, true);
+  sum.append(el('summary', '', 'Liga gesamt'));
+  for (const [label, value] of totals) sum.append(row(label, value));
+  box.append(sum, el('p', 'muted', 'Spalte antippen zum Sortieren, seitlich wischen für mehr, Namen antippen für den Direktvergleich.'));
+  const wide = el('div', 'wide');
+  wide.onscroll = () => { leagueLeft[l.id] = wide.scrollLeft; };
+  const value = v => { const n = parseFloat(String(v).replace('≈', '').replace(',', '.')); return isNaN(n) ? null : n; };
+  const draw = () => {
+    const sort = leagueSort[l.id] || {i: Math.max(0, columns.indexOf(l.full ? '3-Dart-Average' : 'Ø Avg')), up: false};
+    const table = el('table'), head = el('tr');
+    head.append(el('th', '', 'Spieler'));
+    columns.forEach((c, i) => {
+      const th = el('th', i === sort.i ? 'on' : '', c + (i === sort.i ? (sort.up ? ' ▲' : ' ▼') : ''));
+      th.onclick = () => { leagueSort[l.id] = {i: i, up: i === sort.i && !sort.up}; draw(); };
+      head.append(th);
+    });
+    table.append(head);
+    // Ohne Wert immer unten.
+    stats.slice().sort((a, b) => {
+      const x = value(a.v[sort.i]), y = value(b.v[sort.i]);
+      if (x === null || y === null) return (x === null) - (y === null);
+      return sort.up ? x - y : y - x;
+    }).forEach((p, j) => {
+      const tr = el('tr');
+      tr.append(tappable(el('td', '', (j + 1) + '. ' + p.name), p.name));
+      p.v.forEach((v, i) => tr.append(el('td', i === sort.i ? 'on' : '', v)));
+      table.append(tr);
+    });
+    wide.replaceChildren(table);
+  };
+  draw();
+  box.append(wide, el('p', 'muted', 'n. V. = nicht vorhanden · * = nicht aus allen Matches · ≈ = gemittelt ohne Dart-Zahlen'));
+  requestAnimationFrame(() => { wide.scrollLeft = leagueLeft[l.id] || 0; });
+}
 function showLeague(view) {
   for (const l of state.leagues || []) {
     view.append(el('h2', '', '🏆 ' + l.name));
@@ -1434,18 +1488,15 @@ function showLeague(view) {
       (table.rows || []).forEach((r, i) => view.append(tappable(row((i + 1) + '. ' + r[0], r[1] + ' Pkt · ' + r[2]), r[0])));
       view.append(shareButton('📤 Tabelle teilen', () => tablePicture(l.name, table.rows || [], played, games.length), l.name));
     }
+    view.append(el('h3', '', '📊 Statistik'));
+    const box = el('div');
+    leagueStats(box, l);
+    view.append(box);
     const done = (l.matches || []).filter(m => m.done);
     view.append(el('h3', '', 'Gespielt (' + done.length + ')'));
     for (const m of done.slice().reverse()) {
       view.append(row(m.a + ' – ' + m.b, m.la + ':' + m.lb));
       if (m.sl) view.append(el('div', 'muted', setText(m.sl)));
-    }
-    const stats = ((pub && pub.sections) || []).find(x => x.kind === 'league' && x.id === l.id);
-    if (stats) {
-      view.append(el('h3', '', '📊 Statistik'));
-      const box = el('div');
-      sectionBody(box, stats, stats.columns);
-      view.append(box);
     }
     const rest = open.filter(m => viewer || !mine(m));
     if (rest.length) {
@@ -1797,7 +1848,10 @@ function statSection(view, x, columns) {
   // Erst beim Aufklappen fuellen: haelt die Seite schnell.
   const inner = el('div');
   d.append(inner);
-  const fill = () => { if (d.open && !inner.children.length) sectionBody(inner, x, x.columns || columns); };
+  const fill = () => { if (!d.open || inner.children.length) return;
+    const l = x.kind === 'league' && (state.leagues || []).find(l => l.id === x.id);
+    if (l) leagueStats(inner, l); else sectionBody(inner, x, x.columns || columns);
+  };
   d.addEventListener('toggle', fill);
   fill();
   view.append(d);
