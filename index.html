@@ -71,6 +71,19 @@
   .pc img,.pc .ph{width:120px;height:120px;border-radius:60px;object-fit:cover;background:#2b3136;display:inline-flex;align-items:center;justify-content:center;font-size:46px}
   .pc.small{margin:0;padding:8px}
   .pc.small img,.pc.small .ph{width:64px;height:64px;font-size:26px}
+  nav.main{grid-template-columns:repeat(5,1fr)}
+  nav.main button{font-size:13px;padding:12px 0}
+  nav.rest{grid-template-columns:repeat(3,1fr);background:#1d2226;border-radius:12px;padding:8px}
+  details.fold{margin:6px 0}
+  details.fold>summary{cursor:pointer;color:#2ecc71;font-weight:800;padding:8px 0;list-style:none}
+  details.fold>summary::before{content:'▸ '}
+  details.fold[open]>summary::before{content:'▾ '}
+  details.fold>summary::-webkit-details-marker{display:none}
+  details.h2>summary{font-size:21px}
+  details.h3>summary{font-size:17px}
+  details.sec{background:#1d2226;border-radius:12px;padding:4px 12px}
+  details.sec>summary .muted{display:block;font-weight:400;margin-left:18px}
+  .tap{cursor:pointer}
   .badge{display:inline-block;border:2px solid;border-radius:20px;padding:2px 10px;margin:3px;font-weight:800;font-size:13px}
 </style>
 </head>
@@ -361,9 +374,41 @@ function alertTurn(t) {
   document.body.append(box);
   if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
 }
+let moreOpen = false;
+// Auf- und Zuklappen: merkt sich je Ueberschrift, was offen war.
+const folds = (() => { try { return JSON.parse(localStorage.getItem('fold') || '{}'); } catch (e) { return {}; } })();
+function keep(details, key, open) {
+  details.open = key in folds ? folds[key] : open;
+  details.addEventListener('toggle', () => {
+    folds[key] = details.open;
+    try { localStorage.setItem('fold', JSON.stringify(folds)); } catch (e) {}
+  });
+  return details;
+}
+// Aus jeder Ueberschrift und dem, was folgt, wird ein Abschnitt zum Antippen.
+function fold(box, name) {
+  for (const tag of ['H2', 'H3']) {
+    const parents = [box, ...box.querySelectorAll('details.fold')];
+    for (const parent of parents) {
+      let current = null;
+      for (const node of [...parent.children]) {
+        if (node.tagName === tag) {
+          current = el('details', 'fold ' + tag.toLowerCase());
+          const summary = el('summary', '', node.textContent);
+          parent.insertBefore(current, node);
+          current.append(summary);
+          keep(current, name + '|' + node.textContent.replace(/\s*\(\d+\)/, ''), true);
+          node.remove();
+        } else if (node.tagName === 'SUMMARY') continue;
+        else if (current && !(node.classList.contains('keep'))) current.append(node);
+        else current = null;
+      }
+    }
+  }
+}
 function render() {
   if (!state) return;
-  $('title').textContent = state.title;
+  $('title').textContent = state.t && !state.t.finished ? state.title : 'BassDarts';
   const view = $('view');
   view.replaceChildren();
   if (tab === 'entry' && showEntry(view)) return;
@@ -376,51 +421,64 @@ function render() {
     if (call) view.append(el('div', 'call', call));
     alertTurn(t);
   }
-  const tabs = viewer
-    ? [['games', 'Spiele'], ['form', '📈 Form'], ['tv', '📺 TV-Bild'], ['bar', 'Theke'], ['friends', 'Freundschaft'], ['tree', 'Baum'], ['stats', 'Statistik'], ['rank', 'Wertung'], ['cards', 'Karten'], ['past', 'Beendet'], ['fame', 'Ruhm']]
-    : [['home', '🏠 Start'], ['form', '📈 Form'], ['bar', 'Theke'], ['me', 'Ich'], ['friends', 'Freundschaft'], ['games', 'Spiele'], ['tree', 'Baum'], ['stats', 'Statistik'], ['rank', 'Wertung'], ['cards', 'Karten'], ['past', 'Beendet'], ['fame', 'Ruhm'], ['tv', '📺 TV-Bild']];
-  if (state.leagues) tabs.splice(viewer ? 1 : 2, 0, ['league', '🏆 Liga']);
-  if (pub && pub.years && pub.years.length) tabs.splice(viewer ? 2 : 3, 0, ['year', '📊 Jahr']);
+  const main = viewer
+    ? [['games', 'Spiele'], ['stats', 'Statistik'], ['bar', 'Theke'], ['tv', '📺 TV']]
+    : [['home', '🏠 Start'], ['games', 'Spiele'], ['stats', 'Statistik'], ['bar', 'Theke']];
+  const rest = [['form', '📈 Form'], ['friends', 'Freundschaft'], ['tree', 'Baum'], ['rank', 'Wertung'], ['cards', 'Karten'], ['past', 'Beendet'], ['fame', 'Ruhm']];
+  if (!viewer) rest.push(['me', 'Ich'], ['tv', '📺 TV-Bild']);
+  if (state.leagues) rest.unshift(['league', '🏆 Liga']);
   if (tab === 'edit' && player) { showEdit(view, player); return; }
-  if (!tabs.some(x => x[0] === tab)) tab = viewer ? 'games' : 'home';
-  const nav = el('nav', 'many');
-  for (const [key, label] of tabs) {
+  if (!main.concat(rest).some(x => x[0] === tab)) tab = viewer ? 'games' : 'home';
+  const button = ([key, label]) => {
     const b = el('button', tab === key ? 'on' : '', label);
     b.onclick = () => {
       if (key === 'tv') { openTv(); return; }
-      tab = key; shownCard = null; render();
+      tab = key; shownCard = null; moreOpen = false; render();
     };
-    nav.append(b);
-  }
+    return b;
+  };
+  const nav = el('nav', 'main');
+  for (const x of main) nav.append(button(x));
+  const inRest = rest.some(x => x[0] === tab);
+  const more = el('button', inRest ? 'on' : '', moreOpen ? 'Mehr ▴' : 'Mehr ▾');
+  more.onclick = () => { moreOpen = !moreOpen; render(); };
+  nav.append(more);
   view.append(nav);
+  if (moreOpen) {
+    const box = el('nav', 'rest');
+    for (const x of rest) box.append(button(x));
+    view.append(box);
+  }
+  if (inRest) view.append(el('h2', '', rest.find(x => x[0] === tab)[1]));
   if (viewer) view.append(el('p', 'muted', '👀 Zuschauer: nur ansehen'));
   else showInvites(view);
-  showNext(view);
-  if (t && t.finished && (tab === 'games' || tab === 'tree' || tab === 'stats')) {
-    view.append(el('div', 'card', '✅ Abgeschlossen: ' + state.title + ' – nur noch ansehen.'));
+  // Das naechste Turnier steht nur auf der Startseite.
+  if (tab === (viewer ? 'games' : 'home')) showNext(view);
+  const body = el('div');
+  view.append(body);
+  if (tab === 'cards') showCards(body);
+  else if (tab === 'friends') showFriends(body);
+  else if (tab === 'league') showLeague(body);
+  else if (tab === 'home') showHome(body, t, player);
+  else if (tab === 'form') showCurve(body);
+  else if (tab === 'past') showHistory(body, null);
+  else if (tab === 'fame') showFame(body);
+  else if (tab === 'rank') showRank(body);
+  else if (tab === 'bar' && viewer) showBoard(body);
+  else if (tab === 'games') showGamesTab(body, t);
+  else if (tab === 'stats') showStatsTab(body, t);
+  else if (tab === 'tree') t ? showTree(body, t) : body.append(el('p', 'muted', 'Gerade läuft kein Turnier.'));
+  if (!viewer) {
+    if (tab === 'bar') { body.append(el('h2', '', player.name)); showBar(body); showBoard(body); }
+    if (tab === 'me') { body.append(el('h2', '', player.name)); showMe(body, t); }
   }
-  if (tab === 'cards') showCards(view);
-  else if (tab === 'friends') showFriends(view);
-  else if (tab === 'league') showLeague(view);
-  else if (tab === 'year') showYear(view);
-  else if (tab === 'home') showHome(view, t, player);
-  else if (tab === 'form') showCurve(view);
-  else if (tab === 'past') showHistory(view, null);
-  else if (tab === 'fame') showFame(view);
-  else if (tab === 'rank') showRank(view);
-  else if (tab === 'bar' && viewer) showBoard(view);
-  else if (!t && (tab === 'games' || tab === 'tree' || tab === 'stats')) view.append(el('p', 'muted', 'Gerade läuft kein Turnier.'));
-  else if (tab === 'games') showGames(view, t);
-  else if (tab === 'tree') showTree(view, t);
-  else if (tab === 'stats') showStats(view, t);
-  if (viewer) return;
-  if (tab === 'bar') { view.append(el('h2', '', player.name)); showBar(view); showBoard(view); }
-  if (tab === 'me') { view.append(el('h2', '', player.name)); showMe(view, t); }
+  fold(body, tab);
   addSwitch(view);
 }
 function addSwitch(view) {
   if (viewer) return;
   const other = el('button', 'small', 'Ich bin jemand anderes');
+  other.classList.add('keep');
   other.onclick = () => choose(null);
   view.append(other);
 }
@@ -881,7 +939,18 @@ function showHome(view, t, player) {
   }
   view.append(tiles);
 
-  view.append(el('h3', '', '⚡ Aktuell'));
+  showNews(view);
+  view.append(el('h3', '', '⚡ Meine offenen Spiele'));
+  let leagueGames = 0;
+  for (const l of state.leagues || []) {
+    if (l.finished) continue;
+    for (const m of (l.matches || []).filter(m => !m.done && mine(m))) {
+      leagueGames++;
+      const b = el('button', 'name', '🏆 gegen ' + (m.pa.includes(me) ? m.b : m.a) + ' · Eintragen ›');
+      b.onclick = () => { tab = 'league'; leagueOpen = l.id + '-' + m.id; render(); };
+      view.append(b);
+    }
+  }
   const next = t && !t.finished ? t.matches.find(m => !m.done && mine(m)) : null;
   const games = Object.values(friendlies().games).filter(g => g.a === me || g.b === me);
   if (next) view.append(game(next));
@@ -890,7 +959,7 @@ function showHome(view, t, player) {
     b.onclick = () => { tab = 'friends'; render(); };
     view.append(b);
   }
-  if (!next && !games.length) view.append(el('p', 'muted', 'Gerade steht nichts für dich an.'));
+  if (!next && !games.length && !leagueGames) view.append(el('p', 'muted', 'Gerade steht nichts für dich an.'));
 
   if (results.length) {
     view.append(el('h3', '', '🔥 Deine letzten Spiele (neuestes rechts)'));
@@ -903,6 +972,8 @@ function showHome(view, t, player) {
     }
     view.append(dots);
   }
+
+  showSlams(view);
 
   view.append(el('h3', '', '🏅 Deine Abzeichen'));
   const have = {};
@@ -938,9 +1009,49 @@ function showHome(view, t, player) {
   const favourite = list.filter(x => x[1].w).sort((a, b) => b[1].w - a[1].w || a[1].l - b[1].l)[0];
   if (enemy || favourite) {
     view.append(el('h3', '', '⚔️ Deine Gegner'));
-    if (enemy) view.append(row('😈 Angstgegner: ' + enemy[0], enemy[1].w + ' : ' + enemy[1].l));
-    if (favourite) view.append(row('😎 Lieblingsgegner: ' + favourite[0], favourite[1].w + ' : ' + favourite[1].l));
+    if (enemy) view.append(tappable(row('😈 Angstgegner: ' + enemy[0], enemy[1].w + ' : ' + enemy[1].l), enemy[0]));
+    if (favourite) view.append(tappable(row('😎 Lieblingsgegner: ' + favourite[0], favourite[1].w + ' : ' + favourite[1].l), favourite[0]));
     view.append(el('div', 'muted', 'Siege : Niederlagen aus deiner Sicht'));
+  }
+}
+// Was seit dem letzten Besuch dazugekommen ist.
+let news = null;
+function showNews(view) {
+  const now = {};
+  for (const h of (pub && pub.history) || []) now['h|' + h.name + h.date] = '🏆 ' + h.name + ' beendet: ' + h.champion;
+  for (const l of state.leagues || []) {
+    for (const m of (l.matches || []).filter(m => m.done)) now['l|' + l.id + '|' + m.id] = '🎯 ' + m.a + ' ' + m.la + ':' + m.lb + ' ' + m.b;
+  }
+  for (const g of (pub && pub.friendGames) || []) now['f|' + g[4] + g[5] + '-' + g[6] + g[2] + g[3]] = '🤝 ' + g[0] + ' ' + g[2] + ':' + g[3] + ' ' + g[1];
+  for (const [id, g] of Object.entries(friendlies().games)) {
+    if (g.b === me && g.st === 'invited') now['i|' + id] = '✉️ Einladung von ' + nameOf(g.a);
+  }
+  if (!pub) return;
+  if (news === null) {
+    let seen = null;
+    try { seen = JSON.parse(localStorage.getItem('news-' + me) || 'null'); } catch (e) {}
+    news = seen ? new Set(seen) : new Set(Object.keys(now));
+  }
+  try { localStorage.setItem('news-' + me, JSON.stringify(Object.keys(now))); } catch (e) {}
+  const fresh = Object.keys(now).filter(k => !news.has(k));
+  if (!fresh.length) return;
+  view.append(el('h3', '', '🆕 Neu seit deinem letzten Besuch (' + fresh.length + ')'));
+  for (const k of fresh.slice(0, 10)) view.append(el('div', 'card', now[k]));
+}
+// Die vier Grand Slams je Jahr; erkannt am Namen des Turniers.
+function showSlams(view) {
+  const seasons = [['Frühling', '🌸'], ['Sommer', '☀️'], ['Herbst', '🍂'], ['Winter', '❄️']];
+  const years = {[new Date().getFullYear()]: {}};
+  for (const h of (pub && pub.history) || []) {
+    const hit = seasons.find(s => h.name.toLowerCase().includes(s[0].toLowerCase()));
+    if (!hit) continue;
+    const year = (h.name.match(/20\d\d/) || [h.date.slice(0, 4)])[0];
+    years[year] = years[year] || {};
+    years[year][hit[0]] = years[year][hit[0]] || h.champion;
+  }
+  for (const year of Object.keys(years).sort().reverse()) {
+    view.append(el('h3', '', '👑 Grand Slams ' + year));
+    for (const [name, icon] of seasons) view.append(row(icon + ' ' + name, years[year][name] || 'offen'));
   }
 }
 // Liniendiagramm mit Werten an den Punkten.
@@ -1270,10 +1381,36 @@ function leagueForm(l, m) {
   c.append(more, save);
   return c;
 }
+// Fertiger Text fuer WhatsApp. Die Android-App darf keine fremden Seiten
+// oeffnen, dort wird er kopiert.
+async function arrange(other, league) {
+  const text = '🎯 Lust auf unser Spiel in der ' + league + ', ' + other + '? Wann passt es dir?';
+  if (window.Teilen) {
+    const area = el('textarea');
+    area.value = text; document.body.append(area); area.select();
+    document.execCommand('copy'); area.remove();
+    alert('Text kopiert. Jetzt in WhatsApp einfügen:\n\n' + text);
+  } else if (navigator.share) {
+    try { await navigator.share({text: text}); } catch (e) {}
+  } else location.href = 'https://wa.me/?text=' + encodeURIComponent(text);
+}
+function tablePicture(name, rows, played, total) {
+  const [canvas, g, write] = sheet(230 + rows.length * 46, false);
+  write(name, 360, 70, 44);
+  write(played + ' von ' + total + ' Spielen', 360, 112, 28, '#ddd');
+  rows.forEach((r, i) => write((i + 1) + '. ' + r[0] + '   ' + r[1] + ' Pkt   ' + r[2], 360, 175 + i * 46, 30));
+  write('BASSTOURNAMENT', 360, canvas.height - 18, 20, '#888');
+  return canvas;
+}
 function showLeague(view) {
   for (const l of state.leagues || []) {
     view.append(el('h2', '', '🏆 ' + l.name));
     if (l.finished) view.append(el('p', 'call', '✅ Abgeschlossen' + (l.champion ? ' · Sieger: ' + l.champion : '')));
+    const games = l.matches || [], played = games.filter(m => m.done).length;
+    const bar = el('div', 'bar'), fill = el('i');
+    fill.style.width = (games.length ? played * 100 / games.length : 0) + '%';
+    bar.append(fill);
+    view.append(el('div', 'muted', played + ' von ' + games.length + ' Spielen gespielt'), bar);
     const sent = waiting().filter(e => e.x === 'result' && e.t === l.id);
     const isSent = m => sent.some(e => e.m === m.id);
     const open = (l.matches || []).filter(m => !m.done);
@@ -1283,21 +1420,32 @@ function showLeague(view) {
       for (const m of own) {
         const id = l.id + '-' + m.id, other = m.pa.includes(me) ? m.b : m.a;
         if (isSent(m)) { view.append(row('gegen ' + other, '⏳ gesendet')); continue; }
-        if (leagueOpen === id) { view.append(leagueForm(l, m)); continue; }
+        const ask = el('button', 'small', '💬 Mit ' + other + ' verabreden');
+        ask.onclick = () => arrange(other, l.name);
+        if (leagueOpen === id) { view.append(leagueForm(l, m), ask); continue; }
         const b = el('button', '', '✏️ gegen ' + other);
         b.onclick = () => { leagueOpen = id; const y = window.scrollY; render(); window.scrollTo(0, y); };
-        view.append(b);
+        const who = tappable(el('div', 'muted', '⚔️ Direktvergleich mit ' + other), other);
+        view.append(b, ask, who);
       }
     }
     for (const table of l.tables || []) {
       view.append(el('h3', '', 'Tabelle'));
-      (table.rows || []).forEach((r, i) => view.append(row((i + 1) + '. ' + r[0], r[1] + ' Pkt · ' + r[2])));
+      (table.rows || []).forEach((r, i) => view.append(tappable(row((i + 1) + '. ' + r[0], r[1] + ' Pkt · ' + r[2]), r[0])));
+      view.append(shareButton('📤 Tabelle teilen', () => tablePicture(l.name, table.rows || [], played, games.length), l.name));
     }
     const done = (l.matches || []).filter(m => m.done);
     view.append(el('h3', '', 'Gespielt (' + done.length + ')'));
     for (const m of done.slice().reverse()) {
       view.append(row(m.a + ' – ' + m.b, m.la + ':' + m.lb));
       if (m.sl) view.append(el('div', 'muted', setText(m.sl)));
+    }
+    const stats = ((pub && pub.sections) || []).find(x => x.kind === 'league' && x.id === l.id);
+    if (stats) {
+      view.append(el('h3', '', '📊 Statistik'));
+      const box = el('div');
+      sectionBody(box, stats, stats.columns);
+      view.append(box);
     }
     const rest = open.filter(m => viewer || !mine(m));
     if (rest.length) {
@@ -1309,22 +1457,6 @@ function showLeague(view) {
   }
 }
 // Jahresstatistik: Turniere und Liga eines Jahres zusammen.
-let yearShown = null;
-function showYear(view) {
-  const years = (pub && pub.years) || [];
-  if (!years.length) return;
-  const y = years.find(x => x.year === yearShown) || years[0];
-  view.append(el('h2', '', '📊 Jahr ' + y.year));
-  if (years.length > 1) view.append(picker(years.map(x => [x.year, String(x.year)]), y.year, v => { yearShown = v; }));
-  view.append(el('p', 'muted', 'Alle Turniere und die Jahresliga zusammen.'));
-  const list = (y.players || []).slice().sort((a, b) => number(b.v[1]) - number(a.v[1]));
-  for (const p of list) {
-    const c = el('div', 'card');
-    c.append(el('h3', '', p.name));
-    y.columns.forEach((label, i) => { if (p.v[i] !== 'n. V.') c.append(row(label, p.v[i])); });
-    view.append(c);
-  }
-}
 function picker(options, value, change) {
   const s = el('select');
   for (const [v, label] of options) {
@@ -1384,6 +1516,28 @@ function tvSlides() {
     const s = pub.season[0];
     slide('Saison ' + s.year, b => s.rows.slice(0, 8).forEach((r, i) => b.append(row((i + 1) + '. ' + r[0], r[1] + ' Pkt'))));
   }
+  for (const l of state.leagues || []) {
+    for (const table of l.tables || []) {
+      slide('🏆 ' + l.name, b => (table.rows || []).slice(0, 10).forEach((r, i) => b.append(row((i + 1) + '. ' + r[0], r[1] + ' Pkt · ' + r[2]))));
+    }
+    const done = (l.matches || []).filter(m => m.done);
+    if (done.length) slide(l.name + ': letzte Spiele', b => done.slice(-6).forEach(m => b.append(row(m.a + ' – ' + m.b, m.la + ':' + m.lb))));
+  }
+  for (const x of ((pub && pub.sections) || []).filter(x => x.kind === 'alltime' || x.kind === 'year').slice(0, 3)) {
+    for (const [column, label] of recordKeys.slice(0, 3)) {
+      const i = x.columns.indexOf(column);
+      const best = (x.players || []).filter(p => number(p.v[i]) > 0).sort((a, b) => number(b.v[i]) - number(a.v[i])).slice(0, 8);
+      if (best.length) slide(x.title + ': ' + label, b => best.forEach((p, j) => b.append(row((j + 1) + '. ' + p.name, p.v[i]))));
+    }
+  }
+  const cards = (pub && pub.cards) || [];
+  for (let i = 0; i < cards.length; i += 2) {
+    slide('🃏 Spielerkarten', b => {
+      const two = el('div', 'two');
+      for (const c of cards.slice(i, i + 2)) two.append(playerCard(c, true));
+      b.append(two);
+    });
+  }
   if (state.next) slide('📅 Nächstes Turnier', b => b.append(el('div', 'big', state.next.title), el('h2', '', state.next.when)));
   return slides;
 }
@@ -1399,6 +1553,8 @@ function drawTv() {
   close.id = 'tvclose';
   close.onclick = closeTv;
   box.append(close);
+  // Antippen blaettert weiter.
+  box.onclick = e => { if (e.target !== close) { tvPage++; drawTv(); } };
 }
 async function openTv() {
   const box = el('div'); box.id = 'tv';
@@ -1455,7 +1611,28 @@ function showCards(view) {
   if (chosen) {
     const back = el('button', 'small', '‹ Alle Karten');
     back.onclick = () => { shownCard = null; render(); };
-    view.append(back, playerCard(chosen), shareButton('📤 Karte teilen', () => cardPicture(chosen), chosen.name));
+    const step = n => {
+      const i = pub.cards.findIndex(c => c.id === shownCard);
+      shownCard = pub.cards[(i + n + pub.cards.length) % pub.cards.length].id;
+      render(); window.scrollTo(0, 0);
+    };
+    const box = playerCard(chosen);
+    let from = null;
+    box.ontouchstart = e => { from = [e.touches[0].clientX, e.touches[0].clientY]; };
+    box.ontouchend = e => {
+      if (!from) return;
+      const dx = e.changedTouches[0].clientX - from[0], dy = e.changedTouches[0].clientY - from[1];
+      from = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+    };
+    const arrows = el('div', 'two');
+    for (const [n, label] of [[-1, '‹ Vorherige'], [1, 'Nächste ›']]) {
+      const b = el('button', '', label);
+      b.onclick = () => step(n);
+      arrows.append(b);
+    }
+    view.append(back, el('div', 'muted', 'Zum Blättern wischen'), box, arrows,
+      shareButton('📤 Karte teilen', () => cardPicture(chosen), chosen.name));
     showForm(view, chosen);
     return;
   }
@@ -1568,6 +1745,107 @@ function showGames(view, t) {
     if (m.day !== day) { day = m.day; view.append(el('h3', '', day)); }
     view.append(game(m));
   }
+}
+// Direktvergleich: beim Antippen eines Namens.
+function duel(other) {
+  const card = ((pub && pub.cards) || state.players).find(p => p.name === other || p.id === other);
+  if (viewer || !card || card.id === me) return;
+  const low = Math.min(me, card.id), high = Math.max(me, card.id);
+  const r = ((pub && pub.duels) || {})[low + '-' + high] || [0, 0, 0];
+  const mine = me === low ? r[0] : r[1], theirs = me === low ? r[1] : r[0];
+  alert('⚔️ Du gegen ' + card.name + '\n\nDeine Siege: ' + mine + '\nSeine Siege: ' + theirs +
+    (r[2] ? '\nUnentschieden: ' + r[2] : '') + (mine + theirs + r[2] ? '' : '\nNoch kein Spiel gegeneinander.'));
+}
+function tappable(node, name) {
+  node.classList.add('tap');
+  node.onclick = () => duel(name);
+  return node;
+}
+const recordKeys = [['Ø Avg', 'Bester Average'], ['High Finish', 'Höchstes Finish'], ['180', 'Meiste 180er'], ['Höchster Wurf', 'Höchster Wurf']];
+const sortBy = {};
+// Rekorde, sortierbare Rangliste und alle Werte je Spieler.
+function sectionBody(box, x, columns) {
+  const players = x.players || [];
+  if (!players.length) { box.append(el('p', 'muted', 'Noch keine beendeten Spiele.')); return; }
+  for (const [column, label] of recordKeys) {
+    const i = columns.indexOf(column);
+    const best = players.filter(p => number(p.v[i]) > 0).sort((a, b) => number(b.v[i]) - number(a.v[i]))[0];
+    if (best) box.append(row('⭐ ' + label + ': ' + best.name, best.v[i]));
+  }
+  const chosen = sortBy[x.key] !== undefined ? sortBy[x.key] : columns.indexOf('Ø Avg');
+  box.append(el('div', 'muted', 'Sortieren nach:'),
+    picker(columns.map((c, i) => [i, c]), chosen, i => { sortBy[x.key] = i; }));
+  players.slice().sort((a, b) => number(b.v[chosen]) - number(a.v[chosen]))
+    .forEach((p, i) => box.append(tappable(row((i + 1) + '. ' + p.name, p.v[chosen]), p.name)));
+  for (const p of players) {
+    const d = keep(el('details', 'card'), 'stat|' + x.key + '|' + p.id, false);
+    d.append(el('summary', '', p.name + ' – alle Werte'));
+    columns.forEach((label, i) => { if (p.v[i] !== 'n. V.') d.append(row(label, p.v[i])); });
+    box.append(d);
+  }
+}
+function statSection(view, x, columns) {
+  const d = keep(el('details', 'fold sec h3'), 'stats|' + x.key, false);
+  const summary = el('summary', '', (x.kind === 'league' ? '🏆 ' : x.kind === 'tour' ? '🎯 ' : '📊 ') + x.title);
+  const info = [];
+  if (x.kind === 'league') info.push(x.done + ' von ' + x.total + ' Spielen');
+  if (x.running && x.kind === 'tour') info.push('läuft');
+  if (x.champion) info.push('🏆 ' + x.champion);
+  if (info.length) summary.append(el('span', 'muted', info.join(' · ')));
+  if ((x.top || []).length) summary.append(el('span', 'muted', x.top.map((n, i) => (i + 1) + '. ' + n).join('  ')));
+  d.append(summary);
+  // Erst beim Aufklappen fuellen: haelt die Seite schnell.
+  const inner = el('div');
+  d.append(inner);
+  const fill = () => { if (d.open && !inner.children.length) sectionBody(inner, x, x.columns || columns); };
+  d.addEventListener('toggle', fill);
+  fill();
+  view.append(d);
+}
+function showStatsTab(view, t) {
+  const sections = (pub && pub.sections) || [];
+  if (!viewer) {
+    const mine = keep(el('details', 'fold sec h3'), 'stats|mine', true);
+    mine.append(el('summary', '', '👤 Meine Zahlen'));
+    const all = sections.find(x => x.kind === 'alltime') || (state.all && state.all);
+    const me1 = all && (all.players || []).find(p => p.id === me);
+    if (me1) (all.columns || state.all.columns).forEach((label, i) => { if (me1.v[i] !== 'n. V.') mine.append(row(label, me1.v[i])); });
+    else mine.append(el('p', 'muted', 'Noch keine beendeten Spiele.'));
+    view.append(mine);
+  }
+  if (!sections.length) view.append(el('p', 'muted', 'Die Abschnitte kommen, sobald das Tablet die neue App hat.'));
+  for (const x of sections) statSection(view, x, x.columns);
+  if (t) {
+    const d = keep(el('details', 'fold sec h3'), 'stats|detail', false);
+    d.append(el('summary', '', '🔍 ' + state.title + ' im Detail (Könige, Vergleich)'));
+    showStats(d, t);
+    view.append(d);
+  }
+}
+// Spiele getrennt nach Jahresliga, Turnier und Freundschaft.
+function showGamesTab(view, t) {
+  const leagues = state.leagues || [];
+  for (const l of leagues) {
+    view.append(el('h2', '', '🏆 ' + l.name));
+    const open = (l.matches || []).filter(m => !m.done);
+    const done = (l.matches || []).filter(m => m.done);
+    view.append(el('h3', '', 'Offen (' + open.length + ')'));
+    for (const m of open) view.append(row(m.a + ' – ' + m.b, mine(m) ? 'du' : ''));
+    view.append(el('h3', '', 'Gespielt (' + done.length + ')'));
+    for (const m of done.slice().reverse()) view.append(row(m.a + ' – ' + m.b, m.la + ':' + m.lb));
+  }
+  view.append(el('h2', '', '🎯 ' + (t ? state.title + (t.finished ? ' (abgeschlossen)' : '') : 'Turnier')));
+  if (t) showGames(view, t);
+  else view.append(el('p', 'muted', 'Gerade läuft kein Turnier.'));
+  if (pub && pub.history.length) {
+    view.append(el('h2', '', '✅ Frühere Turniere'));
+    const past = el('div');
+    showHistory(past, null);
+    past.querySelector('h3').remove();
+    view.append(...past.children);
+  }
+  view.append(el('h2', '', '🤝 Freundschaft'));
+  friendList(view, 'Gespielt', friendlies().done, null);
 }
 function showCompare(view, t) {
   view.append(el('h3', '', '⚔️ Spielervergleich'));
