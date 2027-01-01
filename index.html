@@ -95,7 +95,13 @@
   .cut::before{content:''}
   .strip{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px;margin:10px 0}
   .strip button{padding:10px 2px;font-size:12px;font-weight:800}.strip button.on{background:#2ecc71;color:#000}
-  .best{display:grid;grid-template-columns:1fr 1fr;gap:8px}.best .tile span{display:block}
+  .best{display:grid;gap:8px}
+  .podium{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;align-items:end;margin-top:6px}
+  .step{min-width:0;text-align:center}.step .who{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .best .step b{display:block;font-size:19px;color:#fff}
+  .step i{display:block;font-style:normal;font-weight:900;color:#10151a;border-radius:8px 8px 0 0;padding-top:4px}
+  .step.p1 i{height:56px;background:#ffc94a}.step.p2 i{height:38px;background:#c7d0d8}.step.p3 i{height:28px;background:#d08a52}
+  #tv .ctable{max-width:900px;margin:0 auto}#tv .crow{font-size:1.15em}
   .dtab{font-size:14px}.dtab td:first-child,.dtab th:first-child{text-align:left;padding-left:2px}.dtab th.g{font-size:17px}.dtab td.sum{color:#ffc94a;font-size:17px}
   .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0}
   .dcard{position:relative;text-align:center;padding:10px;border:2px solid var(--c);border-radius:18px;cursor:pointer;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 38%,#14191d),#14191d 75%);box-shadow:0 0 12px color-mix(in srgb,var(--c) 55%,transparent);overflow:hidden}
@@ -3238,7 +3244,9 @@ function tvSlides() {
     const done = t.matches.filter(m => m.done);
     if (done.length) slide('Letzte Ergebnisse', b => done.slice(-6).forEach(m => b.append(row(m.a + ' – ' + m.b, m.la + ':' + m.lb))));
     for (const table of t.tables) {
-      slide(table.name, b => table.rows.forEach((r, i) => b.append(row((i + 1) + '. ' + r[0], r[1] + ' Pkt · ' + r[2]))));
+      // Im TV-Bild ohne den persoenlichen Hinweis.
+      slide(table.name, b => b.append(coolTable({name: table.name, rows: table.rows, cut: table.cut,
+        info: (table.info || []).map(x => ({p: x.p, m: x.m, f: x.f}))})));
     }
     for (const round of (t.tree ? t.tree.rounds : [])) {
       slide(round.title + (t.tree.preview ? ' (Vorschau)' : ''), b => round.games.forEach(g => b.append(row(g.a + ' – ' + g.b, g.done ? g.la + ':' + g.lb : (g.time || '')))));
@@ -3253,7 +3261,7 @@ function tvSlides() {
   }
   for (const l of state.leagues || []) {
     for (const table of l.tables || []) {
-      slide('🏆 ' + l.name, b => (table.rows || []).slice(0, 10).forEach((r, i) => b.append(row((i + 1) + '. ' + r[0], r[1] + ' Pkt · ' + r[2]))));
+      slide('🏆 ' + l.name, b => b.append(coolTable({name: l.name, rows: (table.rows || []).slice(0, 10), info: table.info})));
     }
     const done = (l.matches || []).filter(m => m.done);
     if (done.length) slide(l.name + ': letzte Spiele', b => done.slice(-6).forEach(m => b.append(row(m.a + ' – ' + m.b, m.la + ':' + m.lb))));
@@ -3838,10 +3846,16 @@ function showTour(view, x) {
     const best = el('div', 'best');
     for (const [column, label] of recordKeys) {
       const i = t.columns.indexOf(column);
-      const top1 = i < 0 ? null : t.stats.filter(s => number(s.v[i]) > 0).sort((a, b) => number(b.v[i]) - number(a.v[i]))[0];
-      if (!top1) continue;
-      const tile = el('div', 'tile');
-      tile.append(el('span', 'muted', '👑 ' + label), el('b', '', top1.v[i]), el('span', '', top1.name));
+      const three = i < 0 ? [] : t.stats.filter(s => number(s.v[i]) > 0).sort((a, b) => number(b.v[i]) - number(a.v[i])).slice(0, 3);
+      if (!three.length) continue;
+      const tile = el('div', 'tile'), stand = el('div', 'podium');
+      // Zweiter links, Erster in der Mitte, Dritter rechts.
+      for (const place of [1, 0, 2]) {
+        const s = three[place], step = el('div', 'step p' + (place + 1));
+        if (s) step.append(el('span', 'who', (place ? '' : '👑 ') + s.name), el('b', '', s.v[i]), el('i', '', String(place + 1)));
+        stand.append(step);
+      }
+      tile.append(el('span', 'muted', label), stand);
       best.append(tile);
     }
     page.append(best);
