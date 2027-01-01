@@ -102,6 +102,38 @@
   .step i{display:block;font-style:normal;font-weight:900;color:#10151a;border-radius:8px 8px 0 0;padding-top:4px}
   .step.p1 i{height:56px;background:#ffc94a}.step.p2 i{height:38px;background:#c7d0d8}.step.p3 i{height:28px;background:#d08a52}
   #tv .ctable{max-width:900px;margin:0 auto}#tv .crow{font-size:1.15em}
+  #tv{--u:min(1vh,1.75vw);--k:#2ecc71;background:radial-gradient(circle at 50% 0,color-mix(in srgb,var(--k) 22%,#101315),#101315 65%)}
+  .tvhead{display:flex;align-items:center;gap:1.5vw;height:calc(var(--u)*11);padding:0 calc(var(--u)*3);margin-bottom:calc(var(--u)*2);border-radius:calc(var(--u)*2);background:linear-gradient(100deg,var(--k),color-mix(in srgb,var(--k) 55%,#000) 62%,#1b2126 62.4%)}
+  #tv .tvhead h2{flex:0 1 auto;max-width:62%;margin:0;color:#fff;text-align:left;font-size:calc(var(--u)*5.6);line-height:1.05;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.04em;text-shadow:0 1px 5px #0008;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .tvhead small{margin-left:auto;color:#fffb;font-style:italic;font-weight:700;font-size:calc(var(--u)*3);max-width:24%;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tvhead>img,.tvhead>.slamimg{height:calc(var(--u)*9)!important;width:calc(var(--u)*9)!important;object-fit:contain;flex:none}
+  .tvl{max-width:calc(var(--u)*165);margin:0 auto}
+  .tvr{position:relative;display:flex;align-items:center;gap:calc(var(--u)*1.6);height:calc(var(--u)*8.2);margin:calc(var(--u)*.8) 0;padding:0 calc(var(--u)*1.4) 0 calc(var(--u)*2.6);border-radius:calc(var(--u)*1.5);overflow:hidden;background:#1b2126;font-size:calc(var(--u)*4);font-weight:800}
+  .tvr::before{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--w,60%);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 45%,#1b2126),color-mix(in srgb,var(--c) var(--e,0%),#1b2126));border-left:calc(var(--u)*1) solid var(--c);box-sizing:border-box}
+  .tvr>*{position:relative}
+  .tvr .no{width:1.5em;text-align:center;font-weight:900;flex:none;line-height:1}.tvr .no small{display:block;font-size:.5em}
+  .no.n1{color:#ffc94a}.no.n2{color:#c7d0d8}.no.n3{color:#d08a52}.up{color:#2ecc71}.down{color:#ff6b70}
+  .tvr .nam{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tvr .nam.r{text-align:right}
+  .tvr .lost{opacity:.5}.tvr .cnt{flex:none;width:2.4em;text-align:center;font-size:.9em}.tvr.hd{height:calc(var(--u)*5);background:none;margin:0}.tvr.hd::before{display:none}.tvr.hd .wert{background:none;color:var(--k);font-size:.7em;min-width:4.1em}
+  .wert{flex:none;min-width:2.9em;padding:.1em .4em;border-radius:.28em;background:#fff;color:#10151a;font-weight:900;text-align:center;box-sizing:border-box}
+  .tvr .cav,.tbox .cav{width:1.5em;height:1.5em;font-size:1em;flex:none}.tvr .cav{font-size:calc(var(--u)*3.9)}
+  .tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px -4px;padding-bottom:6px}
+  .tree{position:relative}.tree svg{position:absolute;left:0;top:0}
+  .tree .tl{position:absolute;text-align:center;color:#2ecc71;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+  .tree .tn{position:absolute;text-align:center;color:#ffc94a;font-weight:800}
+  .tbox{box-sizing:border-box;border-radius:10px;overflow:hidden;background:#1b2126;border:1px solid #33404a;box-shadow:0 3px 12px #0009}
+  .tree .tbox{position:absolute}
+  .tbox.own{border:2px solid #3ba7ff;box-shadow:0 0 14px #3ba7ff99}.tbox.gold{border:3px solid #ffc94a;box-shadow:0 0 18px #ffc94a88}.tbox.run{border:3px solid #e5484d;box-shadow:0 0 16px #e5484d99}
+  .tside{display:flex;align-items:center;gap:.4em;height:50%;box-sizing:border-box;padding:0 .4em;border-left:.3em solid var(--c);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 34%,#1b2126),#1b2126 80%);font-weight:800}
+  .tside+.tside{border-top:1px solid #0d1215}.tside.lost{opacity:.5}.tside.wait{color:#8b98a2}
+  .tside span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tside .wert{min-width:1.5em;padding:0 .2em}
+  .tside .me{color:#8fd0ff}
+  .tgrid{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*2.4) calc(var(--u)*4)}.tgrid .tbox{height:calc(var(--u)*15);font-size:calc(var(--u)*4)}
+  .win{display:flex;align-items:center;justify-content:center;gap:4vw}.win .pcwrap{margin:0;filter:drop-shadow(0 0 26px #ffc94a88)}
+  .wtext{flex:0 1 50vw;min-width:0;text-align:center}.wtext>b{display:block;font-size:calc(var(--u)*11);line-height:1.1;font-style:italic;font-weight:900;color:#ffc94a;text-shadow:0 0 24px #ffc94a88;overflow-wrap:anywhere}
+  .wtext>div.g{font-size:calc(var(--u)*4.5);font-weight:800;margin-bottom:calc(var(--u)*2)}
+  .wtext .nam{text-align:left}.wtext .pic{max-width:100%;max-height:calc(var(--u)*32);border:4px solid #ffc94a;border-radius:16px}.wtext .pic.plain{border:0;height:calc(var(--u)*32);object-fit:contain}
+  .vs{flex:none;width:calc(var(--u)*20);height:calc(var(--u)*20);border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(#ff5a4d,#a8120b);border:calc(var(--u)*1) solid #ffc94a;font-size:calc(var(--u)*9);font-weight:900;font-style:italic}
   .dtab{font-size:14px}.dtab td:first-child,.dtab th:first-child{text-align:left;padding-left:2px}.dtab th.g{font-size:17px}.dtab td.sum{color:#ffc94a;font-size:17px}
   .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0}
   .dcard{position:relative;text-align:center;padding:10px;border:2px solid var(--c);border-radius:18px;cursor:pointer;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 38%,#14191d),#14191d 75%);box-shadow:0 0 12px color-mix(in srgb,var(--c) 55%,transparent);overflow:hidden}
@@ -1058,7 +1090,8 @@ function showLive(view) {
     view.append(coolTable(table));
   }
   liveStats(view, l);
-  for (const round of (l.tree ? l.tree.rounds : [])) {
+  if (hasTree(l)) view.append(el('h3', '', '🌳 Turnierbaum' + (l.tree.preview ? ' (Vorschau)' : '')), unkeep(treePhone(l)));
+  else for (const round of (l.tree ? l.tree.rounds : [])) {
     view.append(el('h3', '', round.title + (l.tree.preview ? ' (Vorschau)' : '')));
     for (const g of round.games) view.append(row(g.a + ' – ' + g.b, g.done ? g.la + ':' + g.lb : (g.time || '')));
   }
@@ -3221,6 +3254,297 @@ function showRank(view) {
 }
 // TV-Bild: Seiten wechseln von selbst, für Laptop, Fernseher oder Handy quer.
 let tvTimer = null, tvPage = 0, wake = null;
+const cardByName = name => ((pub && pub.cards) || []).find(c => c.name === name) || null;
+function avatarOf(card, name) {
+  const box = el('div', 'cav');
+  if (card && card.photo) { const img = el('img'); img.src = 'data:image/jpeg;base64,' + card.photo; box.append(img); }
+  else box.textContent = String(name).replace(/[^\p{L}]/gu, '').slice(0, 1).toUpperCase();
+  return box;
+}
+// Pfeile: Vergleich mit der letzten anderen Reihenfolge, auf dem Gerät gemerkt.
+function tvMoves(key, names) {
+  let seen = {};
+  try { seen = JSON.parse(localStorage.getItem('tvorder') || '{}') || {}; } catch (e) {}
+  const old = seen[key] || {now: names, before: names};
+  if (old.now.join('|') !== names.join('|')) {
+    seen[key] = {now: names, before: old.now};
+    try { localStorage.setItem('tvorder', JSON.stringify(seen)); } catch (e) {}
+  } else if (!seen[key]) {
+    seen[key] = old;
+    try { localStorage.setItem('tvorder', JSON.stringify(seen)); } catch (e) {}
+  }
+  const before = (seen[key] || old).before;
+  return Object.fromEntries(names.map((n, i) => [n, before.includes(n) ? before.indexOf(n) - i : 0]));
+}
+// Rangliste: [Name, Anzeige, Zahl]. Der Balken zeigt den Abstand zum Ersten.
+function tvRank(box, rows, key, extra) {
+  const list = el('div', 'tvl'), top = Math.max(...rows.map(r => r[2] || 0), 0);
+  const moves = key ? tvMoves(key, rows.map(r => r[0])) : {};
+  rows.forEach((r, i) => {
+    const line = el('div', 'tvr'), no = el('div', 'no n' + (i + 1), String(i + 1)), m = moves[r[0]];
+    line.style.setProperty('--c', tableColors[i % tableColors.length]);
+    if (top > 0) { line.style.setProperty('--w', Math.max(2, 100 * (r[2] || 0) / top) + '%'); line.style.setProperty('--e', '20%'); }
+    if (m) no.append(el('small', m > 0 ? 'up' : 'down', (m > 0 ? '▲' : '▼') + Math.abs(m)));
+    line.append(no, avatarOf(cardByName(r[0]), r[0]), el('div', 'nam', r[0]));
+    for (const x of (extra && extra[i]) || []) line.append(el('div', 'cnt', String(x)));
+    line.append(el('div', 'wert', String(r[1])));
+    list.append(line);
+  });
+  box.append(list);
+}
+// Einfache Zeilen: Text links, Wert im weißen Kästchen.
+function tvLines(box, rows) {
+  const list = el('div', 'tvl');
+  for (const [left, right, face] of rows) {
+    const line = el('div', 'tvr');
+    line.style.setProperty('--c', 'var(--k)');
+    if (face) line.append(avatarOf(cardByName(face), face));
+    line.append(el('div', 'nam', left));
+    if (right !== '' && right !== undefined) line.append(el('div', 'wert', String(right)));
+    list.append(line);
+  }
+  box.append(list);
+}
+const colorOf = name => tableColors[[...String(name)].reduce((a, c) => a + c.charCodeAt(0), 0) % tableColors.length];
+function tvGames(box, games) {
+  const list = el('div', 'tvl');
+  for (const m of games) {
+    const line = el('div', 'tvr');
+    line.style.setProperty('--c', 'var(--k)');
+    const side = (name, lost) => {
+      const a = avatarOf(cardByName(name), name), n = el('div', 'nam', name);
+      a.style.setProperty('--c', colorOf(name));
+      if (lost) { a.classList.add('lost'); n.classList.add('lost'); }
+      return [a, n];
+    };
+    const [fa, na] = side(m.a, m.done && m.la < m.lb), [fb, nb] = side(m.b, m.done && m.lb < m.la);
+    na.classList.add('r');
+    line.append(na, fa, el('div', 'wert', m.done || m.live ? m.la + ':' + m.lb : (m.time || 'vs')), fb, nb);
+    list.append(line);
+  }
+  box.append(list);
+}
+// ---- Turnierbaum: Spiele mit Runde r, Platz s und Zweig z (0 Hauptbaum, 9 Spiel um Platz 3).
+const treeGames = t => (t.tree ? t.tree.rounds : []).flatMap(x => x.games.map(g => Object.assign({title: x.title}, g)));
+const hasTree = t => treeGames(t).some(g => g.r !== undefined && g.z === 0);
+const wonBy = g => !g.done || g.la === g.lb ? null : g.la > g.lb ? g.pa : g.pb;
+const treeWin = (t, g) => !!(t.champion && (t.wp || []).length && wonBy(g) && wonBy(g).some(p => t.wp.includes(p)));
+function treeBox(t, g, own, gold) {
+  const mineHere = own && !viewer && me && [...g.pa, ...g.pb].includes(me);
+  const box = el('div', 'tbox' + (g.live && !g.done ? ' run' : gold || treeWin(t, g) ? ' gold' : mineHere ? ' own' : ''));
+  for (const [name, ids, score, other] of [[g.a, g.pa, g.la, g.lb], [g.b, g.pb, g.lb, g.la]]) {
+    const open = !ids.length;
+    const side = el('div', 'tside' + (open ? ' wait' : '') + (g.done && score < other ? ' lost' : ''));
+    side.style.setProperty('--c', open ? '#55626c' : colorOf(name));
+    if (!open) side.append(avatarOf(ids.length === 1 ? cardOf(ids[0]) : null, name));
+    // Krone für den Titelverteidiger, solange das Turnier läuft.
+    const crown = !t.champion && ids.some(id => (cardOf(id) || {}).cup);
+    side.append(el('span', own && !viewer && ids.includes(me) ? 'me' : '', open ? 'noch offen' : (crown ? '👑 ' : '') + name));
+    if (!open && (g.done || g.live)) side.append(el('div', 'wert', String(score)));
+    box.append(side);
+  }
+  return box;
+}
+function treeSvg(w, h, lines) {
+  const order = {'#44525c': 0, '#2ecc71': 1, '#3ba7ff': 2, '#ffc94a': 3};
+  const holder = el('div');
+  holder.innerHTML = '<svg width="' + w + '" height="' + h + '" fill="none">' + lines.sort((a, b) => order[a[1]] - order[b[1]])
+    .map(([p, c]) => '<path d="M' + p.map(x => x.join(' ')).join('L') + '" stroke="' + c + '" stroke-width="' + (c === '#44525c' ? 2 : 4) + '"/>').join('') + '</svg>';
+  return holder.firstChild;
+}
+function treeLine(t, g, own) {
+  const w = wonBy(g);
+  return !w ? '#44525c' : treeWin(t, g) ? '#ffc94a' : own && !viewer && w.includes(me) ? '#3ba7ff' : '#2ecc71';
+}
+// Ein Platz im Baum mit Überschrift und Uhrzeit.
+function treeDraw(t, both) {
+  const all = treeGames(t), main = all.filter(g => g.z === 0), grand = all.some(g => g.z === 2);
+  const last = Math.max(...main.map(g => g.r));
+  const first = both ? Math.max(0, last - 2) : Math.min(...main.map(g => g.r));
+  const W = both ? 236 : 218, H = both ? 92 : 78, gap = both ? 34 : 28, cell = both ? 172 : 116, head = both ? 0 : 36;
+  const steps = last - first, per = both ? (steps ? 1 << (steps - 1) : 0) : 1 << steps;
+  const third = all.find(g => g.z === 9);
+  const height = both ? Math.max(430, per * cell + 40) : head + per * cell + (third && steps < 2 ? 130 : 0);
+  const width = both ? (2 * steps + 1) * W + 2 * steps * gap : (steps + 1) * (W + gap) - gap + 6;
+  const mid = both ? height / 2 - 6 : head + per * cell / 2;
+  const board = el('div', 'tree'), lines = [], spot = {};
+  board.style.width = width + 'px'; board.style.height = height + 'px';
+  const text = (cls, str, x, y, size, color) => {
+    const n = el('div', cls, str);
+    n.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + W + 'px;font-size:' + size + 'px' + (color ? ';color:' + color : '');
+    board.append(n);
+  };
+  const place = (g, x, y, h, gold) => {
+    const b = treeBox(t, g, !both, gold);
+    b.style.cssText = 'left:' + x + 'px;top:' + (y - h / 2) + 'px;width:' + W + 'px;height:' + h + 'px;font-size:' + h * .21 + 'px';
+    board.append(b);
+    const note = g.live && !g.done ? '🔴 läuft gerade' : g.time ? 'ca. ' + g.time + ' Uhr' : '';
+    if (note) text('tn', note, x, y + h / 2 + 2, both ? 16 : 12);
+    if (!viewer && [...g.pa, ...g.pb].includes(me)) spot.x = x;
+  };
+  for (const g of main.slice().sort((a, b) => a.r - b.r)) {
+    const step = g.r - first;
+    if (step < 0) continue;
+    const n = 1 << (last - g.r);
+    if (both && g.r < last) {
+      const count = n / 2, right = g.s >= count, i = right ? g.s - count : g.s;
+      const y = mid + (i + .5 - count / 2) * (cell * per / count);
+      const x = right ? width - W - step * (W + gap) : step * (W + gap);
+      if (!i) text('tl', g.title, x, y - H / 2 - 30, 21);
+      place(g, x, y, H);
+      const to = g.r === last - 1 ? mid : mid + ((i >> 1) + .5 - count / 4) * (cell * per / (count / 2));
+      const a = right ? x : x + W, b = right ? x - gap : x + W + gap, half = (a + b) / 2;
+      lines.push([[[a, y], [half, y], [half, to], [b, to]], treeLine(t, g, false)]);
+    } else if (!both) {
+      const x = step * (W + gap) + 2, y = head + (g.s + .5) * cell * (per / n);
+      if (!board.querySelector('[data-r="' + g.r + '"]')) {
+        text('tl', (g.r === last && !grand ? '🏆 ' : '') + g.title, x, 4, 16, g.r === last && !grand ? '#ffc94a' : '');
+        board.lastChild.dataset.r = g.r;
+      }
+      place(g, x, y, H, g.r === last && !grand);
+      if (g.r < last) {
+        const to = head + ((g.s >> 1) + .5) * cell * (per / n * 2), a = x + W, half = a + gap / 2;
+        lines.push([[[a, y], [half, y], [half, to], [a + gap, to]], treeLine(t, g, true)]);
+      }
+    }
+  }
+  const end = main.find(g => g.r === last);
+  if (both) {
+    const x = steps * (W + gap);
+    text('tl', grand ? '🎯' : '🏆', x, mid - 164, 60);
+    text('tl', end.title, x, mid - 82, 22, '#ffc94a');
+    place(end, x, mid, 100, !grand);
+    if (third) { text('tl', 'Spiel um Platz 3', x, mid + 84, 20, '#d08a52'); place(third, x, mid + 152, 76); }
+  } else if (third) {
+    const x = steps * (W + gap) + 2, y = steps < 2 ? head + per * cell + 74 : mid + 150;
+    text('tl', 'Spiel um Platz 3', x, y - H / 2 - 24, 15, '#d08a52');
+    place(third, x, y, H);
+  }
+  board.prepend(treeSvg(width, height, lines));
+  return [board, width, height, spot.x];
+}
+// Turnierbaum am Handy: wischen, das eigene Spiel ist zuerst zu sehen.
+const treeAt = {};
+function treePhone(t) {
+  const wrap = el('div', 'keep'), scroll = el('div', 'tscroll');
+  const [board, , , x] = treeDraw(t, false);
+  if (t.tree.preview) board.style.opacity = '.8';
+  scroll.append(board);
+  wrap.append(scroll);
+  // Erst wenn der Baum zu sehen ist, lässt er sich verschieben.
+  const watch = new IntersectionObserver(list => {
+    if (!list.some(e => e.isIntersecting)) return;
+    watch.disconnect();
+    scroll.scrollLeft = treeAt[t.id] !== undefined ? treeAt[t.id] : Math.max(0, (x || 0) - 20);
+    setTimeout(() => { scroll.onscroll = () => { treeAt[t.id] = scroll.scrollLeft; }; }, 200);
+  });
+  watch.observe(scroll);
+  // Verliererrunde, großes Finale und Trostrunde darunter.
+  for (const round of t.tree.rounds) {
+    const games = round.games.filter(g => g.z > 0 && g.z < 9);
+    if (!games.length) continue;
+    wrap.append(el('div', 'lname', round.title));
+    for (const g of games) {
+      const b = treeBox(t, g, true, g.z === 2);
+      b.style.cssText = 'height:78px;font-size:16px;margin:6px 0';
+      wrap.append(b);
+      if (g.time) wrap.append(el('div', 'muted', 'ca. ' + g.time + ' Uhr'));
+    }
+  }
+  return wrap;
+}
+// Turnierbaum im TV-Bild, passend verkleinert oder vergrößert.
+function treeTv(box, t) {
+  const [board, w, h] = treeDraw(t, true);
+  const scale = Math.min((window.innerWidth * .94) / w, (window.innerHeight * .8) / h);
+  const holder = el('div');
+  holder.style.cssText = 'width:' + w * scale + 'px;height:' + h * scale + 'px;margin:0 auto';
+  board.style.transform = 'scale(' + scale + ')'; board.style.transformOrigin = '0 0';
+  if (t.tree.preview) board.style.opacity = '.8';
+  holder.append(board);
+  box.append(holder);
+}
+// Finale mit zwei feststehenden Spielern, das noch nicht angefangen hat.
+function finalGame(t) {
+  if (!t || !hasTree(t) || t.tree.preview || t.champion) return null;
+  const all = treeGames(t), grand = all.filter(g => g.z === 2), list = grand.length ? grand : all.filter(g => g.z === 0);
+  const g = list.reduce((a, b) => b.r > a.r ? b : a);
+  return g.pa.length && g.pb.length && !g.done && !g.live ? g : null;
+}
+function shrink(wrap, by) {
+  const pc = wrap.querySelector('.pc');
+  if (pc && by !== 1) pc.style.zoom = pc.style.zoom * by;
+  return wrap;
+}
+function finalSlide(box, g) {
+  const line = el('div', 'win');
+  const side = (ids, name) => {
+    const cards = ids.map(cardOf).filter(Boolean);
+    if (!cards.length) return [el('div', 'big', name)];
+    return cards.map(c => shrink(playerCard(c, 'tv'), cards.length > 1 ? .6 : 1));
+  };
+  line.append(...side(g.pa, g.a), el('div', 'vs', 'VS'), ...side(g.pb, g.b));
+  box.append(line);
+}
+// Siegerbild: Karte, dazu Siegerfoto oder Icon des Turniers, Platz 2 und 3.
+function winnerSlide(box, t, won) {
+  const tour = ((pub && pub.tours) || []).find(x => x.id === t.id) || {};
+  const old = ((pub && pub.history) || []).find(h => h.id === t.id) || {};
+  const ids = (t.wp || []).length ? t.wp : Object.keys(tour.ranks || {}).filter(k => tour.ranks[k] === 1).map(Number);
+  const cards = ids.map(cardOf).filter(Boolean);
+  if (!cards.length && cardByName(t.champion)) cards.push(cardByName(t.champion));
+  const line = el('div', 'win'), text = el('div', 'wtext');
+  for (const c of cards) line.append(shrink(playerCard(c, 'tv'), cards.length > 1 ? .7 : 1));
+  text.append(el('b', '', t.champion), el('div', 'g', 'gewinnt ' + (won ? 'den ' + slamTitles[won[1]] + ' ' + won[0] : 'das Turnier') + '!'));
+  if (old.photo) {
+    const img = el('img', 'pic');
+    img.src = 'data:image/jpeg;base64,' + old.photo;
+    text.append(img);
+  } else if (won) text.append(slamIcon(won[1], won[0], Math.round(window.innerHeight * .3)));
+  else {
+    const logo = logoImage(t.id);
+    if (logo) { logo.className = 'pic plain'; text.append(logo); }
+  }
+  (tour.podium || []).slice(1, 3).forEach((name, i) => {
+    const row2 = el('div', 'tvr');
+    row2.style.setProperty('--c', i ? '#d08a52' : '#c7d0d8');
+    row2.append(el('div', 'no n' + (i + 2), String(i + 2)), avatarOf(cardByName(name), name), el('div', 'nam', name), el('span', '', i ? '🥉' : '🥈'));
+    text.append(row2);
+  });
+  line.append(text);
+  box.append(line);
+}
+// Kopfbalken: Farbe je Bereich, rechts das Icon des Turniers.
+const tvColor = title => /Theke|Imbiss/.test(title) ? '#f08a24'
+  : /Abzeichen|Dartomon|geschlüpft|Entwicklung/.test(title) ? '#b05cff'
+  : /Turniersieger|Sieger-Wand|👑|Finale steht|Jahresrückblick/.test(title) ? '#ffc94a' : '#2ecc71';
+function tvHead(box) {
+  const h = [...box.children].find(n => n.tagName === 'H2');
+  if (!h) return;
+  const t = state.t, head = el('div', 'tvhead');
+  box.style.setProperty('--k', tvColor(h.textContent));
+  h.replaceWith(head);
+  head.append(h);
+  if (!t) return;
+  head.append(el('small', '', t.name));
+  const slam = ((pub && pub.slamRun) || []).find(x => x.id === t.id), won = ((pub && pub.slamList) || []).find(x => x[3] === t.id);
+  const icon = slam ? slamIcon(slam.season, slam.year, 60) : won ? slamIcon(won[1], won[0], 60) : logoImage(t.id);
+  if (icon) head.append(icon);
+}
+// Thekenkönig mit allen Getränken, sobald die Zahlen je Person da sind.
+function tvBeer(box) {
+  const top = points(false).slice(0, 8), rows = top.map(([id, v]) => [nameOf(Number(id)), num1(v), v]);
+  const l = liveList().find(x => state.t && x.id === state.t.id), kinds = ['beer', 'mix', 'liquor', 'shot'];
+  if (!l || !l.deckel) { tvRank(box, rows); return; }
+  const head = el('div', 'tvr hd');
+  head.append(el('div', 'nam'));
+  for (const k of kinds) { const c = el('div', 'cnt'); c.append(glassIcon(k, Math.round(window.innerHeight * .045))); head.append(c); }
+  head.append(el('div', 'wert', 'Punkte'));
+  const wrap = el('div', 'tvl');
+  wrap.append(head);
+  box.append(wrap);
+  tvRank(box, rows, null, top.map(([id]) => kinds.map(k => ((l.deckel || {})[id] || {})[k] || 0)));
+}
 function tvSlides() {
   const slides = [], t = state.t;
   const slide = (title, build) => slides.push(box => { box.append(el('h2', '', title)); build(box); });
@@ -3233,47 +3557,56 @@ function tvSlides() {
       big.append(slamIcon(run.season, run.year, 180));
       b.append(big, el('div', 'big', run.defender ? 'Wer holt ' + run.defender + ' den ' + seasons[run.season][2] + ' weg?' : 'Wer holt sich den ersten Titel?'));
     });
-    if (t.champion && won) slide('👑 ' + slamTitles[won[1]] + ' ' + won[0], b => {
-      const big = el('div', 'badges');
-      big.append(slamIcon(won[1], won[0], 200));
-      b.append(big, el('div', 'big', t.champion + ' gewinnt den ' + slamTitles[won[1]] + ' ' + won[0]));
-    });
-    else if (t.champion) slide('🏆 Turniersieger', b => b.append(el('div', 'big', t.champion)));
+    if (t.champion) slide('🏆 Turniersieger', b => winnerSlide(b, t, won));
+    const decider = finalGame(t);
+    if (decider) slide('🏆 Das Finale steht fest!', b => finalSlide(b, decider));
     const open = t.matches.filter(m => !m.done);
-    if (open.length) slide('Jetzt und als Nächstes', b => open.slice(0, 4).forEach(m => b.append(game(m))));
+    if (open.some(m => m.pa.length && m.pb.length)) slide('Jetzt und als Nächstes', b => tvGames(b, open.filter(m => m.pa.length && m.pb.length).slice(0, 6)));
     const done = t.matches.filter(m => m.done);
-    if (done.length) slide('Letzte Ergebnisse', b => done.slice(-6).forEach(m => b.append(row(m.a + ' – ' + m.b, m.la + ':' + m.lb))));
+    if (done.length) slide('Letzte Ergebnisse', b => tvGames(b, done.slice(-8)));
     for (const table of t.tables) {
       // Im TV-Bild ohne den persoenlichen Hinweis.
-      slide(table.name, b => b.append(coolTable({name: table.name, rows: table.rows, cut: table.cut,
-        info: (table.info || []).map(x => ({p: x.p, m: x.m, f: x.f}))})));
+      slide(table.name, b => b.append(bare(coolTable({name: table.name, rows: table.rows, cut: table.cut,
+        info: (table.info || []).map(x => ({p: x.p, m: x.m, f: x.f}))}))));
     }
-    for (const round of (t.tree ? t.tree.rounds : [])) {
-      slide(round.title + (t.tree.preview ? ' (Vorschau)' : ''), b => round.games.forEach(g => b.append(row(g.a + ' – ' + g.b, g.done ? g.la + ':' + g.lb : (g.time || '')))));
+    if (hasTree(t)) {
+      slide('Turnierbaum' + (t.tree.preview ? ' (Vorschau)' : ''), b => treeTv(b, t));
+      // Runden vor dem Viertelfinale und Nebenrunden auf eigenen Seiten.
+      const last = Math.max(...treeGames(t).filter(g => g.z === 0).map(g => g.r));
+      for (const round of t.tree.rounds) {
+        const games = round.games.filter(g => g.z === 0 ? g.r < last - 2 : g.z < 9);
+        for (let i = 0; i < games.length; i += 8) slide(round.title, b => {
+          const grid = el('div', 'tgrid');
+          for (const g of games.slice(i, i + 8)) grid.append(treeBox(t, g, false, g.z === 2));
+          b.append(grid);
+        });
+      }
+    } else for (const round of (t.tree ? t.tree.rounds : [])) {
+      slide(round.title + (t.tree.preview ? ' (Vorschau)' : ''), b => tvGames(b, round.games));
     }
-    if (t.kings.length) slide('👑 Könige', b => t.kings.forEach(k => b.append(row(k[0] + ': ' + k[1], k[2]))));
+    if (t.kings.length) slide('👑 Könige', b => tvLines(b, t.kings.slice(0, 8).map(k => [k[0] + ': ' + k[1], k[2], k[1]])));
   }
-  if (state.tour && points(false).length) slide('👑 Thekenkönig', b => ranking(b, 'Punkte', points(false).slice(0, 8)));
-  if (points(true).length) slide('🍺 Theke Alltime', b => ranking(b, 'Punkte', points(true).slice(0, 8)));
+  if (state.tour && points(false).length) slide('👑 Thekenkönig', tvBeer);
+  if (points(true).length) slide('🍺 Theke Alltime', b => tvRank(b, points(true).slice(0, 8).map(([id, v]) => [nameOf(Number(id)), num1(v), v])));
   if (pub && pub.season && pub.season.length) {
     const s = pub.season[0];
-    slide('Order of Merit ' + s.year, b => s.rows.slice(0, 8).forEach((r, i) => b.append(row((i + 1) + '. ' + r[0], r[1] + ' Pkt'))));
+    slide('Order of Merit ' + s.year, b => tvRank(b, s.rows.slice(0, 8).map(r => [r[0], r[1] + ' Pkt', r[1]]), 'merit' + s.year));
   }
   for (const l of state.leagues || []) {
     for (const table of l.tables || []) {
-      slide('🏆 ' + l.name, b => b.append(coolTable({name: l.name, rows: (table.rows || []).slice(0, 10), info: table.info})));
+      slide(l.name, b => b.append(bare(coolTable({name: l.name, rows: (table.rows || []).slice(0, 10), info: (table.info || []).map(x => ({p: x.p, m: x.m, f: x.f}))}))));
     }
     const done = (l.matches || []).filter(m => m.done);
-    if (done.length) slide(l.name + ': letzte Spiele', b => done.slice(-6).forEach(m => b.append(row(m.a + ' – ' + m.b, m.la + ':' + m.lb))));
+    if (done.length) slide(l.name + ': letzte Spiele', b => tvGames(b, done.slice(-8)));
   }
   for (const x of ((pub && pub.sections) || []).filter(x => x.kind === 'alltime' || x.kind === 'year').slice(0, 3)) {
     for (const [column, label] of recordKeys.slice(0, 3)) {
       const i = x.columns.indexOf(column);
       const best = (x.players || []).filter(p => number(p.v[i]) > 0).sort((a, b) => number(b.v[i]) - number(a.v[i])).slice(0, 8);
-      if (best.length) slide(x.title + ': ' + label, b => best.forEach((p, j) => b.append(row((j + 1) + '. ' + p.name, p.v[i]))));
+      if (best.length) slide(x.title + ': ' + label, b => tvRank(b, best.map(p => [p.name, p.v[i], number(p.v[i])]), x.title + column));
     }
   }
-  if (pub && (pub.medalRank || []).length) slide('🏅 Abzeichen-Rangliste', b => pub.medalRank.slice(0, 10).forEach((r, i) => b.append(row((i + 1) + '. ' + r[0], r[1]))));
+  if (pub && (pub.medalRank || []).length) slide('🏅 Abzeichen-Rangliste', b => tvRank(b, pub.medalRank.slice(0, 8).map(r => [r[0], r[1], r[1]])));
   // Sieger-Wand, Grand-Slam-König und am Jahresende der Rückblick.
   const history = (pub && pub.history) || [];
   for (let i = 0; i < history.length; i += 4) {
@@ -3301,15 +3634,15 @@ function tvSlides() {
       b.append(big, el('div', 'big', name), el('h2', '', '🎉 Alle vier Grand Slams in einem Jahr! 🎉'));
     });
   }
-  if (kings.length) slide('👑 Ewige Tafel', b => kingsBoard(b));
+  if (kings.length) slide('👑 Ewige Tafel', b => tvLines(b, kings.slice(0, 8).map(k => [k[2], k[0], k[2]])));
   const now = new Date(), past = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
   const year = history.filter(h => h.year === past);
   if ((now.getMonth() === 11 || now.getMonth() === 0) && year.length) {
     slide('🎆 Jahresrückblick ' + past, b => {
-      for (const h of year.slice(0, 8)) b.append(row('🏆 ' + h.name, h.champion));
+      tvLines(b, year.slice(0, 4).map(h => [h.name + ': ' + h.champion, '🏆', h.champion]));
       const table = ((pub.season || []).find(s => s.year === past) || {}).rows || [];
       if (table.length) b.append(el('h2', '', 'Jahreswertung'));
-      table.slice(0, 5).forEach((r, i) => b.append(row((i + 1) + '. ' + r[0], r[1] + ' Pkt')));
+      tvRank(b, table.slice(0, 3).map(r => [r[0], r[1] + ' Pkt', r[1]]));
     });
   }
   const captured = [];
@@ -3318,7 +3651,7 @@ function tvSlides() {
       if (at > Date.now() - 2 * 864e5 && to.length) captured.push(w.icon + ' ' + to.join(', ') + ' nimmt ' + name + ' „' + w.name + '“ ab');
     }
   }
-  if (captured.length) slide('💜 Abzeichen erobert!', b => captured.slice(0, 8).forEach(t => b.append(el('div', 'card', t))));
+  if (captured.length) slide('💜 Abzeichen erobert!', b => tvLines(b, captured.slice(0, 8).map(t => [t, ''])));
   const cards = (pub && pub.cards) || [];
   for (let i = 0; i < cards.length; i += 2) {
     slide('🃏 Spielerkarten', b => {
@@ -3330,10 +3663,17 @@ function tvSlides() {
   if (state.next) slide('📅 Nächstes Turnier', b => b.append(el('div', 'big', state.next.title), el('h2', '', state.next.when)));
   return slides;
 }
+// Im TV-Bild steht der Titel schon im Kopfbalken.
+function bare(table) { table.querySelector('.chead').remove(); return table; }
+let tvFinal;
 function drawTv() {
   const box = $('tv');
   if (!box || !state) return;
   const slides = tvSlides();
+  // Sobald beide Finalisten feststehen, einmal sofort zeigen.
+  const decider = finalGame(state.t), key = state.t ? state.t.id + (decider ? '!' : '') : '';
+  if (decider && tvFinal === String(state.t.id)) tvShow.unshift(b => { b.append(el('h2', '', '🏆 Das Finale steht fest!')); finalSlide(b, decider); });
+  tvFinal = key;
   box.replaceChildren();
   if (tvShow.length) {
     tvShow.shift()(box);
@@ -3345,6 +3685,7 @@ function drawTv() {
     box.append(el('h2', '', '🎉 Neues Abzeichen!'), mid);
   } else if (slides.length) slides[tvPage % slides.length](box);
   else box.append(el('h2', '', state.title));
+  tvHead(box);
   box.querySelectorAll('button').forEach(b => { if (b.id !== 'tvclose' && b.id !== 'tvpets') b.remove(); });
   const close = el('button', '', '✕ Schließen');
   close.id = 'tvclose';
@@ -3660,7 +4001,7 @@ function cardBack(c) {
 // „mode“: 'home', 'tv', true = klein nebeneinander, sonst gross.
 function playerCard(c, mode) {
   const wrap = el('div', 'pcwrap'), page = Math.min(window.innerWidth, 1200);
-  const width = mode === 'tv' ? Math.min(window.innerWidth / 2 - 50, (window.innerHeight - 130) * .42)
+  const width = mode === 'tv' ? Math.min(window.innerWidth / 2 - 50, (window.innerHeight - 130) * .385)
     : mode === true ? Math.min((page - 46) / 2, 300)
     : mode === 'home' ? Math.min(page - 32, 270) : Math.min(page - 32, 350);
   const turns = mode !== true && mode !== 'tv';
@@ -3717,9 +4058,12 @@ function showCards(view) {
   }
   view.append(grid);
 }
+// Ohne „keep“ klappt der Baum mit seiner Überschrift auf und zu.
+const unkeep = node => { node.classList.remove('keep'); return node; };
 function showTree(view, t) {
   if (!t.tree) { view.append(el('p', 'muted', 'Dieses Turnier hat keinen Turnierbaum.')); return; }
   if (t.tree.preview) view.append(el('p', 'muted', 'Vorschau nach dem aktuellen Tabellenstand. Ändert sich live.'));
+  if (hasTree(t)) { view.append(treePhone(t)); return; }
   for (const round of t.tree.rounds) {
     view.append(el('h3', '', round.title));
     for (const g of round.games) {
