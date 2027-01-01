@@ -156,6 +156,53 @@
 .blink { font-size: 1.5rem; animation: blink 1s infinite; }
 @keyframes blink { 50% { opacity: .35; } }
 .toast { position: fixed; left: 10px; right: 10px; top: 12px; z-index: 99; background: #f2a900; color: #000; font-weight: 800; font-size: 1.3rem; text-align: center; padding: 14px; border-radius: 12px; }
+  .fig{object-fit:contain;max-width:100%}
+  .fig.rage{animation:rage .45s linear infinite;filter:drop-shadow(0 0 14px #ff3b30)}
+  .fig.hit{animation:hit 1.4s ease-out}
+  .fig.down{animation:down 2.4s ease-in forwards;transform-origin:50% 100%}
+  .fig.evolve{animation:evolve 1.8s ease-out}
+ .alive{display:inline-block;position:relative;vertical-align:bottom;max-width:100%}
+  .alive::before{content:'';position:absolute;left:19%;right:19%;bottom:0;height:7%;border-radius:50%;background:#0008;animation:shade 2.4s ease-in-out infinite}
+  .alive>img{position:relative;transform-origin:50% 100%}
+  .alive s{position:absolute;bottom:8%;width:3.5%;height:3.5%;border-radius:50%;opacity:0;background:var(--spark);box-shadow:0 0 6px var(--spark);animation:spark 2.2s linear infinite}
+  .alive s:nth-of-type(3n){width:5%;height:5%}
+  .k-owl{--spark:#d9b8ff}.k-owl>img:not(.evolve){animation:fly 2.4s ease-in-out infinite}
+  .k-turtle{--spark:#fff3c4}.k-turtle>img:not(.evolve){animation:waddle 6s ease-in-out infinite}
+  .k-boar{--spark:#ff9a2e}.k-boar>img:not(.evolve){animation:stomp 1.2s ease-in-out infinite}
+  .k-dragon{--spark:#7fd8ff}.k-dragon>img:not(.evolve){animation:soar 3.2s ease-in-out infinite}
+  .k-boss{--spark:#ff5a3c}.k-boss>img{animation:breathe 2.2s ease-in-out infinite}
+  .k-egg s{display:none}.k-egg>img:not(.evolve){animation:wobble 3.5s ease-in-out infinite}
+  @keyframes fly{0%,100%{transform:translateY(0) rotate(-3deg)}25%{transform:translateY(-5%) scaleX(1.05)}50%{transform:translateY(-9%) rotate(3deg)}75%{transform:translateY(-5%) scaleX(1.05)}}
+  @keyframes waddle{0%,100%{transform:rotate(0) scale(1)}12%{transform:rotate(-3deg) scale(.98,1.03)}25%{transform:rotate(0) scale(1.02,.98)}37%{transform:rotate(3deg) scale(.98,1.03)}50%{transform:scale(1)}75%{transform:scale(.97,1.04)}}
+  @keyframes stomp{0%,100%{transform:scale(1.07,.92)}25%{transform:translateY(-7%) scale(.96,1.05)}50%{transform:scale(1.06,.93)}70%{transform:scale(1)}}
+  @keyframes soar{0%,100%{transform:translateY(0) rotate(-2.5deg)}50%{transform:translateY(-11%) rotate(2.5deg) scaleY(1.04)}}
+  @keyframes breathe{50%{transform:scale(1.025,1.045)}}
+  @keyframes wobble{0%,60%,100%{transform:rotate(0)}66%{transform:rotate(-9deg)}72%{transform:rotate(8deg)}78%{transform:rotate(-6deg)}84%{transform:rotate(4deg)}}
+  @keyframes shade{50%{transform:scale(.75);opacity:.6}}
+  @keyframes spark{0%{transform:translateY(0);opacity:0}30%{opacity:1}100%{transform:translate(8px,-900%);opacity:0}}
+  .master{display:inline-block;position:relative;vertical-align:bottom;border-radius:50%;box-shadow:0 0 0 2px #ffc83d,0 0 10px #ffc83d88}
+  .master>b{position:absolute;top:-.6em;left:-50%;right:-50%;text-align:center;line-height:1;white-space:nowrap}
+  .dex{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dex .card{display:flex;flex-direction:column;align-items:center;margin:0}
+  .fig.locked{filter:brightness(0) invert(.35);opacity:.6}
+  @keyframes bob{50%{transform:translateY(-6px) scale(1.02)}}
+  @keyframes rage{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  @keyframes hit{0%,30%,60%{transform:translateX(-18px);filter:brightness(.6) sepia(1) saturate(8) hue-rotate(-50deg)}15%,45%,75%{transform:translateX(18px);filter:none}}
+  @keyframes down{to{transform:rotate(80deg);opacity:.15}}
+  @keyframes evolve{0%{filter:brightness(0) invert(1);transform:scale(.6)}50%{filter:brightness(3);transform:scale(1.15)}}
+  .petrow{display:flex;justify-content:center;align-items:flex-end;flex-wrap:wrap;gap:4px}
+  .petcard,.boss{text-align:center}
+  .boss .gold{color:#ffc83d}.boss .red{color:#ff6b5b}
+  .bar{position:relative;height:12px;border-radius:8px;background:#ffffff22;overflow:hidden;margin:8px 0}
+  .bar i{position:absolute;inset:0 auto 0 0;background:#2ecc71;transition:width 1.2s}
+  .bar.life{height:26px}.bar.angry i{background:#ff3b30}
+  .bar span{position:relative;font-weight:900;line-height:26px;text-shadow:0 0 4px #000}
+  .bossbadges{display:flex;flex-wrap:wrap;gap:8px}
+  .bb{display:flex;flex-direction:column;align-items:center;width:104px;padding:8px 4px;border-radius:14px;border:3px solid;text-align:center}
+  .bb.g{border-color:#ffc83d;background:#ffc83d22}.bb.b{border-color:#3b9bff;background:#3b9bff22}
+  .petgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .pc .pets{position:absolute;right:-8px;top:46px;display:flex;flex-direction:column}
+  .pc .pets img{width:30px;height:30px}
+  #tv .boss h3{font-size:4.5vh;margin:1vh 0}#tv .boss .muted{font-size:2.6vh}#tv .boss>b{display:block;font-size:3.4vh}#tv .boss .bar.life{max-width:70vw;margin:1vh auto;height:4.5vh}#tv .boss .bar.life span{line-height:4.5vh;font-size:3vh}
 </style>
 </head>
 <body>
@@ -328,13 +375,380 @@ async function load() {
     if (tab === 'entry' && entry && document.querySelector('.num')) { updateEntry(); await checkScan(); }
     else if (tab === 'edit' || document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName)) { /* nicht beim Tippen neu zeichnen */ }
     else if (changed || fresh) { const y = window.scrollY; render(); window.scrollTo(0, y); }
-    if (fresh) checkMedals();
+    if (fresh) { checkMedals(); checkPets(); }
     if (state) checkLeader();
   } catch (err) {
     // Beim naechsten Mal neu zeichnen, sonst bliebe die Seite leer.
     seen = '';
     // Fehler in der Seite selbst anzeigen, nicht als fehlendes Internet.
     light('red', state ? 'Anzeigefehler: ' + err.message : 'Keine Verbindung. Internet prüfen.');
+  }
+}
+// ---------- Begleiter und Bosse ----------
+const petKind = {owl: ['Pfeil-Eule', '🦉'], turtle: ['Fass-Schildkröte', '🐢'], boar: ['Flammen-Keiler', '🐗'], dragon: ['Champion-Drache', '🐉']};
+const bossInfo = {bull: ['Bullzahn', '100+ und 120+'], graf: ['Graf Fehlwurf', 'Checkouts'], golem: ['Deckel-Golem', 'Siege zu null'],
+  krake: ['Krake Triple-20', '140+ bis 180'], busto: ['Busto', 'gewonnene Legs'], titan: ['Titan Oche (Jahres-Endboss)', 'keine']};
+let petPart = 'mine', petSeen = null, tvShow = [];
+const petsOn = () => { if (pub && pub.petsOff) return false; try { return !localStorage.getItem('nopets'); } catch (e) { return true; } };
+const bosses = () => (pub && pub.bosses) || [];
+// Eigene Wünsche, die noch aufs Tablet warten, gelten schon.
+function petsOf(id) {
+  const p = ((pub && pub.pets) || []).find(x => x.id === id);
+  if (!p) return null;
+  const sent = waiting().filter(x => x.x === 'pet' && x.p === id).pop();
+  const list = p.list.map(([k, stage, level, ep, progress, text, own, , , stars, max]) =>
+    ({k, stage, level, ep, progress, text, stars, max, own: sent ? (sent.n || {})[k] || null : own}));
+  return {id, name: p.name, hide: sent ? sent.hide || [] : p.hide, list};
+}
+const petName = x => x.own || petKind[x.k][0];
+function figImg(name, size, cls) {
+  const i = el('img', 'fig ' + (cls || ''));
+  i.src = 'fig/' + name + '.png';
+  i.alt = '';
+  i.style.width = i.style.height = size + 'px';
+  return i;
+}
+// Lebendige Figur: eigene Bewegung je Art, Schatten und aufsteigende Funken.
+function alive(img, kind) {
+  const box = el('span', 'alive k-' + kind);
+  box.style.width = box.style.height = img.style.width;
+  img.classList.remove('idle');
+  box.append(img);
+  for (let i = 0; i < 8; i++) {
+    const s = el('s');
+    s.style.left = 12 + (i * 31) % 76 + '%';
+    s.style.animationDelay = -(i * .31) + 's';
+    box.append(s);
+  }
+  return box;
+}
+// Voll entwickelt: goldener Kreis, darüber die Sterne.
+function petImg(x, size, cls) {
+  const inner = petPicture0(x, size, cls);
+  if (!x.max) return inner;
+  const ring = el('span', 'master'), stars = el('b', '', '⭐'.repeat(x.stars || 0));
+  ring.style.width = ring.style.height = size + 'px';
+  stars.style.fontSize = Math.max(7, size * .14) + 'px';
+  ring.append(inner, stars);
+  return ring;
+}
+function petPicture0(x, size, cls) {
+  const img = figImg(x.k + x.stage, size, cls);
+  if (size < 60) return img;
+  const kind = x.k === 'dragon' && !x.stage ? 'egg' : x.k;
+  // Bei der Entwicklung läuft erst der Blitz, die Bewegung sitzt auf dem Rahmen.
+  return alive(img, kind);
+}
+function bossImg(f, size, cls) {
+  const img = figImg(f.k + (f.angry || f.beaten ? 2 : 1), size, cls);
+  if (cls !== 'idle') return img;
+  return alive(img, 'boss');
+}
+function petRow(id, size, cls) {
+  const box = el('div', 'petrow'), p = petsOf(id);
+  if (p) for (const x of p.list) if (!p.hide.includes(x.k)) box.append(petImg(x, size, cls));
+  return box;
+}
+function petBar(part) {
+  const bar = el('div', 'bar'), fill = el('i');
+  fill.style.width = Math.max(0, Math.min(100, part)) + '%';
+  bar.append(fill);
+  return bar;
+}
+function lifeBar(f) {
+  const bar = petBar(100 * f.left / f.hp);
+  bar.classList.add('life');
+  if (f.angry) bar.classList.add('angry');
+  bar.append(el('span', '', f.left + ' / ' + f.hp + ' Leben'));
+  return bar;
+}
+function bossBox(f, size, hit) {
+  const [name, weak] = bossInfo[f.k], box = el('div', 'boss');
+  const move = f.beaten ? 'down' : hit ? 'hit' : f.angry ? 'rage' : 'idle';
+  box.append(bossImg(f, size, move), el('h3', '', name), el('div', 'muted', 'Schwäche: ' + weak + ' · ' + f.title), lifeBar(f));
+  if (f.beaten) box.append(el('b', 'gold', '🏆 Besiegt! Letzter Treffer: ' + f.by));
+  else if (f.escaped) box.append(el('b', '', '💨 Entkommen! Er kommt wieder.'));
+  else if (f.angry) box.append(el('b', 'red', '🔥 ' + name + ' ist wütend!'));
+  else if (hit) box.append(el('b', '', '💥 ' + f.last + ' Schaden!'));
+  return box;
+}
+// Abzeichen aus Bosskämpfen: Gold für den letzten Treffer, sonst Blau.
+const bossBadges = id => bosses().filter(f => f.beaten && f.fighters.includes(id))
+  .map(f => ({f, gold: f.finisher.includes(id)}));
+function showBossBadges(view, id) {
+  const list = bossBadges(id);
+  if (!list.length) { view.append(el('p', 'muted', 'Noch kein Boss besiegt.')); return; }
+  const box = el('div', 'bossbadges');
+  for (const {f, gold} of list) {
+    const b = el('div', 'bb ' + (gold ? 'g' : 'b'));
+    b.append(figImg(f.k + '1', 56), el('b', '', bossInfo[f.k][0]), el('small', '', (gold ? 'Letzter Treffer' : 'Dabei') + ' · ' + germanDay(f.date)));
+    box.append(b);
+  }
+  view.append(box);
+}
+async function petSave(p, names, hide) {
+  if (refuse()) return false;
+  try { await post('events', {p: me, x: 'pet', n: names, hide}, true); await load(); render(); return true; }
+  catch (e) { alert('Nicht gesendet. Bitte nochmal.'); return false; }
+}
+function petCard(x, p, mine) {
+  const card = el('div', 'card petcard'), [kind, icon] = petKind[x.k];
+  card.append(petImg(x, 150, 'idle'));
+  card.append(el('h3', '', icon + ' ' + petName(x)));
+  const stage = x.k === 'dragon' && !x.stage ? 'Noch im Ei 🥚' : x.stage === 4 ? 'Mega-Stufe' : 'Stufe ' + x.stage;
+  card.append(el('div', '', kind + ' · ' + stage), petBar(x.progress), el('div', 'muted', x.text));
+  if (!mine) return card;
+  const line = el('div', 'petrow');
+  for (let s = x.k === 'dragon' ? 0 : 1; s <= 4; s++) {
+    const i = figImg(x.k + s, 52);
+    if (s > x.stage) i.classList.add('locked');
+    line.append(i);
+  }
+  card.append(line);
+  const names = () => Object.fromEntries(p.list.filter(y => y.own).map(y => [y.k, y.own]));
+  const rename = el('button', 'small', '✏️ Umbenennen');
+  rename.onclick = () => {
+    const input = el('input'), ok = el('button', 'go', 'Name speichern');
+    input.value = x.own || ''; input.maxLength = 20; input.placeholder = kind;
+    ok.onclick = () => {
+      const all = names(), v = input.value.trim();
+      if (v) all[x.k] = v; else delete all[x.k];
+      input.blur();
+      petSave(p, all, p.hide);
+    };
+    rename.replaceWith(input, ok);
+    input.focus();
+  };
+  const shown = !p.hide.includes(x.k);
+  const toggle = el('button', shown ? 'go' : '', shown ? '✅ Auf meiner Karte' : '🚫 Nicht auf meiner Karte');
+  toggle.onclick = () => petSave(p, names(), shown ? [...p.hide, x.k] : p.hide.filter(k => k !== x.k));
+  card.append(rename, toggle);
+  return card;
+}
+async function petPicture(p) {
+  const [canvas, g, write] = sheet(900, false);
+  write('Die Dartomon von', 360, 60, 30, '#9ee6bd');
+  write(p.name, 360, 110, 48);
+  for (let i = 0; i < p.list.length; i++) {
+    const x = p.list[i], img = new Image();
+    img.src = 'fig/' + x.k + x.stage + '.png';
+    await img.decode();
+    const left = i % 2 ? 380 : 40, top = 140 + Math.floor(i / 2) * 360;
+    g.drawImage(img, left + 20, top, 260, 260);
+    write(petName(x), left + 150, top + 295, 28, '#fff', 300);
+    write(x.k === 'dragon' ? (x.stage ? 'Stufe ' + x.stage : 'Noch im Ei') : 'Level ' + x.level, left + 150, top + 328, 24, '#9ee6bd');
+  }
+  write('BASSTOURNAMENT', 360, 884, 20, '#888');
+  return canvas;
+}
+function showPets(view) {
+  if (!pub || !pub.pets) { view.append(el('p', 'muted', 'Die Dartomon (Begleiter) kommen, sobald das Tablet die neue App hat.')); return; }
+  const tabs = [['mine', viewer ? '' : 'Meine'], ['album', viewer ? '' : '📖 Album'], ['others', 'Alle'], ['rank', 'Rangliste'], ['bosses', '👹 Bosse'], ['how', 'EP']].filter(t => t[1]);
+  if (viewer && petPart === 'mine') petPart = 'others';
+  const nav = el('nav', 'rest');
+  for (const [key, label] of tabs) {
+    const b = el('button', petPart === key ? 'on' : '', label);
+    b.onclick = () => { petPart = key; render(); window.scrollTo(0, 0); };
+    nav.append(b);
+  }
+  view.append(nav);
+  const night = (petPart === 'mine' || petPart === 'others') && nightBox(130);
+  if (night) {
+    const c = el('div', 'card');
+    c.append(el('b', '', '⭐ Dartomon des Abends'), night);
+    view.append(c);
+  }
+  if (!viewer) {
+    const off = el('button', 'small', petsOn() ? '🙈 Dartomon in meiner App ausblenden' : '👀 Dartomon wieder anzeigen');
+    off.onclick = () => {
+      try { petsOn() ? localStorage.setItem('nopets', '1') : localStorage.removeItem('nopets'); } catch (e) {}
+      render();
+    };
+    view.append(off);
+  }
+  if (petPart === 'mine') {
+    const p = petsOf(me);
+    if (!p) return;
+    for (const x of p.list) view.append(petCard(x, p, true));
+    view.append(shareButton('📤 Dartomon teilen', () => petPicture(p), p.name));
+    view.append(el('h3', '', '🏅 Deine Boss-Abzeichen'));
+    showBossBadges(view, me);
+  } else if (petPart === 'album') {
+    const sw = el('nav', 'rest');
+    for (const [key, label] of [['pets', '🐾 Meine'], ['bosses', '👹 Boss-Dartomon']]) {
+      const b = el('button', albumPart === key ? 'on' : '', label);
+      b.onclick = () => { albumPart = key; render(); };
+      sw.append(b);
+    }
+    const p = petsOf(me);
+    if (p) {
+      // Gemeinsamer Zähler: eigene Stufen und entdeckte Bosse.
+      const total = p.list.reduce((n, x) => n + (x.k === 'dragon' ? 5 : 4), 0) + Object.keys(bossInfo).length;
+      const open = p.list.reduce((n, x) => n + x.stage + (x.k === 'dragon' ? 1 : 0), 0) +
+        Object.keys(bossInfo).filter(k => bosses().some(f => f.k === k && f.hits > 0 && f.fighters.includes(me))).length;
+      view.append(el('h3', '', open + ' von ' + total + ' Dartomon entdeckt'));
+    }
+    view.append(sw);
+    if (albumPart === 'bosses') showBossAlbum(view);
+    else if (p) showAlbum(view, p);
+  } else if (petPart === 'others') {
+    for (const q of pub.pets) {
+      const p = petsOf(q.id);
+      const d = el('details', 'fold h3');
+      d.append(el('summary', '', p.name), ...p.list.map(x => petCard(x, p, false)));
+      view.append(keep(d, 'pet|' + p.id, false));
+    }
+  } else if (petPart === 'rank') {
+    for (const k of Object.keys(petKind)) {
+      const list = pub.pets.map(q => petsOf(q.id)).map(p => [p, p.list.find(x => x.k === k)])
+        .filter(([, x]) => x.stage > 0 && (x.ep > 0 || k === 'dragon'))
+        .sort((a, b) => k === 'dragon' ? b[1].stage - a[1].stage || b[1].progress - a[1].progress : b[1].ep - a[1].ep);
+      view.append(el('h3', '', petKind[k][1] + ' ' + petKind[k][0]));
+      if (!list.length) view.append(el('p', 'muted', 'Noch niemand.'));
+      list.slice(0, 10).forEach(([p, x], i) => view.append(row((i + 1) + '. ' + p.name + ' – ' + petName(x), k === 'dragon' ? 'Stufe ' + x.stage : 'Lv ' + x.level)));
+    }
+  } else if (petPart === 'bosses') {
+    const open = bosses().filter(f => f.running && f.hits > 0);
+    for (const f of open) { const c = el('div', 'card'); c.append(bossBox(f, 200)); view.append(c); }
+    view.append(el('h3', '', 'Alle Bosse'));
+    for (const k of Object.keys(bossInfo)) {
+      const c = el('div', 'card goalbox'), right = el('div'), won = bosses().filter(f => f.k === k && f.beaten).length;
+      right.append(el('b', '', bossInfo[k][0]), el('div', '', 'Schwäche: ' + bossInfo[k][1]),
+        el('div', 'muted', won ? won + '× besiegt' : 'noch nie besiegt'));
+      // Aufgedeckt erst, wenn man selbst dagegen gespielt hat (Zuschauer: wenn jemand gespielt hat).
+      const known = bosses().some(f => f.k === k && f.hits > 0 && (viewer || f.fighters.includes(me)));
+      const pic = figImg(k + '1', 84, known ? '' : 'locked');
+      if (!known) right.replaceChildren(el('b', '', '???'), el('div', 'muted', 'Erst gegen ihn spielen.'));
+      c.append(pic, right);
+      view.append(c);
+    }
+    view.append(el('p', 'muted', 'Alle greifen den Boss gemeinsam an: Jedes gespielte Match macht Schaden. Miss und „Unter 15“ heilen ihn. Letzter Treffer = goldenes Abzeichen, alle anderen blau.'));
+  } else showPetRules(view);
+}
+function showPetRules(view) {
+  const block = (title, lines) => {
+    const c = el('div', 'card');
+    c.append(el('b', '', title), ...lines.map(l => el('div', '', l)));
+    view.append(c);
+  };
+  view.append(el('p', 'muted', 'Gezählt wird ab 2027, nur Turniere und Jahresliga. Freundschaftsduelle zählen nicht.'));
+  block('🦉 Pfeil-Eule (200 EP = 1 Level)', ['60+ = 10 · 100+ = 25 · 120+ = 35', '140+ = 50 · 160+ = 100 · 170+ = 150 · 180 = 250',
+    'Höchstes Checkout je Spiel:', '2–40 = 20 · 41–60 = 50 · 61–99 = 100', '100–120 = 200 · 121–150 = 350 · 151–167 = 500 · 170 = 1000']);
+  block('🐢 Fass-Schildkröte (100 EP = 1 Level)', ['Jedes Getränk im Turnier = 20 EP', 'Alkoholfrei zählt genauso.']);
+  block('🐗 Flammen-Keiler (100 EP = 1 Level)', ['Sieg = 100 · jedes gewonnene Leg = 20', 'Zu null = +50 · jeder 3. Sieg in Folge = +150',
+    'Gegner mit höherem Keiler-Level besiegt = +50', 'Turniersieg = 500 · 2. Platz = 300 · 3. Platz = 200']);
+  block('Entwicklung', ['Stufe 2 ab Level 16, Stufe 3 ab Level 36, Mega ab Level 100.', 'Bei Level 100 ist Schluss: goldener Kreis. Je 10 weitere Level gibt es einen Stern (höchstens 5).', 'Boss besiegt: +300 EP für Eule, Schildkröte und Keiler jedes Teilnehmers.']);
+  block('🐉 Champion-Drache', ['Beginnt als Ei.', '1 Turniersieg = 1 Punkt, 4 gespielte Grand Slams = 1 Punkt.',
+    'Geschlüpft ab 1 Punkt, dann bei 3, 5 und 10 Punkten.']);
+}
+// Begleiter des Abends (letztes beendetes Turnier).
+function nightBox(size) {
+  const n = pub && pub.night, p = n && petsOf(n.p);
+  if (!p) return null;
+  const x = p.list.find(y => y.k === n.k), box = el('div', 'boss');
+  box.append(petImg(x, size, 'idle'), el('h3', '', p.name + ': ' + petName(x)), el('div', 'muted', '+' + n.ep + ' EP · ' + n.title));
+  return box;
+}
+// Meister-Abzeichen: eins je voll entwickeltem Dartomon.
+const masterName = {owl: 'Eulenmeister', turtle: 'Schildkrötenmeister', boar: 'Keilermeister', dragon: 'Drachenmeister'};
+const masterList = id => ((petsOf(id) || {}).list || []).filter(x => x.max);
+function showMasters(view, id) {
+  const box = el('div', 'bossbadges');
+  for (const x of masterList(id)) {
+    const b = el('div', 'bb g');
+    b.append(petImg(x, 56), el('b', '', masterName[x.k]), el('small', '', 'Level 100 erreicht'));
+    if (x.k === 'dragon') b.lastChild.textContent = 'Mega-Stufe erreicht';
+    box.append(b);
+  }
+  view.append(box);
+}
+// Boss-Album: entdeckt ist, gegen wen man selbst gespielt hat.
+let albumPart = 'pets';
+function showBossAlbum(view) {
+  const grid = el('div', 'dex'), keys = Object.keys(bossInfo);
+  let found = 0;
+  for (const k of keys) {
+    const mine = bosses().filter(f => f.k === k && f.hits > 0 && f.fighters.includes(me));
+    const won = mine.filter(f => f.beaten).length;
+    const c = el('div', 'card boss');
+    if (mine.length) found++;
+    c.append(figImg(k + '1', 104, mine.length ? '' : 'locked'), el('b', '', mine.length ? bossInfo[k][0] : '???'),
+      el('div', 'muted', !mine.length ? 'Noch nicht entdeckt' : won ? won + '× besiegt' : 'entdeckt'));
+    grid.append(c);
+  }
+  view.append(el('p', 'muted', found + ' von ' + keys.length + ' Boss-Dartomon entdeckt'), grid);
+}
+// Album: alle Stufen, noch nicht freigeschaltete nur als Umriss.
+function showAlbum(view, p) {
+  let have = 0, all = 0;
+  const cards = p.list.map(x => {
+    const c = el('div', 'card petcard'), line = el('div', 'petrow');
+    for (let n = x.k === 'dragon' ? 0 : 1; n <= 4; n++) {
+      const open = n <= x.stage, cell = el('div');
+      cell.append(figImg(x.k + n, 76, open ? '' : 'locked'), el('div', 'muted', !open ? '???' : n === 0 ? 'Ei' : n === 4 ? 'Mega' : 'Stufe ' + n));
+      line.append(cell);
+      all++;
+      if (open) have++;
+    }
+    c.append(el('h3', '', petKind[x.k][1] + ' ' + petKind[x.k][0]), line);
+    return c;
+  });
+  view.append(el('p', 'muted', have + ' von ' + all + ' freigeschaltet'), ...cards);
+}
+// Neue Treffer und Entwicklungen für das TV-Bild merken.
+function checkPets() {
+  if (!pub || !pub.pets) return;
+  const now = {hits: {}, stages: {}};
+  for (const f of bosses()) now.hits[f.t] = f.hits;
+  for (const p of pub.pets) for (const x of p.list) now.stages[p.id + '|' + x[0]] = x[1];
+  if (petSeen && $('tv') && petsOn()) {
+    for (const f of bosses()) {
+      if (f.show && petSeen.hits[f.t] !== undefined && f.hits > petSeen.hits[f.t] && tvShow.length < 5) {
+        tvShow.push(b => b.append(el('h2', '', '👹 Boss-Kampf'), bossBox(f, Math.round(window.innerHeight * .45), true)));
+      }
+    }
+    for (const p of pub.pets) for (const x of petsOf(p.id).list) {
+      const before = petSeen.stages[p.id + '|' + x.k];
+      if (before !== undefined && x.stage > before && tvShow.length < 5) {
+        const mid = el('div', 'boss');
+        mid.append(petImg(x, Math.round(window.innerHeight * .5), 'evolve'), el('div', 'big', p.name + ': ' + petName(x)),
+          el('h2', '', x.stage === 4 ? 'Mega-Stufe erreicht!' : 'Stufe ' + x.stage));
+        tvShow.push(b => b.append(el('h2', '', x.k === 'dragon' && x.stage === 1 ? '🥚 Ein Drache ist geschlüpft!' : '✨ Entwicklung!'), mid));
+      }
+    }
+  }
+  petSeen = now;
+}
+function petSlides(slide, t) {
+  if (!t || !pub || !pub.pets || !petsOn()) return;
+  const f = bosses().find(x => x.t === t.id);
+  if (f && f.show) slide(f.yearly ? '👹 Der Jahres-Endboss' : '👹 Boss-Kampf', b => b.append(bossBox(f, Math.round(window.innerHeight * .42))));
+  if (f && !f.pets) return;
+  if (pub.night && pub.night.t === t.id && nightBox(0)) slide('⭐ Dartomon des Abends', b => b.append(nightBox(Math.round(window.innerHeight * .45))));
+  const next = t.matches.find(m => !m.done && m.pa.length && m.pb.length);
+  if (next) slide('⚔️ ' + next.a + '  vs  ' + next.b, b => {
+    const two = el('div', 'two');
+    for (const side of [next.pa, next.pb]) {
+      const c = el('div', 'boss');
+      for (const id of side) c.append(petRow(id, Math.round(window.innerWidth / 11), 'idle'));
+      two.append(c);
+    }
+    b.append(two);
+  });
+  const ids = [...new Set(t.matches.flatMap(m => [...m.pa, ...m.pb]))];
+  for (let i = 0; i < ids.length; i += 6) {
+    slide('🐾 Unsere Dartomon (Begleiter)', b => {
+      const grid = el('div', 'petgrid');
+      for (const id of ids.slice(i, i + 6)) {
+        const p = petsOf(id);
+        if (!p) continue;
+        const c = el('div', 'card boss');
+        c.append(el('b', '', p.name), petRow(id, Math.round(window.innerWidth / 16)),
+          el('div', 'muted', p.list.slice(0, 3).map(x => 'Lv ' + x.level).join(' · ')));
+        grid.append(c);
+      }
+      b.append(grid);
+    });
   }
 }
 async function send(key, n, at, t) {
@@ -631,8 +1045,9 @@ function render() {
   const main = viewer
     ? [['games', 'Spiele'], ['stats', 'Statistik'], ['bar', 'Theke'], ['tv', '📺 TV']]
     : [['home', '🏠 Start'], ['games', 'Spiele'], ['stats', 'Statistik'], ['bar', 'Theke']];
-  const rest = [['medals', '🏅 Abzeichen'], ['form', '📈 Formkurve'], ['friends', 'Freundschaftsduell'], ['tours', '🎯 Turniere'], ['rank', 'Wertung'], ['cards', 'Spielerkarten'], ['past', 'Archiv'], ['fame', 'Hall of Fame']];
+  const rest = [['pets', '🐾 Dartomon (Begleiter)'], ['medals', '🏅 Abzeichen'], ['form', '📈 Formkurve'], ['friends', 'Freundschaftsduell'], ['tours', '🎯 Turniere'], ['rank', 'Wertung'], ['cards', 'Spielerkarten'], ['past', 'Archiv'], ['fame', 'Hall of Fame']];
   if (!viewer) rest.push(['me', 'Ich'], ['tv', '📺 TV-Bild']);
+  if (pub && pub.petsOff) rest.splice(rest.findIndex(x => x[0] === 'pets'), 1);
   if (state.leagues) rest.unshift(['league', '🏆 Liga']);
   rest.unshift(['vs', '⚔️ Duell']);
   if (liveList().length) {
@@ -673,6 +1088,7 @@ function render() {
   if (tab === 'live') showLive(body);
   else if (tab === 'cards') showCards(body);
   else if (tab === 'medals') showMedals(body);
+  else if (tab === 'pets') showPets(body);
   else if (tab === 'friends') showFriends(body);
   else if (tab === 'league') showLeague(body);
   else if (tab === 'home') showHome(body, t, player);
@@ -689,7 +1105,7 @@ function render() {
     if (tab === 'bar') { body.append(el('h2', '', player.name)); showBar(body); showBoard(body); }
     if (tab === 'me') { body.append(el('h2', '', player.name)); showMe(body, t); }
   }
-  if (tab !== 'live' && tab !== 'vs') fold(body, tab);
+  if (tab !== 'live' && tab !== 'vs' && tab !== 'pets') fold(body, tab);
   addSwitch(view);
 }
 function addSwitch(view) {
@@ -1439,6 +1855,8 @@ function showMedals(view) {
   if (card) view.append(el('p', '', 'Du hast ' + list.filter(m => m.got).length + ' von ' + list.length + ' Abzeichen.'));
   showTrophies(view, card);
   if (card) showFavs(view, card);
+  if (card && petsOn() && masterList(card.id).length) { view.append(el('h3', '', '🌟 Meister-Abzeichen')); showMasters(view, card.id); }
+  if (card && bossBadges(card.id).length) { view.append(el('h3', '', '👹 Boss-Abzeichen')); showBossBadges(view, card.id); }
   medalRank(view);
   showWander(view);
   view.append(el('p', 'muted', 'Bei Spielen zählen Turniere und Jahresliga, keine Freundschaftsduelle.'));
@@ -1543,6 +1961,16 @@ function showHome(view, t, player) {
   }
   view.append(tiles);
 
+  if (petsOn() && petsOf(me)) {
+    const box = el('div', 'card tap boss');
+    box.append(el('b', '', '🐾 Deine Dartomon (Begleiter)'), petRow(me, 72, 'idle'));
+    box.onclick = () => { tab = 'pets'; petPart = 'mine'; render(); window.scrollTo(0, 0); };
+    view.append(box);
+  } else if (pub.pets && !pub.petsOff) {
+    const b = el('button', 'small', '🐾 Dartomon (Begleiter)');
+    b.onclick = () => { tab = 'pets'; render(); window.scrollTo(0, 0); };
+    view.append(b);
+  }
   showNews(view);
   view.append(el('h3', '', '⚡ Meine offenen Spiele'));
   // Je Liga und Turnier ein eigener Bereich zum Auf- und Zuklappen.
@@ -1825,7 +2253,26 @@ function showFame(view) {
   view.append(el('h3', '', '👑 Ewige Tafel der Grand-Slam-Könige'));
   const board = el('div');
   kingsBoard(board);
-  view.append(board, el('h3', '', '🏛️ Sieger-Wand'));
+  view.append(board);
+  const beaten = bosses().filter(f => f.beaten);
+  if (beaten.length) view.append(el('h3', '', '👹 Boss-Album'));
+  for (const f of beaten) {
+    const c = el('div', 'card goalbox'), right = el('div');
+    const names = ids => ids.map(nameOf).join(', ');
+    right.append(el('b', '', bossInfo[f.k][0]), el('div', 'muted', f.title + ' · ' + germanDay(f.date)),
+      el('div', '', '🥇 ' + f.by), el('div', 'muted', '🔵 ' + names(f.fighters.filter(i => !f.finisher.includes(i)))));
+    c.append(figImg(f.k + '1', 70), right);
+    view.append(c);
+  }
+  const first = ((pub && pub.mastery) || []);
+  if (first.length) view.append(el('h3', '', '🌟 Ruhmesplatz: zuerst Level 100'));
+  for (const m of first) {
+    const c = el('div', 'card goalbox'), right = el('div');
+    right.append(el('b', '', nameOf(m.p) + ' · ' + petKind[m.k][0]), el('div', 'muted', new Date(m.at).toLocaleDateString('de-DE')));
+    c.append(petImg({k: m.k, stage: 4, max: 1}, 56), right);
+    view.append(c);
+  }
+  view.append(el('h3', '', '🏛️ Sieger-Wand'));
   let last = null;
   for (const h of pub.history) {
     if (h.year && h.year !== last) { last = h.year; view.append(el('h4', '', String(h.year))); }
@@ -2179,6 +2626,7 @@ function tvSlides() {
   const slides = [], t = state.t;
   const slide = (title, build) => slides.push(box => { box.append(el('h2', '', title)); build(box); });
   if (t) {
+    petSlides(slide, t);
     if (t.champion) slide('🏆 Turniersieger', b => b.append(el('div', 'big', t.champion)));
     const open = t.matches.filter(m => !m.done);
     if (open.length) slide('Jetzt und als Nächstes', b => open.slice(0, 4).forEach(m => b.append(game(m))));
@@ -2274,7 +2722,9 @@ function drawTv() {
   if (!box || !state) return;
   const slides = tvSlides();
   box.replaceChildren();
-  if (tvMedals.length) {
+  if (tvShow.length) {
+    tvShow.shift()(box);
+  } else if (tvMedals.length) {
     const [c, m] = tvMedals.shift();
     const big = coin(m, 180), mid = el('div');
     mid.style.textAlign = 'center';
@@ -2405,6 +2855,12 @@ function cardFront(c) {
     avg.append(head, place);
   }
   top.append(ring, avg);
+  const own = petsOn() && petsOf(c.id);
+  if (own) {
+    const col = el('div', 'pets');
+    for (const x of own.list) if (!own.hide.includes(x.k)) col.append(petImg(x, 30));
+    top.append(col);
+  }
   const logo = logoImage(c.logo);
   if (logo) { logo.className = 'logo'; top.append(logo); }
   if (flag) top.append(el('div', 'flag', flag));
