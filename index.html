@@ -113,6 +113,15 @@
   .pc .rates div{flex:1;background:#0007;border:1px solid var(--a);border-radius:9px;padding:3px;font-size:10.5px;color:var(--a)}
   .pc .rates b{display:block;font-size:19px;font-weight:900;color:#fff}
   .pc .gap{flex:1}
+  .pc.gs{height:772px}
+  .pc.gs .in{height:764px}
+  .pc .gsrow{flex:none;height:50px;text-align:center}
+  .pc .gsrow small{display:block;font-size:9px;letter-spacing:2px;color:var(--a);font-weight:900}
+  .pc .gsrow div{display:flex;justify-content:center;gap:4px;height:36px}
+  .slamimg{border-radius:50%;box-sizing:border-box;flex:none;display:inline-block;line-height:0;cursor:pointer}
+  .slamimg img{width:100%;height:100%}
+  .slamyear{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-size:12px}
+  .slamyear .open .slamimg{opacity:.35}
   .pc .titles{height:34px;flex:none;display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:900}
   .pc .lvl{display:flex;align-items:center;gap:4px;border:2px solid;border-radius:20px;padding:2px 9px 2px 6px;background:#0008}
   .pc .foot{font-size:10px;letter-spacing:1.5px}
@@ -1825,6 +1834,38 @@ function trophyCoin(kind, icon, size) {
 }
 const seasons = [['frühling', '🌸', 'Frühling'], ['sommer', '☀️', 'Sommer'], ['herbst', '🍂', 'Herbst'], ['winter', '❄️', 'Winter']];
 const germanDay = d => (d || '').split('-').reverse().join('.');
+// Bild eines Grand Slams; Rand: Teilnahme blau, sonst Gold, Silber, Bronze.
+const slamTitles = ['Frühlings Grand Slam', 'Sommer Grand Slam', 'Herbst Grand Slam', 'Winter Grand Slam'];
+function slamIcon(season, year, size, place) {
+  const box = el('span', 'slamimg'), img = el('img');
+  img.src = 'fig/slam_' + season + (year >= 2027 && year <= 2040 ? '_' + year : '') + '.png';
+  img.alt = slamTitles[season] + ' ' + year;
+  box.append(img);
+  box.style.width = box.style.height = size + 'px';
+  if (place !== undefined) {
+    box.style.padding = size * .07 + 'px';
+    box.style.background = rimColors[place];
+  }
+  return box;
+}
+function slamInfo([season, year, place, , name, date]) {
+  const box = el('div', 'over'), close = el('button', '', 'Schließen');
+  close.onclick = () => box.remove();
+  box.append(el('h2', '', name), slamIcon(season, year, 140, place), el('p', '', germanDay(String(date).slice(0, 10))),
+    el('div', 'call', place ? place + '. Platz' : '✅ Dabei gewesen'), close);
+  document.body.append(box);
+}
+// Ein Jahr: vier Felder mit den Siegern.
+function slamYearGrid(year) {
+  const grid = el('div', 'slamyear');
+  for (let s = 0; s < 4; s++) {
+    const hit = ((pub && pub.slamList) || []).find(x => x[0] === year && x[1] === s);
+    const cell = el('div', hit ? '' : 'open');
+    cell.append(slamIcon(s, year, 60), el('div', '', hit ? hit[2] : 'noch offen'));
+    grid.append(cell);
+  }
+  return grid;
+}
 function badgeInfo(id, place, name, date) {
   const box = el('div', 'over');
   const close = el('button', '', 'Schließen'), open = el('button', 'go', 'Turnier ansehen');
@@ -1955,6 +1996,7 @@ function showMedals(view) {
   if (card) view.append(el('p', '', 'Du hast ' + list.filter(m => m.got).length + ' von ' + list.length + ' Abzeichen.'));
   showTrophies(view, card);
   if (card) showFavs(view, card);
+  showSlams(view);
   if (card && petsOn() && masterList(card.id).length) { view.append(el('h3', '', '🌟 Meister-Abzeichen')); showMasters(view, card.id); }
   if (card && bossBadges(card.id).length) { view.append(el('h3', '', '👹 Boss-Abzeichen')); showBossBadges(view, card.id); }
   medalRank(view);
@@ -2180,23 +2222,11 @@ function showNews(view) {
   view.append(el('h3', '', '🆕 Neu seit deinem letzten Besuch (' + fresh.length + ')'));
   for (const k of fresh.slice(0, 10)) view.append(el('div', 'card', now[k]));
 }
-// Die vier Grand Slams je Jahr; erkannt am Namen des Turniers.
+// Die vier Grand Slams je Jahr.
 function showSlams(view) {
-  const seasons = [['Frühling', '🌸'], ['Sommer', '☀️'], ['Herbst', '🍂'], ['Winter', '❄️']];
-  // Die Grand Slams beginnen 2027.
-  const years = {[Math.max(2027, new Date().getFullYear())]: {}};
-  for (const h of (pub && pub.history) || []) {
-    const hit = seasons.find(s => h.name.toLowerCase().includes(s[0].toLowerCase()));
-    if (!hit) continue;
-    const year = (h.name.match(/20\d\d/) || [h.date.slice(0, 4)])[0];
-    if (year < 2027) continue;
-    years[year] = years[year] || {};
-    years[year][hit[0]] = years[year][hit[0]] || h.champion;
-  }
-  for (const year of Object.keys(years).sort().reverse()) {
-    view.append(el('h3', '', '👑 Grand Slams ' + year));
-    for (const [name, icon] of seasons) view.append(row(icon + ' ' + name, years[year][name] || 'offen'));
-  }
+  const now = (pub && pub.slamYear) || Math.max(2027, new Date().getFullYear());
+  const years = [...new Set([now, ...((pub && pub.slamList) || []).map(x => x[0])])].sort((a, b) => b - a);
+  for (const year of years) view.append(el('h3', '', '👑 Grand Slams ' + year), slamYearGrid(year));
 }
 // Liniendiagramm mit Werten an den Punkten.
 function chart(list) {
@@ -2825,7 +2855,19 @@ function tvSlides() {
   const slide = (title, build) => slides.push(box => { box.append(el('h2', '', title)); build(box); });
   if (t) {
     petSlides(slide, t);
-    if (t.champion) slide('🏆 Turniersieger', b => b.append(el('div', 'big', t.champion)));
+    const run = ((pub && pub.slamRun) || []).find(x => x.name === t.name);
+    const won = ((pub && pub.slamList) || []).find(x => x[4] === t.name);
+    if (run && !t.champion && !t.matches.some(m => m.done)) slide('👑 ' + run.title, b => {
+      const big = el('div', 'badges');
+      big.append(slamIcon(run.season, run.year, 180));
+      b.append(big, el('div', 'big', run.defender ? 'Wer holt ' + run.defender + ' den ' + seasons[run.season][2] + ' weg?' : 'Wer holt sich den ersten Titel?'));
+    });
+    if (t.champion && won) slide('👑 ' + slamTitles[won[1]] + ' ' + won[0], b => {
+      const big = el('div', 'badges');
+      big.append(slamIcon(won[1], won[0], 200));
+      b.append(big, el('div', 'big', t.champion + ' gewinnt den ' + slamTitles[won[1]] + ' ' + won[0]));
+    });
+    else if (t.champion) slide('🏆 Turniersieger', b => b.append(el('div', 'big', t.champion)));
     const open = t.matches.filter(m => !m.done);
     if (open.length) slide('Jetzt und als Nächstes', b => open.slice(0, 4).forEach(m => b.append(game(m))));
     const done = t.matches.filter(m => m.done);
@@ -3090,26 +3132,33 @@ function cardFront(c) {
   }
   const merit = el('div', 'merit', 'ORDER OF MERIT');
   merit.append(el('b', '', c.merit ? 'Platz ' + c.merit : '–'));
-  box.append(place, vals, rates, merit, el('div', 'gap'));
-  const gear = [c.dartName, c.dartWeight ? c.dartWeight + ' g' : ''].filter(x => x).join(' · ');
-  for (const line of [gear && '🎯 ' + gear, c.song && '🎵 ' + c.song]) {
-    if (!line) continue;
-    const l = el('div', 'one', line);
-    l.style.fontSize = '11.5px';
-    box.append(l);
-  }
+  box.append(place, vals, rates, merit);
   const titles = el('div', 'titles'), level = el('span', 'lvl');
   level.style.borderColor = level.style.color = c.color;
   level.append(glassIcon('beer', 20), c.level);
   titles.append(level);
   const theke = c.thekeIn || Array(c.theke || 0).fill(null), wins = c.winIn || Array(c.wins || 0).fill(null);
   for (const id of theke.slice(0, 3)) { const m = el('em'); m.append(glassIcon('beer', 16)); titles.append(titleBadge(id, '#f2a900', m)); }
-  for (const [id, place] of tourBadges(c, wins).slice(0, 6)) {
+  const slamIds = (c.gs || []).map(x => x[3]);
+  for (const [id, place] of tourBadges(c, wins).filter(x => !slamIds.includes(x[0])).slice(0, 5)) {
     titles.append(titleBadge(id, rimColors[place], place === 1 ? '🏆' : place ? String(place) : ''));
   }
   // Viele Abzeichen: die Reihe wird kleiner.
   titles.style.zoom = Math.min(1, 270 / (90 + titles.childElementCount * 34));
   box.append(titles);
+  // Grand Slams: Siege und Teilnahmen in eigener Reihe.
+  if ((c.gs || []).length) {
+    pc.classList.add('gs');
+    const line = el('div', 'gsrow'), list = el('div');
+    for (const x of c.gs.slice(0, 8)) {
+      const icon = slamIcon(x[0], x[1], 36, x[2]);
+      icon.onclick = e => { e.stopPropagation(); slamInfo(x); };
+      list.append(icon);
+    }
+    list.style.zoom = Math.min(1, 270 / (list.childElementCount * 40));
+    line.append(el('small', '', 'GRAND SLAMS'), list);
+    merit.after(line);
+  }
   // Wanderabzeichen: gerade bei dieser Person.
   const kings = c.kings || [];
   if ((c.wander || []).length || kings.length) {
@@ -3135,6 +3184,14 @@ function cardFront(c) {
     for (const [, icon, name, year] of years) line.append(yearCoin(icon, name, year));
     for (const m of front) line.append(coin(m, 36));
     box.append(line);
+  }
+  box.append(el('div', 'gap'));
+  const gear = [c.dartName, c.dartWeight ? c.dartWeight + ' g' : ''].filter(x => x).join(' · ');
+  for (const line of [gear && '🎯 ' + gear, c.song && '🎵 ' + c.song]) {
+    if (!line) continue;
+    const l = el('div', 'one', line);
+    l.style.fontSize = '11.5px';
+    box.append(l);
   }
   box.append(el('div', 'one foot', 'BASSTOURNAMENT · Alle Turniere'));
   return pc;
