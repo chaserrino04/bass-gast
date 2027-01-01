@@ -113,6 +113,7 @@
   .pc .rates div{flex:1;background:#0007;border:1px solid var(--a);border-radius:9px;padding:3px;font-size:10.5px;color:var(--a)}
   .pc .rates b{display:block;font-size:19px;font-weight:900;color:#fff}
   .pc .gap{flex:1}
+  .pc .in>.lvl{flex:none;margin-bottom:3px}
   .pc.gs{height:802px}
   .pc.gs .in{height:794px}
   .pc .gsrow{flex:none;align-self:stretch;height:52px}
@@ -1715,7 +1716,7 @@ function medalInfo(m) {
 function frontMedals(c) {
   const all = medalsOf(c).filter(m => m.got);
   const own = (c.favs || []).map(id => all.find(m => m.d.id === id)).filter(x => x);
-  return (own.length ? own : all.slice().sort((a, b) => b.tier - a.tier)).slice(0, 3);
+  return (own.length ? own : all.slice().sort((a, b) => b.tier - a.tier)).slice(0, 5);
 }
 function showFavs(view, card) {
   if (!pub.medalDefs) return;
@@ -1723,15 +1724,15 @@ function showFavs(view, card) {
   const all = medalsOf(card).filter(m => m.got).concat((card.vitrine || []).map(([id, icon, name, year]) =>
     ({got: true, tier: 0, d: {id: id, icon: icon, name: name + ' ' + year}})));
   view.append(el('h3', '', '⭐ Deine Lieblingsabzeichen'));
-  if (!all.length) { view.append(el('p', 'muted', 'Sobald du Abzeichen hast, wählst du hier drei für deine Karte.')); return; }
+  if (!all.length) { view.append(el('p', 'muted', 'Sobald du Abzeichen hast, wählst du hier fünf für deine Karte.')); return; }
   const chosen = (card.favs || []).filter(id => all.some(m => m.d.id === id));
-  view.append(el('p', 'muted', 'Bis zu drei stehen vorne auf deiner Karte. Ohne Auswahl sind es die besten.'));
+  view.append(el('p', 'muted', 'Bis zu fünf stehen vorne auf deiner Karte. Ohne Auswahl sind es die besten.'));
   const box = el('div', 'pick');
   for (const m of all) {
     const on = chosen.includes(m.d.id);
     const b = el('button', on ? 'on' : '', m.d.icon + ' ' + m.d.name);
     b.onclick = async () => {
-      if (!on && chosen.length >= 3) { alert('Es passen nur drei. Tippe erst eines an, um es abzuwählen.'); return; }
+      if (!on && chosen.length >= 5) { alert('Es passen nur fünf. Tippe erst eines an, um es abzuwählen.'); return; }
       const ids = on ? chosen.filter(id => id !== m.d.id) : chosen.concat(m.d.id);
       box.querySelectorAll('button').forEach(x => { x.disabled = true; });
       const y = window.scrollY;
@@ -3136,7 +3137,6 @@ function cardFront(c) {
   const titles = el('div', 'titles'), level = el('span', 'lvl');
   level.style.borderColor = level.style.color = c.color;
   level.append(glassIcon('beer', 20), c.level);
-  titles.append(level);
   const theke = c.thekeIn || Array(c.theke || 0).fill(null), wins = c.winIn || Array(c.wins || 0).fill(null);
   for (const id of theke.slice(0, 3)) { const m = el('em'); m.append(glassIcon('beer', 16)); titles.append(titleBadge(id, '#f2a900', m)); }
   const slamIds = (c.gs || []).map(x => x[3]);
@@ -3144,8 +3144,8 @@ function cardFront(c) {
     titles.append(titleBadge(id, rimColors[place], place === 1 ? '🏆' : place ? String(place) : ''));
   }
   // Viele Abzeichen: die Reihe wird kleiner.
-  titles.style.zoom = Math.min(1, 270 / (90 + titles.childElementCount * 34));
-  box.append(el('div', 'cardhead', 'TURNIERE'), titles);
+  titles.style.zoom = Math.min(1, 270 / (titles.childElementCount * 38 || 1));
+  if (titles.childElementCount) box.append(el('div', 'cardhead', 'TURNIERE'), titles);
   // Grand Slams: Siege und Teilnahmen in eigener Reihe.
   if ((c.gs || []).length) {
     pc.classList.add('gs');
@@ -3163,33 +3163,31 @@ function cardFront(c) {
   const kings = c.kings || [];
   let headed = false;
   const badgeHead = () => { if (!headed) box.append(el('div', 'cardhead', 'ABZEICHEN')); headed = true; };
-  if ((c.wander || []).length || kings.length) {
+  if (kings.length) {
     const line = el('div', 'titles');
-    line.style.height = kings.length ? '42px' : '30px';
+    line.style.height = '42px';
     for (const year of kings) {
       const box = el('span', 'yc'), k = trophyCoin('king', '👑', 28);
       k.title = 'Grand-Slam-König ' + year;
       box.append(k, el('small', '', String(year)));
       line.append(box);
     }
-    for (const [icon, name] of c.wander || []) line.append(wanderCoin(icon, name));
-    line.style.zoom = Math.min(1, 270 / (((c.wander || []).length + kings.length) * 32));
     badgeHead();
     box.append(line);
   }
-  // Vorne höchstens drei: gewählte Jahres-Abzeichen zuerst.
-  const years = (c.vitrine || []).filter(v => (c.favs || []).includes(v[0])).slice(0, 3);
+  // Vorne höchstens fünf Favoriten: gewählte Jahres-Abzeichen zuerst.
+  const years = (c.vitrine || []).filter(v => (c.favs || []).includes(v[0])).slice(0, 5);
   const ownMedal = medalsOf(c).some(m => m.got && (c.favs || []).includes(m.d.id));
-  const front = years.length && !ownMedal ? [] : frontMedals(c).slice(0, 3 - years.length);
+  const front = years.length && !ownMedal ? [] : frontMedals(c).slice(0, 5 - years.length);
   if (front.length || years.length) {
     const line = el('div', 'titles');
-    line.style.height = '40px'; line.style.gap = '8px';
+    line.style.height = '40px'; line.style.gap = '6px';
     for (const [, icon, name, year] of years) line.append(yearCoin(icon, name, year));
     for (const m of front) line.append(coin(m, 36));
     badgeHead();
     box.append(line);
   }
-  box.append(el('div', 'gap'));
+  box.append(el('div', 'gap'), level);
   const gear = [c.dartName, c.dartWeight ? c.dartWeight + ' g' : ''].filter(x => x).join(' · ');
   for (const line of [gear && '🎯 ' + gear, c.song && '🎵 ' + c.song]) {
     if (!line) continue;
@@ -3207,12 +3205,23 @@ function cardBack(c) {
   const count = el('div', '', all.length + ' Abzeichen');
   count.style.cssText = 'font-size:13px;color:var(--a)';
   box.append(name, count);
+  if ((c.gs || []).length) {
+    pc.classList.add('gs');
+    const line = el('div', 'titles');
+    line.style.cssText = 'height:auto;gap:4px;flex-wrap:wrap;justify-content:center;margin:2px 0';
+    for (const x of c.gs) {
+      const icon = slamIcon(x[0], x[1], 40, x[2]);
+      icon.onclick = e => { e.stopPropagation(); slamInfo(x); };
+      line.append(icon);
+    }
+    box.append(el('div', 'cardhead', 'GRAND SLAMS'), line);
+  }
   // Turnier-Abzeichen wie vorne: Platz 1 bis 3 farbig, sonst blau.
   const tours = tourBadges(c, c.winIn || []);
   for (const [place, , id] of c.podium || []) if (!tours.some(x => x[0] === id)) tours.push([id, place]);
+  for (const x of c.gs || []) { const k = tours.findIndex(y => y[0] === x[3]); if (k >= 0) tours.splice(k, 1); }
   if (tours.length) {
-    const head = el('b', '', 'Turnier-Abzeichen'), line = el('div', 'titles');
-    head.style.cssText = 'display:block;font-size:13px;margin-top:4px';
+    const head = el('div', 'cardhead', 'TURNIERE'), line = el('div', 'titles');
     line.style.cssText = 'height:auto;gap:4px;flex-wrap:wrap;justify-content:center;margin:2px 0';
     for (const [id, place] of tours.slice(0, tours.length > 12 ? 11 : 12)) {
       const rank = place <= 3 ? place : 0;
@@ -3225,7 +3234,8 @@ function cardBack(c) {
     if (tours.length > 12) line.append('+' + (tours.length - 11));
     box.append(head, line);
   }
-  const heading = text => { const b = el('b', '', text); b.style.cssText = 'display:block;font-size:13px;margin-top:4px'; return b; };
+  const heading = text => { const b = el('b', '', text); b.style.cssText = 'display:block;font-size:12px;margin-top:2px'; return b; };
+  if ((c.wander || []).length || (c.wanderAll || []).length || all.length) box.append(el('div', 'cardhead', 'ABZEICHEN'));
   if ((c.wander || []).length) {
     const line = el('div', 'titles');
     line.style.cssText = 'height:auto;gap:4px;justify-content:center;margin:2px 0';
@@ -3249,7 +3259,6 @@ function cardBack(c) {
     line.style.zoom = Math.min(1, 270 / (c.wanderAll.length * 32));
     box.append(heading('All-Time'), line);
   }
-  if (tours.length || (c.wander || []).length || (c.wanderAll || []).length) box.append(heading('Abzeichen'));
   const grid = el('div', 'mg'), wide = all.length <= 12;
   // Wenige Abzeichen werden größer gezeigt; Reihen bleiben oben zusammen.
   grid.style.gridTemplateColumns = 'repeat(' + (wide ? 3 : 4) + ',1fr)';
