@@ -391,11 +391,13 @@ const petKind = {owl: ['Pfeil-Eule', '🦉'], turtle: ['Fass-Schildkröte', '�
 const bossInfo = {bull: ['Bullzahn', '100+ und 120+'], graf: ['Graf Fehlwurf', 'Checkouts'], golem: ['Deckel-Golem', 'Siege zu null'],
   krake: ['Krake Triple-20', '140+ bis 180'], busto: ['Busto', 'gewonnene Legs'], titan: ['Titan Oche (Jahres-Endboss)', 'keine']};
 let petPart = 'mine', petSeen = null, tvShow = [];
-const petsOn = () => { if (pub && pub.petsOff) return false; try { return !localStorage.getItem('nopets'); } catch (e) { return true; } };
-const bosses = () => (pub && pub.bosses) || [];
+// Vom Admin ganz abgeschaltet oder für diese Person: dann gibt es sie hier nicht.
+const petsGone = () => !!pub && !!(pub.petsOff || (!viewer && (pub.petsBlind || []).includes(me)));
+const petsOn = () => { if (petsGone()) return false; try { return !localStorage.getItem('nopets'); } catch (e) { return true; } };
+const bosses = () => (!petsGone() && pub && pub.bosses) || [];
 // Eigene Wünsche, die noch aufs Tablet warten, gelten schon.
 function petsOf(id) {
-  const p = ((pub && pub.pets) || []).find(x => x.id === id);
+  const p = !petsGone() && ((pub && pub.pets) || []).find(x => x.id === id);
   if (!p) return null;
   const sent = waiting().filter(x => x.x === 'pet' && x.p === id).pop();
   const list = p.list.map(([k, stage, level, ep, progress, text, own, , , stars, max]) =>
@@ -544,6 +546,7 @@ async function petPicture(p) {
   return canvas;
 }
 function showPets(view) {
+  if (petsGone()) return;
   if (!pub || !pub.pets) { view.append(el('p', 'muted', 'Die Dartomon (Begleiter) kommen, sobald das Tablet die neue App hat.')); return; }
   const tabs = [['mine', viewer ? '' : 'Meine'], ['album', viewer ? '' : '📖 Album'], ['others', 'Alle'], ['rank', 'Rangliste'], ['bosses', '👹 Bosse'], ['how', 'EP']].filter(t => t[1]);
   if (viewer && petPart === 'mine') petPart = 'others';
@@ -1049,7 +1052,7 @@ function render() {
     : [['home', '🏠 Start'], ['games', 'Spiele'], ['stats', 'Statistik'], ['bar', 'Theke']];
   const rest = [['pets', '🐾 Dartomon (Begleiter)'], ['medals', '🏅 Abzeichen'], ['form', '📈 Formkurve'], ['friends', 'Freundschaftsduell'], ['tours', '🎯 Turniere'], ['rank', 'Wertung'], ['cards', 'Spielerkarten'], ['past', 'Archiv'], ['fame', 'Hall of Fame']];
   if (!viewer) rest.push(['me', 'Ich'], ['tv', '📺 TV-Bild']);
-  if (pub && pub.petsOff) rest.splice(rest.findIndex(x => x[0] === 'pets'), 1);
+  if (petsGone()) rest.splice(rest.findIndex(x => x[0] === 'pets'), 1);
   if (state.leagues) rest.unshift(['league', '🏆 Liga']);
   rest.unshift(['vs', '⚔️ Duell']);
   if (liveList().length) {
@@ -1968,7 +1971,7 @@ function showHome(view, t, player) {
     box.append(el('b', '', '🐾 Deine Dartomon (Begleiter)'), petRow(me, 72, 'idle'));
     box.onclick = () => { tab = 'pets'; petPart = 'mine'; render(); window.scrollTo(0, 0); };
     view.append(box);
-  } else if (pub.pets && !pub.petsOff) {
+  } else if (pub.pets && !petsGone()) {
     const b = el('button', 'small', '🐾 Dartomon (Begleiter)');
     b.onclick = () => { tab = 'pets'; render(); window.scrollTo(0, 0); };
     view.append(b);
@@ -2266,7 +2269,7 @@ function showFame(view) {
     c.append(figImg(f.k + '1', 70), right);
     view.append(c);
   }
-  const first = ((pub && pub.mastery) || []);
+  const first = (!petsGone() && pub && pub.mastery) || [];
   if (first.length) view.append(el('h3', '', '🌟 Ruhmesplatz: zuerst Level 100'));
   for (const m of first) {
     const c = el('div', 'card goalbox'), right = el('div');
