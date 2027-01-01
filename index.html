@@ -145,8 +145,14 @@
   .pick{display:flex;flex-wrap:wrap;gap:8px}
   .pick button{padding:8px 12px;font-size:14px}
   .pick button.on{background:#2ecc71;color:#000;font-weight:800}
-  nav.main{grid-template-columns:repeat(5,1fr)}
-  nav.main button{font-size:13px;padding:12px 0}
+  nav.main{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+  nav.main button{font-size:12px;padding:8px 0}
+  nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;line-height:1.15}
+  nav button span{max-width:100%;overflow-wrap:anywhere;hyphens:manual;text-align:center}
+  nav button svg{width:40px;height:40px;flex:none}
+  nav.main button svg{width:30px;height:30px}
+  .card .sticky{background:#22272b}
+  .sticky h3{overflow-wrap:anywhere}
   nav.rest{grid-template-columns:repeat(3,1fr);background:#1d2226;border-radius:12px;padding:8px}
   details.fold{margin:6px 0}
   details.fold>summary{cursor:pointer;color:#2ecc71;font-weight:800;padding:8px 0;list-style:none}
@@ -236,6 +242,8 @@ try {
 } catch (e) {}
 if (viewer) { me = null; pin = null; tab = 'games'; }
 
+// Eigene Symbole im Menü, überall im gleichen Stil.
+const ICONS = {"home": "<path d=\"M6 23 L24 7 L42 23\" fill=\"none\" stroke=\"#e5484d\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M11 23 L24 12 L37 23 V42 H11 Z\" fill=\"#f2ead3\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"20\" y=\"29\" width=\"8\" height=\"13\" rx=\"1\" fill=\"#8a5a2b\" />", "games": "<circle cx=\"24\" cy=\"24\" r=\"19\" fill=\"#222\" stroke=\"#eee\" stroke-width=\"2\"/><circle cx=\"24\" cy=\"24\" r=\"14\" fill=\"#e5484d\" /><circle cx=\"24\" cy=\"24\" r=\"10\" fill=\"#f2ead3\" /><circle cx=\"24\" cy=\"24\" r=\"6\" fill=\"#2ecc71\" /><circle cx=\"24\" cy=\"24\" r=\"2.5\" fill=\"#e5484d\" />", "stats": "<rect x=\"7\" y=\"26\" width=\"9\" height=\"16\" rx=\"2\" fill=\"#3ba7ff\" /><rect x=\"20\" y=\"15\" width=\"9\" height=\"27\" rx=\"2\" fill=\"#2ecc71\" /><rect x=\"33\" y=\"6\" width=\"9\" height=\"36\" rx=\"2\" fill=\"#f2b632\" />", "bar": "<rect x=\"10\" y=\"14\" width=\"22\" height=\"29\" rx=\"4\" fill=\"#f2a900\" /><path d=\"M32 20 h5 a5 5 0 0 1 5 5 v6 a5 5 0 0 1 -5 5 h-5\" fill=\"none\" stroke=\"#dfe6ec\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"14\" cy=\"13\" r=\"6\" fill=\"#fff\" /><circle cx=\"22\" cy=\"10\" r=\"7\" fill=\"#fff\" /><circle cx=\"30\" cy=\"13\" r=\"6\" fill=\"#fff\" /><rect x=\"15\" y=\"21\" width=\"3\" height=\"17\" rx=\"2\" fill=\"#ffd24a\" /><rect x=\"23\" y=\"21\" width=\"3\" height=\"17\" rx=\"2\" fill=\"#ffd24a\" />", "more": "<circle cx=\"10\" cy=\"24\" r=\"5\" fill=\"#dfe6ec\" /><circle cx=\"24\" cy=\"24\" r=\"5\" fill=\"#dfe6ec\" /><circle cx=\"38\" cy=\"24\" r=\"5\" fill=\"#dfe6ec\" />", "vs": "<g transform=\"rotate(45 24 24)\"><path d=\"M24 4 L28 9 V31 H20 V9 Z\" fill=\"#dfe6ec\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"15\" y=\"31\" width=\"18\" height=\"4\" rx=\"2\" fill=\"#f2b632\" /><rect x=\"21.5\" y=\"35\" width=\"5\" height=\"9\" rx=\"2\" fill=\"#8a5a2b\" /></g><g transform=\"rotate(-45 24 24)\"><path d=\"M24 4 L28 9 V31 H20 V9 Z\" fill=\"#dfe6ec\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"15\" y=\"31\" width=\"18\" height=\"4\" rx=\"2\" fill=\"#f2b632\" /><rect x=\"21.5\" y=\"35\" width=\"5\" height=\"9\" rx=\"2\" fill=\"#8a5a2b\" /></g>", "league": "<path d=\"M14 7 H34 V19 a10 10 0 0 1 -20 0 Z\" fill=\"#f2b632\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M14 11 H7 c0 8 4 10 9 10 M34 11 h7 c0 8 -4 10 -9 10\" fill=\"none\" stroke=\"#f2b632\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"21\" y=\"28\" width=\"6\" height=\"8\" rx=\"2\" fill=\"#d99a14\" /><rect x=\"13\" y=\"36\" width=\"22\" height=\"7\" rx=\"2\" fill=\"#8a5a2b\" />", "pets": "<path d=\"M24 23 c8 0 14 9 13 15 c-1 7 -8 4 -13 4 s-12 3 -13 -4 c-1 -6 5 -15 13 -15 Z\" fill=\"#b78cff\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"9\" cy=\"21\" r=\"5\" fill=\"#b78cff\" /><circle cx=\"18\" cy=\"11\" r=\"5.5\" fill=\"#b78cff\" /><circle cx=\"30\" cy=\"11\" r=\"5.5\" fill=\"#b78cff\" /><circle cx=\"39\" cy=\"21\" r=\"5\" fill=\"#b78cff\" />", "medals": "<path d=\"M12 4 h9 l8 18 h-9 Z\" fill=\"#3ba7ff\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M36 4 h-9 l-8 18 h9 Z\" fill=\"#e5484d\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"24\" cy=\"31\" r=\"13\" fill=\"#f2b632\" /><circle cx=\"24\" cy=\"31\" r=\"9\" fill=\"#d99a14\" /><path d=\"M24 24 l2.2 4.6 5 .6 -3.7 3.5 1 5 -4.5 -2.5 -4.5 2.5 1 -5 -3.7 -3.5 5 -.6 Z\" fill=\"#fff3c4\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "form": "<path d=\"M7 7 V41 H42\" fill=\"none\" stroke=\"#8b949e\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M11 34 L20 24 L27 29 L39 12\" fill=\"none\" stroke=\"#2ecc71\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M31 11 h9 v9\" fill=\"none\" stroke=\"#2ecc71\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "friends": "<circle cx=\"15\" cy=\"11\" r=\"7\" fill=\"#ffcc99\" /><circle cx=\"33\" cy=\"11\" r=\"7\" fill=\"#e8a878\" /><path d=\"M5 43 V30 c0 -8 5 -11 11 -11 s10 5 10 11 V43 Z\" fill=\"#3ba7ff\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M43 43 V30 c0 -8 -5 -11 -11 -11 s-10 5 -10 11 V43 Z\" fill=\"#2ecc71\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M13 27 C20 36 30 35 36 29\" fill=\"none\" stroke=\"#2b86d9\" stroke-width=\"5.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M35 27 C28 40 18 39 12 33\" fill=\"none\" stroke=\"#1f9d55\" stroke-width=\"5.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"36.5\" cy=\"28.5\" r=\"3.3\" fill=\"#ffcc99\" /><circle cx=\"11.5\" cy=\"32.5\" r=\"3.3\" fill=\"#e8a878\" /><path d=\"M24 6 c-2 -4 -7 -1 -3.5 2.5 L24 12 l3.5 -3.5 c3.5 -3.5 -1.5 -6.5 -3.5 -2.5 Z\" fill=\"#e5484d\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "tours": "<path d=\"M5 9 H15 V17 H24 M5 25 H15 V17 M5 31 H15 V39 H5 M15 35 H24 V17 M24 26 H31\" fill=\"none\" stroke=\"#dfe6ec\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M31 18 H43 V25 a6 6 0 0 1 -12 0 Z\" fill=\"#f2b632\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"35\" y=\"30\" width=\"4\" height=\"6\" rx=\"2\" fill=\"#d99a14\" /><rect x=\"31\" y=\"36\" width=\"12\" height=\"4\" rx=\"2\" fill=\"#d99a14\" />", "rank": "<rect x=\"17\" y=\"20\" width=\"14\" height=\"23\" rx=\"2\" fill=\"#f2b632\" /><rect x=\"3\" y=\"28\" width=\"14\" height=\"15\" rx=\"2\" fill=\"#c7d0d8\" /><rect x=\"31\" y=\"32\" width=\"14\" height=\"11\" rx=\"2\" fill=\"#cd7f32\" /><path d=\"M24 4 l2.6 5.4 5.9 .8 -4.3 4 1.1 5.8 -5.3 -2.9 -5.3 2.9 1.1 -5.8 -4.3 -4 5.9 -.8 Z\" fill=\"#ffd54a\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "cards": "<g transform=\"rotate(-14 18 26)\"><rect x=\"8\" y=\"9\" width=\"20\" height=\"30\" rx=\"3\" fill=\"#3ba7ff\" /></g><g transform=\"rotate(9 30 25)\"><rect x=\"18\" y=\"7\" width=\"23\" height=\"34\" rx=\"3\" fill=\"#f2b632\" /><circle cx=\"29.5\" cy=\"18\" r=\"5\" fill=\"#7a4a12\" /><path d=\"M22 34 c0 -11 15 -11 15 0 Z\" fill=\"#7a4a12\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>", "past": "<rect x=\"8\" y=\"18\" width=\"32\" height=\"24\" rx=\"3\" fill=\"#b98752\" /><rect x=\"5\" y=\"9\" width=\"38\" height=\"10\" rx=\"3\" fill=\"#d6a56b\" /><rect x=\"18\" y=\"24\" width=\"12\" height=\"5\" rx=\"2\" fill=\"#5c3d1e\" />", "fame": "<path d=\"M6 36 L4 13 L15 23 L24 7 L33 23 L44 13 L42 36 Z\" fill=\"#ffd54a\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"6\" y=\"37\" width=\"36\" height=\"6\" rx=\"2\" fill=\"#d99a14\" /><circle cx=\"24\" cy=\"29\" r=\"3.5\" fill=\"#e5484d\" /><circle cx=\"13\" cy=\"30\" r=\"2.5\" fill=\"#3ba7ff\" /><circle cx=\"35\" cy=\"30\" r=\"2.5\" fill=\"#2ecc71\" />", "me": "<circle cx=\"24\" cy=\"24\" r=\"21\" fill=\"#3ba7ff\" /><circle cx=\"24\" cy=\"19\" r=\"8\" fill=\"#fff\" /><path d=\"M10 39 c2 -14 26 -14 28 0 c-7 8 -21 8 -28 0 Z\" fill=\"#fff\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "tv": "<path d=\"M15 4 L24 13 L33 4\" fill=\"none\" stroke=\"#dfe6ec\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"4\" y=\"13\" width=\"40\" height=\"28\" rx=\"5\" fill=\"#4a545e\" /><rect x=\"9\" y=\"18\" width=\"30\" height=\"18\" rx=\"2\" fill=\"#3ba7ff\" /><path d=\"M14 44 h20\" fill=\"none\" stroke=\"#4a545e\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "live": "<circle cx=\"24\" cy=\"24\" r=\"19\" fill=\"none\" stroke=\"#e5484d\" stroke-width=\"4\"/><circle cx=\"24\" cy=\"24\" r=\"10\" fill=\"#e5484d\"/>"};
 const tallies = ['s180','s170','s160','s140','s100'];
 let seen = '', entry = null, cmp = {a: null, b: null, all: false};
 const statKeys = [['avg','3-Dart-Avg'],['co','Checkout %'],['first9','Erste 9'],['until170','Bis 170'],['hco','Höchstes Finish'],['hv','Höchster Wurf'],['darts','Darts'],['s60','60+'],['s100','100+'],['s120','120+'],['s140','140+'],['s160','160+'],['s170','170+'],['s180','180']];
@@ -1130,7 +1138,49 @@ function fold(box, name) {
     }
   }
 }
+function iconButton(key, label, on) {
+  const b = el('button', on ? 'on' : '');
+  const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  icon.setAttribute('viewBox', '0 0 48 48');
+  icon.setAttribute('aria-hidden', 'true');
+  icon.innerHTML = ICONS[key] || '';
+  b.append(icon, el('span', '', label));
+  return b;
+}
 function render() {
+  draw();
+  stayAwake();
+}
+// Bildschirm bleibt an, solange Werte eingetragen werden.
+let lamp = null, lampOn = false;
+async function stayAwake() {
+  const on = !document.hidden && !!(document.querySelector('[data-eingabe]') || (tab === 'entry' && entry));
+  if (window.Wach) {
+    if (on !== lampOn) Wach.postMessage(on ? '1' : '0');
+    lampOn = on;
+    return;
+  }
+  if (!navigator.wakeLock) return;
+  try {
+    if (on && (!lamp || lamp.released)) lamp = await navigator.wakeLock.request('screen');
+    if (!on && lamp) { await lamp.release(); lamp = null; }
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { lampOn = false; stayAwake(); });
+// „Weiter“ auf der Tastatur springt ins nächste Feld.
+const fields = () => [...document.querySelectorAll('#view input[type=text]')].filter(i => i.offsetParent);
+document.addEventListener('focusin', e => {
+  if (!e.target.matches('#view input[type=text]')) return;
+  const all = fields();
+  e.target.enterKeyHint = all.indexOf(e.target) < all.length - 1 ? 'next' : 'done';
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !e.target.matches('#view input[type=text]')) return;
+  e.preventDefault();
+  const all = fields(), next = all[all.indexOf(e.target) + 1];
+  if (next) next.focus(); else e.target.blur();
+});
+function draw() {
   if (!state) return;
   $('title').textContent = state.t && !state.t.finished ? state.title : 'BassDarts';
   const view = $('view');
@@ -1146,15 +1196,15 @@ function render() {
     alertTurn(t);
   }
   const main = viewer
-    ? [['games', 'Spiele'], ['stats', 'Statistik'], ['bar', 'Theke'], ['tv', '📺 TV']]
-    : [['home', '🏠 Start'], ['games', 'Spiele'], ['stats', 'Statistik'], ['bar', 'Theke']];
-  const rest = [['pets', '🐾 Dartomon (Begleiter)'], ['medals', '🏅 Abzeichen'], ['form', '📈 Formkurve'], ['friends', 'Freundschaftsduell'], ['tours', '🎯 Turniere'], ['rank', 'Wertung'], ['cards', 'Spielerkarten'], ['past', 'Archiv'], ['fame', 'Hall of Fame']];
-  if (!viewer) rest.push(['me', 'Ich'], ['tv', '📺 TV-Bild']);
+    ? [['games', 'Spiele'], ['stats', 'Statistik'], ['bar', 'Theke'], ['tv', 'TV']]
+    : [['home', 'Start'], ['games', 'Spiele'], ['stats', 'Statistik'], ['bar', 'Theke']];
+  const rest = [['pets', 'Dartomon (Begleiter)'], ['medals', 'Abzeichen'], ['form', 'Formkurve'], ['friends', 'Freundschafts\u00adduell'], ['tours', 'Turniere'], ['rank', 'Wertung'], ['cards', 'Spielerkarten'], ['past', 'Archiv'], ['fame', 'Hall of Fame']];
+  if (!viewer) rest.push(['me', 'Ich'], ['tv', 'TV-Bild']);
   if (petsGone()) rest.splice(rest.findIndex(x => x[0] === 'pets'), 1);
-  if (state.leagues) rest.unshift(['league', '🏆 Liga']);
-  rest.unshift(['vs', '⚔️ Duell']);
+  if (state.leagues) rest.unshift(['league', 'Liga']);
+  rest.unshift(['vs', 'Duell']);
   if (liveList().length) {
-    main.unshift(['live', '🔴 Live']);
+    main.unshift(['live', 'Live']);
     // Beim Öffnen direkt ins laufende Turnier, wenn man mitspielt.
     if (!jumped && !viewer && tab === 'home' && liveList().some(l => l.part.includes(me))) tab = 'live';
     jumped = true;
@@ -1162,7 +1212,7 @@ function render() {
   if (tab === 'edit' && player) { showEdit(view, player); return; }
   if (!main.concat(rest).some(x => x[0] === tab)) tab = viewer ? 'games' : 'home';
   const button = ([key, label]) => {
-    const b = el('button', tab === key ? 'on' : '', label);
+    const b = iconButton(key, label, tab === key);
     b.onclick = () => {
       if (key === 'tv') { openTv(); return; }
       tab = key; shownCard = null; tourOpen = null; moreOpen = false; render();
@@ -1172,7 +1222,7 @@ function render() {
   const nav = el('nav', 'main');
   for (const x of main) nav.append(button(x));
   const inRest = rest.some(x => x[0] === tab);
-  const more = el('button', inRest ? 'on' : '', moreOpen ? 'Mehr ▴' : 'Mehr ▾');
+  const more = iconButton('more', moreOpen ? 'Mehr ▴' : 'Mehr ▾', inRest);
   more.onclick = () => { moreOpen = !moreOpen; render(); };
   nav.append(more);
   view.append(nav);
@@ -1184,8 +1234,6 @@ function render() {
   if (inRest) view.append(el('h2', '', rest.find(x => x[0] === tab)[1]));
   if (viewer) view.append(el('p', 'muted', '👀 Zuschauer: nur ansehen'));
   else showInvites(view);
-  // Das naechste Turnier steht nur auf der Startseite.
-  if (tab === (viewer ? 'games' : 'home')) showNext(view);
   const body = el('div');
   view.append(body);
   if (tab === 'live') showLive(body);
@@ -1209,6 +1257,8 @@ function render() {
     if (tab === 'me') { body.append(el('h2', '', player.name)); showMe(body, t); }
   }
   if (tab !== 'live' && tab !== 'vs' && tab !== 'pets') fold(body, tab);
+  // Das nächste Turnier steht nur auf der Startseite, ganz unten.
+  if (tab === (viewer ? 'games' : 'home')) showNext(view);
   addSwitch(view);
 }
 function addSwitch(view) {
@@ -1245,6 +1295,18 @@ function myCall(t) {
   return '';
 }
 const need = n => Math.floor(n / 2) + 1;
+// Werte, die so nicht sein können: nachfragen statt still speichern.
+const LIMITS = {avg: 180, first9: 180, co: 100, hco: 170, hv: 180};
+function plausible(stats, names) {
+  const odd = [];
+  for (const [i, side] of ['a', 'b'].entries()) {
+    for (const [key, label] of statKeys) {
+      const v = stats[side][key];
+      if (v > LIMITS[key]) odd.push(names[i] + ': ' + label + ' ' + String(v).replace('.', ','));
+    }
+  }
+  return !odd.length || confirm('Bitte prüfen, das kann nicht stimmen:\n\n' + odd.join('\n') + '\n\nOK = trotzdem speichern, Abbrechen = ändern');
+}
 // Auswahlfelder je Satz (ohne Saetze eine Zeile). „v“ merkt sich die Werte.
 function legFields(v, sets, bo, nameA, nameB) {
   const box = el('div');
@@ -1403,7 +1465,7 @@ function showEntry(view) {
     view.append(el('div', 'call', '✅ Gespeichert: ' + m.a + ' ' + m.la + ':' + m.lb + ' ' + m.b));
     return true;
   }
-  const names = () => { const d = el('div', 'two sticky'); d.append(el('h3', '', m.a), el('h3', '', m.b)); return d; };
+  const names = () => namesBar(m.a, m.b);
   const pair = (key, label) => { const d = el('div', 'two'); d.append(counter(0, key, label), counter(1, key, label)); return d; };
   if (m.e) entry.open = true;
   if (special(m)) view.append(badge(m));
@@ -1505,6 +1567,7 @@ async function finish() {
     alert('Es fehlen noch Pflichtfelder:\n' + missing.slice(0, 8).join('\n') + (missing.length > 8 ? '\n… und ' + (missing.length - 8) + ' weitere' : ''));
     return;
   }
+  if (!plausible(stats, [m.a, m.b])) return;
   if (!confirm('Stimmt alles?\n\n' + m.a + '  ' + la + ' : ' + lb + '  ' + m.b +
       '\n\nDanach kann nur noch der Admin etwas ändern.')) return;
   try {
@@ -2538,21 +2601,23 @@ async function checkFormScans() {
   }
 }
 function reportForm(id, g) {
+  readForms();
   const v = fval[id] = fval[id] || {legs: []};
   const sets = g.sets || 1;
   const c = el('div', 'card');
-  c.append(row(nameOf(g.a), ''), row(nameOf(g.b), ''), el('div', 'muted', modeText(sets, g.bo) + ' · Gewonnene Legs:'));
+  c.dataset.eingabe = '1';
+  c.append(namesBar(nameOf(g.a), nameOf(g.b)), el('div', 'muted', modeText(sets, g.bo) + ' · Gewonnene Legs:'));
   c.append(legFields(v.legs, sets, g.bo, nameOf(g.a), nameOf(g.b)));
   const more = el('details');
   more.append(el('summary', '', 'Werte eintragen (freiwillig)'));
   more.open = !!v.open;
-  more.ontoggle = () => { v.open = more.open; };
+  more.ontoggle = () => { v.open = more.open; keepForms(); };
   for (const [key, label] of duelKeys()) {
     const line = el('div', 'stat');
     const field = side => {
       const i = el('input');
       i.type = 'text'; i.inputMode = 'decimal'; i.value = v[side + key] || '';
-      i.oninput = () => { v[side + key] = i.value; };
+      i.oninput = () => { v[side + key] = i.value; keepForms(); };
       return i;
     };
     line.append(field('a'), el('span', '', label), field('b'));
@@ -2578,8 +2643,9 @@ function reportForm(id, g) {
         stats[side][key] = n;
       }
     }
+    if (!plausible(stats, [nameOf(g.a), nameOf(g.b)])) return;
     if (!confirm('Stimmt alles?\n\n' + nameOf(g.a) + '  ' + result.a + ' : ' + result.b + '  ' + nameOf(g.b))) return;
-    if (await friend({x: 'freport', id: id, la: result.a, lb: result.b, sl: result.sl, a: stats.a, b: stats.b, at: Date.now()})) delete fval[id];
+    if (await friend({x: 'freport', id: id, la: result.a, lb: result.b, sl: result.sl, a: stats.a, b: stats.b, at: Date.now()})) { delete fval[id]; keepForms(); }
   };
   const cancel = el('button', 'small', 'Spiel absagen');
   cancel.onclick = () => friend({x: 'fcancel', id: id});
@@ -2644,22 +2710,41 @@ function friendList(view, title, done, who) {
 // Jahresliga: eigene Spiele eintragen, auch wenn das Tablet aus ist.
 let leagueOpen = null;
 const lval = {};
+const namesBar = (a, b) => { const d = el('div', 'two sticky'); d.append(el('h3', '', a), el('h3', '', b)); return d; };
+// Angefangene Liga- und Duell-Werte bleiben auf dem Handy, auch nach dem Schließen.
+function keepForms() {
+  try { localStorage.setItem('forms', JSON.stringify({me: me, l: lval, f: fval})); } catch (e) {}
+}
+let formsRead = false;
+function readForms() {
+  if (formsRead || !me) return;
+  formsRead = true;
+  try {
+    const kept = JSON.parse(localStorage.getItem('forms') || 'null');
+    if (!kept || kept.me !== me) return;
+    for (const [into, from] of [[lval, kept.l], [fval, kept.f]]) {
+      for (const [id, v] of Object.entries(from || {})) into[id] = Object.assign(v, {nonce: null, hint: ''});
+    }
+  } catch (e) {}
+}
 function leagueForm(l, m) {
+  readForms();
   const id = l.id + '-' + m.id, sets = m.st || 1;
   const v = lval[id] = lval[id] || {legs: []};
   const c = el('div', 'card');
-  c.append(row(m.a, ''), row(m.b, ''), el('div', 'muted', modeText(sets, m.bo) + ' · Gewonnene Legs:'));
+  c.dataset.eingabe = '1';
+  c.append(namesBar(m.a, m.b), el('div', 'muted', modeText(sets, m.bo) + ' · Gewonnene Legs:'));
   c.append(legFields(v.legs, sets, m.bo, m.a, m.b));
   const more = el('details');
   more.append(el('summary', '', 'Werte eintragen (freiwillig)'));
   more.open = !!v.open;
-  more.ontoggle = () => { v.open = more.open; };
+  more.ontoggle = () => { v.open = more.open; keepForms(); };
   for (const [key, label] of statKeys) {
     const line = el('div', 'stat');
     const field = side => {
       const i = el('input');
       i.type = 'text'; i.inputMode = 'decimal'; i.value = v[side + key] || '';
-      i.oninput = () => { v[side + key] = i.value; };
+      i.oninput = () => { v[side + key] = i.value; keepForms(); };
       return i;
     };
     line.append(field('a'), el('span', '', label), field('b'));
@@ -2683,9 +2768,10 @@ function leagueForm(l, m) {
         stats[side][key] = n;
       }
     }
+    if (!plausible(stats, [m.a, m.b])) return;
     if (!confirm('Stimmt alles?\n\n' + m.a + '  ' + result.a + ' : ' + result.b + '  ' + m.b +
         '\n\nDanach kann nur noch der Admin etwas ändern.')) return;
-    if (await friend({x: 'result', t: l.id, m: m.id, la: result.a, lb: result.b, sl: result.sl, a: stats.a, b: stats.b})) delete lval[id];
+    if (await friend({x: 'result', t: l.id, m: m.id, la: result.a, lb: result.b, sl: result.sl, a: stats.a, b: stats.b})) { delete lval[id]; keepForms(); }
   };
   const names = (ids, n) => ids && ids.length === 1 ? shortNames(ids[0]) : [plain(n), ''];
   photoControls(c, 'l:' + id, file => formPhoto('l:' + id, file, names(m.pa, m.a), names(m.pb, m.b), {t: l.id, m: m.id}));
