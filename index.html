@@ -371,9 +371,10 @@ async function load() {
     }
     const open = Object.keys(pending).length > 0;
     light(locked ? 'red' : !state || open ? 'yellow' : 'green',
-      locked ? 'Tablet ist aus – Theke und Profil gehen trotzdem'
+      locked ? 'Tablet ist aus – Theke, Profil, Duelle und Dartomon-Namen gehen trotzdem'
       : !state ? 'Warte auf den Admin …'
       : open ? 'Gesendet, wartet auf das Admin-Gerät' : 'Verbunden');
+    await checkFormScans();
     if (tab === 'entry' && entry && document.querySelector('.num')) { updateEntry(); await checkScan(); }
     else if (tab === 'edit' || document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName)) { /* nicht beim Tippen neu zeichnen */ }
     else if (changed || fresh) { const y = window.scrollY; render(); window.scrollTo(0, y); }
@@ -491,7 +492,6 @@ function showBossBadges(view, id) {
   view.append(box);
 }
 async function petSave(p, names, hide) {
-  if (refuse()) return false;
   try { await post('events', {p: me, x: 'pet', n: names, hide}, true); await load(); render(); return true; }
   catch (e) { alert('Nicht gesendet. Bitte nochmal.'); return false; }
 }
@@ -1435,8 +1435,12 @@ function shrink(file, size = 2000) {
 }
 async function upload(file) {
   if (refuse()) return;
-  setHint('Foto wird hochgeladen …');
+  setHint('Foto wird ausgelesen …');
   try {
+    const m = current();
+    const names = (ids, n) => ids && ids.length === 1 ? shortNames(ids[0]) : [plain(n), ''];
+    if (m && await localScan('e:' + entry.t + ':' + entry.m, file, names(m.pa, m.a), names(m.pb, m.b))) return;
+    setHint('Foto wird hochgeladen …');
     const img = await shrink(file);
     const nonce = Date.now() + '-' + me;
     await post('photos', {p: me, t: entry.t, m: entry.m, img: img, nonce: nonce});
@@ -1456,6 +1460,9 @@ async function checkScan() {
     return;
   }
   if (!s || !entry || s.nonce !== entry.nonce) return;
+  fillEntry(s);
+}
+function fillEntry(s) {
   entry.nonce = null;
   if (s.error || !s.count) { entry.open = true; entry.hint = 'Nichts erkannt. Bitte neues Foto oder von Hand eintragen.'; render(); return; }
   for (const side of ['a', 'b']) {
@@ -2293,7 +2300,7 @@ function showFame(view) {
     view.append(c);
   }
 }
-let season = null, column = 1, rankFriends = false;
+let season = null, column = 1, duelColumn = 2, rankFriends = false;
 const fval = {};
 // Offene Freundschaftsduelle samt Eintragungen, die noch aufs Tablet warten.
 function friendlies() {
@@ -2305,7 +2312,9 @@ function friendlies() {
     if (x.x === 'fcancel') delete games[x.id];
     else if (x.x === 'fanswer' && x.p === g.b && g.st === 'invited') { x.yes ? g.st = 'accepted' : delete games[x.id]; }
     else if (x.x === 'freport' && g.st === 'accepted') {
-      done.push([nameOf(g.a), nameOf(g.b), x.la, x.lb, null, g.a, g.b]);
+      done.push([nameOf(g.a), nameOf(g.b), x.la, x.lb, null, g.a, g.b,
+        duelKeys().filter(([k]) => (x.a || {})[k] !== undefined || (x.b || {})[k] !== undefined)
+          .map(([k, label]) => [label, (x.a || {})[k] ?? '–', (x.b || {})[k] ?? '–'])]);
       delete games[x.id];
     }
   }
@@ -2333,7 +2342,82 @@ function showInvites(view) {
     view.append(c);
   }
 }
-const friendKeys = [['avg','3-Dart-Avg'],['co','Checkout %'],['hco','Höchstes Finish'],['hv','Höchster Wurf'],['darts','Darts'],['s100','100+'],['s140','140+'],['s180','180']];
+// Beim Duell kann alles eingetragen werden; in die Alltime zählt nur ein Teil (Tablet).
+const duelKeys = () => statKeys.concat([['u15','Unter 15'],['black','Miss']]);
+// Foto auslesen, gleich in allen Modi: 'd:' Duell, 'l:' Liga, 'e:' Turnierspiel.
+const plain = n => String(n).replace(/^[^\p{L}\p{N}]+/u, '');
+const scanForm = key => (key[0] === 'd' ? fval : lval)[key.slice(2)];
+// Die Android-Spieler-App liest selbst. false: dann liest das Tablet.
+async function localScan(id, file, a, b) {
+  if (!window.BassOcr) return false;
+  BassOcr.postMessage(JSON.stringify({id: id, img: await shrink(file), a: a, b: b}));
+  return true;
+}
+function formHint(key, text) {
+  const v = scanForm(key);
+  if (v) v.hint = text;
+  const h = $('hint-' + key);
+  if (h) h.textContent = text;
+}
+function scanNote(s) {
+  return 'Werte erkannt. Bitte prüfen!' + (s.found ? '' : ' Namen nicht erkannt: Seiten prüfen.') +
+    (s.la === null || s.la === undefined ? '' : ' Legs laut Foto: ' + s.la + ':' + s.lb + '.');
+}
+function fillForm(key, s) {
+  const v = scanForm(key);
+  if (!v) return;
+  if (s.error || !s.count) { v.open = true; v.hint = 'Nichts erkannt. Bitte neues Foto oder von Hand eintragen.'; render(); return; }
+  for (const side of ['a', 'b']) {
+    for (const [k] of statKeys) {
+      const x = s[side] && s[side][k];
+      v[side + k] = x === undefined ? '' : String(x).replace('.', ',');
+    }
+  }
+  v.open = true;
+  v.hint = scanNote(s);
+  render();
+}
+// Antwort der Android-Spieler-App.
+function ocrResult(s) {
+  if (s.id[0] !== 'e') fillForm(s.id, s);
+  else if (entry && s.id === 'e:' + entry.t + ':' + entry.m) fillEntry(s);
+}
+async function formPhoto(key, file, a, b, target) {
+  try {
+    formHint(key, 'Foto wird ausgelesen …');
+    if (await localScan(key, file, a, b)) return;
+    if (locked) { formHint(key, 'Tablet ist aus. Bitte von Hand eintragen.'); return; }
+    const img = await shrink(file), nonce = Date.now() + '-' + me;
+    await post('photos', Object.assign({p: me, img: img, nonce: nonce}, target));
+    Object.assign(scanForm(key), {nonce: nonce, sent: Date.now()});
+    formHint(key, 'Foto wird auf dem Admin-Gerät ausgelesen …');
+  } catch (err) { formHint(key, 'Auslesen fehlgeschlagen. Bitte nochmal.'); }
+}
+function photoControls(c, key, take) {
+  const file = el('input');
+  file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
+  file.onchange = () => { if (file.files[0]) take(file.files[0]); file.value = ''; };
+  const photo = el('button', 'go', '📷 Foto hochladen');
+  photo.onclick = () => file.click();
+  const hint = el('p', '', (scanForm(key) || {}).hint || '');
+  hint.id = 'hint-' + key;
+  c.append(file, photo, hint);
+}
+async function checkFormScans() {
+  const open = Object.keys(fval).map(id => 'd:' + id).concat(Object.keys(lval).map(id => 'l:' + id));
+  for (const key of open) {
+    const v = scanForm(key);
+    if (!v.nonce) continue;
+    const r = await fetch(base + 'scans/p' + me + '.json', {cache: 'no-store'});
+    const s = r.ok ? await r.json() : null;
+    if (!s || s.nonce !== v.nonce) {
+      if (Date.now() - v.sent > 45000) { v.nonce = null; formHint(key, 'Keine Antwort vom Tablet. Ist die App dort offen? Sonst von Hand eintragen.'); }
+      continue;
+    }
+    v.nonce = null;
+    fillForm(key, s);
+  }
+}
 function reportForm(id, g) {
   const v = fval[id] = fval[id] || {legs: []};
   const sets = g.sets || 1;
@@ -2344,7 +2428,7 @@ function reportForm(id, g) {
   more.append(el('summary', '', 'Werte eintragen (freiwillig)'));
   more.open = !!v.open;
   more.ontoggle = () => { v.open = more.open; };
-  for (const [key, label] of friendKeys) {
+  for (const [key, label] of duelKeys()) {
     const line = el('div', 'stat');
     const field = side => {
       const i = el('input');
@@ -2355,6 +2439,7 @@ function reportForm(id, g) {
     line.append(field('a'), el('span', '', label), field('b'));
     more.append(line);
   }
+  photoControls(c, 'd:' + id, file => formPhoto('d:' + id, file, shortNames(g.a), shortNames(g.b), {f: id}));
   c.append(more);
   const save = el('button', 'go', '✅ Ergebnis speichern');
   save.onclick = async () => {
@@ -2362,10 +2447,14 @@ function reportForm(id, g) {
     if (!result) { alert(scoreHelp(sets, g.bo)); return; }
     const stats = {a: {}, b: {}};
     for (const side of ['a', 'b']) {
-      for (const [key, label] of friendKeys) {
+      for (const [key, label] of duelKeys()) {
         const text = String(v[side + key] || '').trim().replace(',', '.').replace('%', '');
-        if (!text || text === '-') continue;
-        const n = Number(text);
+        if (!text || text === '-' || text === '–') continue;
+        let n = Number(text);
+        if (key === 'co' && text.includes('/')) {
+          const [hit, tries] = text.split('/').map(Number);
+          n = tries >= hit && hit >= 0 ? (tries ? Math.round(hit * 1000 / tries) / 10 : 0) : NaN;
+        }
         if (!Number.isFinite(n) || n < 0) { alert('Ungültiger Wert bei ' + label); return; }
         stats[side][key] = n;
       }
@@ -2419,9 +2508,18 @@ function friendList(view, title, done, who) {
   const list = done.concat((pub && pub.friendGames) || []).filter(g => who === null || g[5] === who || g[6] === who);
   view.append(el('h3', '', title));
   if (!list.length) view.append(el('p', 'muted', 'Noch keine.'));
-  for (const [a, b, la, lb, date] of list.slice(0, who === null ? 30 : 300)) {
+  for (const [a, b, la, lb, date, , , values] of list.slice(0, who === null ? 30 : 300)) {
     view.append(row(a + ' – ' + b, la + ':' + lb),
       el('div', 'muted', date ? date.split('-').reverse().join('.') : 'neu, noch nicht in der Statistik'));
+    if (!values || !values.length) continue;
+    const more = el('details');
+    more.append(el('summary', '', 'Alle Werte'));
+    for (const [label, x, y] of values) {
+      const line = el('div', 'stat');
+      line.append(el('b', '', String(x).replace('.', ',')), el('span', '', label), el('b', '', String(y).replace('.', ',')));
+      more.append(line);
+    }
+    view.append(more);
   }
 }
 // Jahresliga: eigene Spiele eintragen, auch wenn das Tablet aus ist.
@@ -2437,7 +2535,7 @@ function leagueForm(l, m) {
   more.append(el('summary', '', 'Werte eintragen (freiwillig)'));
   more.open = !!v.open;
   more.ontoggle = () => { v.open = more.open; };
-  for (const [key, label] of friendKeys) {
+  for (const [key, label] of statKeys) {
     const line = el('div', 'stat');
     const field = side => {
       const i = el('input');
@@ -2454,10 +2552,14 @@ function leagueForm(l, m) {
     if (!result) { alert(scoreHelp(sets, m.bo)); return; }
     const stats = {a: {}, b: {}};
     for (const side of ['a', 'b']) {
-      for (const [key, label] of friendKeys) {
+      for (const [key, label] of statKeys) {
         const text = String(v[side + key] || '').trim().replace(',', '.').replace('%', '');
-        if (!text || text === '-') continue;
-        const n = Number(text);
+        if (!text || text === '-' || text === '–') continue;
+        let n = Number(text);
+        if (key === 'co' && text.includes('/')) {
+          const [hit, tries] = text.split('/').map(Number);
+          n = tries >= hit && hit >= 0 ? (tries ? Math.round(hit * 1000 / tries) / 10 : 0) : NaN;
+        }
         if (!Number.isFinite(n) || n < 0) { alert('Ungültiger Wert bei ' + label); return; }
         stats[side][key] = n;
       }
@@ -2466,6 +2568,8 @@ function leagueForm(l, m) {
         '\n\nDanach kann nur noch der Admin etwas ändern.')) return;
     if (await friend({x: 'result', t: l.id, m: m.id, la: result.a, lb: result.b, sl: result.sl, a: stats.a, b: stats.b})) delete lval[id];
   };
+  const names = (ids, n) => ids && ids.length === 1 ? shortNames(ids[0]) : [plain(n), ''];
+  photoControls(c, 'l:' + id, file => formPhoto('l:' + id, file, names(m.pa, m.a), names(m.pb, m.b), {t: l.id, m: m.id}));
   c.append(more, save);
   return c;
 }
@@ -2618,10 +2722,11 @@ function showRank(view) {
   }
   view.append(two);
   const all = (rankFriends ? pub && pub.friends : state.all) || {columns: state.all.columns, players: []};
-  view.append(picker(all.columns.map((c, i) => [i, c]), column, v => { column = v; }));
+  const shownColumn = Math.min(rankFriends ? duelColumn : column, all.columns.length - 1);
+  view.append(picker(all.columns.map((c, i) => [i, c]), shownColumn, v => { rankFriends ? duelColumn = v : column = v; }));
   const value = v => parseFloat(String(v).replace('≈', '').replace(',', '.')) || 0;
-  all.players.filter(p => value(p.v[column]) > 0).sort((a, b) => value(b.v[column]) - value(a.v[column]))
-    .forEach((p, i) => view.append(row((i + 1) + '. ' + p.name, p.v[column])));
+  all.players.filter(p => value(p.v[shownColumn]) > 0).sort((a, b) => value(b.v[shownColumn]) - value(a.v[shownColumn]))
+    .forEach((p, i) => view.append(row((i + 1) + '. ' + p.name, p.v[shownColumn])));
   medalRank(view);
   ranking(view, '🍺 Theke Alltime', points(true));
 }
