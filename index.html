@@ -2398,6 +2398,12 @@ function cardFront(c) {
     avg.append(t);
   }
   if (c.avgAll !== null && c.avgAll !== undefined) avg.append(el('span', '', 'Gesamt ' + one(c.avgAll)));
+  if (c.merit) {
+    const head = el('i', '', 'ORDER OF\nMERIT'), place = el('b', '', 'Platz ' + c.merit);
+    head.style.cssText = 'margin-top:6px;white-space:pre-line;line-height:1.15;letter-spacing:0;font-size:8.5px';
+    place.style.fontSize = '15px';
+    avg.append(head, place);
+  }
   top.append(ring, avg);
   const logo = logoImage(c.logo);
   if (logo) { logo.className = 'logo'; top.append(logo); }
@@ -2747,6 +2753,7 @@ function showHistory(view, who) {
     const date = h.date.split('-').reverse().join('.');
     d.append(el('summary', '', h.name + ' · ' + date + (who === null ? '' : ' · ' + h.places[who])),
       el('div', 'muted', '🏆 ' + h.champion));
+    totalsBlock(d, h.totals, 'past' + h.id);
     for (const m of h.matches) {
       if (who !== null && !m.pa.includes(who) && !m.pb.includes(who)) continue;
       d.append(row(m.a + ' – ' + m.b, m.la + ':' + m.lb));
@@ -2837,10 +2844,19 @@ function tappable(node, name) {
 }
 const recordKeys = [['Ø Avg', 'Bester Average'], ['High Finish', 'Höchstes Finish'], ['180', 'Meiste 180er'], ['Höchster Wurf', 'Höchster Wurf']];
 const sortBy = {};
+// Gesamtübersicht aller Spieler zusammen.
+function totalsBlock(box, totals, key) {
+  if (!totals) return;
+  const d = keep(el('details', 'card'), 'totals|' + key, true);
+  d.append(el('summary', '', '👥 Alle zusammen'));
+  for (const [label, value] of totals) d.append(row(label, value));
+  box.append(d);
+}
 // Rekorde, sortierbare Rangliste und alle Werte je Spieler.
 function sectionBody(box, x, columns) {
   const players = x.players || [];
   if (!players.length) { box.append(el('p', 'muted', 'Noch keine beendeten Spiele.')); return; }
+  totalsBlock(box, x.totals, x.key);
   for (const [column, label] of recordKeys) {
     const i = columns.indexOf(column);
     const best = players.filter(p => number(p.v[i]) > 0).sort((a, b) => number(b.v[i]) - number(a.v[i]))[0];
