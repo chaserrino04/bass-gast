@@ -756,7 +756,22 @@ function petSlides(slide, t) {
     });
   }
 }
+// Eintragen darf nur, wer in einem laufenden Turnier mitspielt ({t: Nummer}),
+// danach bis zur Schließzeit nur für All-Time ({until: Zeit}). Die Jahresliga
+// zählt nicht. null = Theke zu.
+function thekeGate() {
+  if (viewer || !me) return null;
+  const l = liveList().filter(l => l.part.includes(me));
+  if (l.length) return {t: (l.find(x => x.id === liveId) || l[0]).id};
+  const a = state.after;
+  if (a && a.part.includes(me) && Date.now() < a.until) return {until: a.until, name: a.name};
+  // Ohne Turnier vom Admin freigeschaltet, z. B. für einen Geburtstag.
+  const p = state.party;
+  return p && p.part.includes(me) && Date.now() < p.until ? {until: p.until, name: p.name, party: true} : null;
+}
 async function send(key, n, at, t) {
+  // Zurücknehmen geht immer, es zählt der Zeitpunkt der Eintragung.
+  if (n > 0 && !thekeGate()) { render(); $('status').textContent = '🔒 Die Theke ist zu.'; return; }
   $('status').textContent = 'Sende …';
   const time = at || Date.now();
   try {
@@ -997,9 +1012,26 @@ function checkLeader() {
   }
 }
 function showBar(view) {
+  const gate = thekeGate();
+  if (!gate) {
+    const c = el('div', 'card');
+    c.append(el('b', '', '🔒 Die Theke ist zu'),
+      el('div', 'muted', 'Sie öffnet, wenn du in einem laufenden Turnier dabei bist oder wenn sie für einen Abend freigeschaltet wird.'));
+    view.append(c);
+    undoButton(view);
+    myDrinks(view);
+    return;
+  }
+  if (gate.t && liveList().length) {
+    const l = liveList().find(x => x.id === gate.t);
+    view.append(el('p', 'muted', l.name + ': zählt fürs Turnier und für All-Time.'));
+    drinkButtons(view, l);
+    myDrinks(view);
+    return;
+  }
+  const until = new Date(gate.until).toLocaleTimeString('de-DE', {hour: 'numeric', minute: '2-digit'});
+  view.append(el('p', 'muted', (gate.party ? '🎉 ' + gate.name + ': zählt für All-Time. Offen bis ' : '🏁 ' + gate.name + ' ist beendet: zählt nur noch für All-Time. Offen bis ') + until + ' Uhr.'));
   againButton(view);
-  const inTour = state.tour && state.theke && state.theke.part.includes(me);
-  view.append(el('p', 'muted', inTour ? 'Zählt fürs Turnier und für Alltime.' : 'Zählt für die Alltime-Wertung.'));
   const grid = el('div', 'grid');
   const counts = state.counts['p' + me] || [];
   state.items.forEach((item, i) => {
