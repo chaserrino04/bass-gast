@@ -49,6 +49,7 @@
   #tv h2{color:#2ecc71;margin:0 0 2vmin;font-size:1.7em;text-align:center}
   #tv .row{padding:1vmin 0;font-size:1.25em}
   #tv .card{font-size:1.15em}
+  #tvpets{position:fixed;left:10px;bottom:10px;padding:10px 16px;opacity:.85;z-index:11}
   #tvclose{position:fixed;right:10px;bottom:10px;padding:10px 16px;opacity:.7;z-index:11}
   .chips{margin:4px 0}
   .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -57,6 +58,51 @@
   .medal{background:#22272b;border:2px solid #3a4248;border-radius:12px;padding:10px;text-align:center;font-size:30px}
   .medal div{font-size:13px;font-weight:700}
   .medal.off{filter:grayscale(1);opacity:.55}
+  .ehead{background:linear-gradient(135deg,#1e3a2c,#1b2024 70%);border:1px solid #2ecc71;border-radius:14px;padding:10px;text-align:center}
+  .escore{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+  .escore .nm{overflow-wrap:anywhere;font-size:17px}
+  .big0{font-size:46px;font-weight:900;line-height:1}
+  .esets{font-size:17px;font-weight:800;color:#ffc94a;margin:4px 0}
+  .etabs{margin:8px 0}
+  .legbtn{font-size:24px!important;padding:20px 4px!important}
+  .stab{width:100%;border-collapse:collapse;text-align:center}
+  .stab th{color:#999;font-size:12px}.stab td{padding:5px;border-top:1px solid #2b3136;font-weight:800}
+  .stab tr.run td{background:#1e8e4e55}
+  button.tap2{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;padding:14px 4px}
+  .tap2 b{font-size:40px;line-height:1}
+  .tap2 i{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900}
+  .tap2 i.u15{background:#ffd54a;color:#111}.tap2 i.u15::after{content:'15↓';font-size:16px}
+  .tap2 i.miss{background:#111;border:3px solid #555;color:#e5484d}.tap2 i.miss::after{content:'✕';font-size:26px}
+  .flash{animation:flash .45s}
+  @keyframes flash{0%{background:#fff;transform:scale(.95)}100%{transform:none}}
+  input[type=text].miss{border:2px solid #ffd54a;background:#4a3d0a}
+  .ctable{margin:10px 0}
+  .chead{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:12px 12px 0 0;font-style:italic;text-transform:uppercase;letter-spacing:.06em;background:linear-gradient(100deg,#2ecc71,#12804a 60%,#1b2126 60.5%)}
+  .chead small{font-size:10px;font-weight:900;color:#fffb}
+  .crow{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-top:5px;padding:7px 8px;border-radius:10px;border-left:6px solid var(--c);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 28%,#1b2126),#1b2126 60%)}
+  .crow.own{background:#1e5c3a;box-shadow:0 0 10px #2ecc7188}
+  .crank{width:22px;text-align:center;font-weight:900;font-size:19px}.crank.r1{color:#ffc94a}.crank.r2{color:#c7d0d8}.crank.r3{color:#d08a52}
+  .crank small{display:block;font-size:10px}.crank .up{color:#2ecc71}.crank .down{color:#e5484d}
+  .cav{width:38px;height:38px;flex:none;border-radius:50%;border:2px solid var(--c);box-shadow:0 0 9px var(--c);display:flex;align-items:center;justify-content:center;font-weight:900;overflow:hidden}
+  .cav img{width:100%;height:100%;object-fit:cover}
+  .cmid{flex:1;min-width:0}.cmid>b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cmid>small{display:block;color:#999;font-size:11px}
+  .cform{display:flex;gap:3px;align-items:center;font-size:12px;color:#aaa}.cform i{width:14px;height:14px;border-radius:3px;background:#666;color:#fff;font-style:normal;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center}
+  .cform i.w{background:#1e8e4e}.cform i.l{background:#b3373b}.cform span{margin-left:4px}
+  .cpts{min-width:34px;padding:5px 4px;border-radius:6px;background:#fff;color:#10151a;font-weight:900;font-size:20px;text-align:center}
+  .chint{flex-basis:100%;font-size:13px;font-weight:800;color:#ffc94a}
+  .cut{display:flex;align-items:center;gap:8px;color:#2ecc71;font-size:11px;font-weight:900;margin:6px 0 1px}
+  .cut::before,.cut::after{content:'';flex:1;height:2px;background:#2ecc71;box-shadow:0 0 8px #2ecc71}
+  .cut::before{content:''}
+  .strip{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px;margin:10px 0}
+  .strip button{padding:10px 2px;font-size:12px;font-weight:800}.strip button.on{background:#2ecc71;color:#000}
+  .best{display:grid;grid-template-columns:1fr 1fr;gap:8px}.best .tile span{display:block}
+  .dtab{font-size:14px}.dtab td:first-child,.dtab th:first-child{text-align:left;padding-left:2px}.dtab th.g{font-size:17px}.dtab td.sum{color:#ffc94a;font-size:17px}
+  .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0}
+  .dcard{position:relative;text-align:center;padding:10px;border:2px solid var(--c);border-radius:18px;cursor:pointer;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 38%,#14191d),#14191d 75%);box-shadow:0 0 12px color-mix(in srgb,var(--c) 55%,transparent);overflow:hidden}
+  .dcard.on{box-shadow:0 0 0 3px #fff}
+  .dcard img{max-width:100%}.dcard b{display:block;font-size:13px;font-style:italic;text-transform:uppercase}.dcard small{color:#93a0a9;font-size:11px;display:block}
+  .dcard .lv{position:absolute;z-index:1;top:8px;left:8px;background:#fff;color:#10151a;border-radius:7px;font-style:normal;font-size:11px;font-weight:900;padding:2px 7px}
+  .lname{font-size:21px;font-weight:900;margin:8px 0}
   .bar{height:8px;background:#3a4248;border-radius:4px;margin-top:6px;overflow:hidden}
   .bar i{display:block;height:8px;background:#2ecc71}
   .last{display:flex;gap:10px;justify-content:center;margin:8px 0}
@@ -162,6 +208,22 @@
   details.h2>summary{font-size:21px}
   details.h3>summary{font-size:17px}
   details.sec{background:#1d2226;border-radius:12px;padding:4px 12px}
+  details.fold{background:#1d2226;border:1px solid #2c3339;border-radius:14px;padding:2px 12px;margin:9px 0}
+  details.fold[open]{padding-bottom:10px}
+  details.fold>summary{display:flex;align-items:center;gap:10px;color:#fff;padding:12px 0;font-size:17px}
+  details.fold>summary::before,details.fold[open]>summary::before{content:none}
+  details.fold>summary::after{content:'›';margin-left:auto;font-size:24px;color:#7d8a93;line-height:1;transition:transform .15s}
+  details.fold[open]>summary::after{transform:rotate(90deg)}
+  .sym{font-style:normal;width:38px;height:38px;flex:none;border-radius:11px;background:#2b3238;display:flex;align-items:center;justify-content:center;font-size:21px}
+  .ttl{min-width:0;flex:1}
+  .pill{font-style:normal;background:#2ecc71;color:#06220f;border-radius:20px;padding:1px 10px;font-size:13px}
+  details.fold details.fold{background:#252b30}
+  .card{border:1px solid #2c3339;border-radius:14px}
+  .ban{background:linear-gradient(100deg,var(--c),color-mix(in srgb,var(--c) 55%,#000) 60%,#1b2126 60.5%);padding:12px 14px;border-radius:14px;font-size:21px;font-weight:900;font-style:italic;letter-spacing:.06em;text-transform:uppercase;margin:0 0 9px}
+  .mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+  .mtile{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;background:#252b30;border-radius:12px;padding:10px 4px;cursor:pointer}
+  .mtile b{font-size:12px;overflow-wrap:anywhere}.mtile small{color:#999;font-size:11px}
+  .row{align-items:center}
   details.sec>summary .muted{display:block;font-weight:400;margin-left:18px}
   .tap{cursor:pointer}
   .wide{overflow-x:auto;margin:8px 0;-webkit-overflow-scrolling:touch}
@@ -243,10 +305,10 @@ try {
 if (viewer) { me = null; pin = null; tab = 'games'; }
 
 // Eigene Symbole im Menü, überall im gleichen Stil.
-const ICONS = {"home": "<path d=\"M6 23 L24 7 L42 23\" fill=\"none\" stroke=\"#e5484d\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M11 23 L24 12 L37 23 V42 H11 Z\" fill=\"#f2ead3\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"20\" y=\"29\" width=\"8\" height=\"13\" rx=\"1\" fill=\"#8a5a2b\" />", "games": "<circle cx=\"24\" cy=\"24\" r=\"19\" fill=\"#222\" stroke=\"#eee\" stroke-width=\"2\"/><circle cx=\"24\" cy=\"24\" r=\"14\" fill=\"#e5484d\" /><circle cx=\"24\" cy=\"24\" r=\"10\" fill=\"#f2ead3\" /><circle cx=\"24\" cy=\"24\" r=\"6\" fill=\"#2ecc71\" /><circle cx=\"24\" cy=\"24\" r=\"2.5\" fill=\"#e5484d\" />", "stats": "<rect x=\"7\" y=\"26\" width=\"9\" height=\"16\" rx=\"2\" fill=\"#3ba7ff\" /><rect x=\"20\" y=\"15\" width=\"9\" height=\"27\" rx=\"2\" fill=\"#2ecc71\" /><rect x=\"33\" y=\"6\" width=\"9\" height=\"36\" rx=\"2\" fill=\"#f2b632\" />", "bar": "<rect x=\"10\" y=\"14\" width=\"22\" height=\"29\" rx=\"4\" fill=\"#f2a900\" /><path d=\"M32 20 h5 a5 5 0 0 1 5 5 v6 a5 5 0 0 1 -5 5 h-5\" fill=\"none\" stroke=\"#dfe6ec\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"14\" cy=\"13\" r=\"6\" fill=\"#fff\" /><circle cx=\"22\" cy=\"10\" r=\"7\" fill=\"#fff\" /><circle cx=\"30\" cy=\"13\" r=\"6\" fill=\"#fff\" /><rect x=\"15\" y=\"21\" width=\"3\" height=\"17\" rx=\"2\" fill=\"#ffd24a\" /><rect x=\"23\" y=\"21\" width=\"3\" height=\"17\" rx=\"2\" fill=\"#ffd24a\" />", "more": "<circle cx=\"10\" cy=\"24\" r=\"5\" fill=\"#dfe6ec\" /><circle cx=\"24\" cy=\"24\" r=\"5\" fill=\"#dfe6ec\" /><circle cx=\"38\" cy=\"24\" r=\"5\" fill=\"#dfe6ec\" />", "vs": "<g transform=\"rotate(45 24 24)\"><path d=\"M24 4 L28 9 V31 H20 V9 Z\" fill=\"#dfe6ec\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"15\" y=\"31\" width=\"18\" height=\"4\" rx=\"2\" fill=\"#f2b632\" /><rect x=\"21.5\" y=\"35\" width=\"5\" height=\"9\" rx=\"2\" fill=\"#8a5a2b\" /></g><g transform=\"rotate(-45 24 24)\"><path d=\"M24 4 L28 9 V31 H20 V9 Z\" fill=\"#dfe6ec\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"15\" y=\"31\" width=\"18\" height=\"4\" rx=\"2\" fill=\"#f2b632\" /><rect x=\"21.5\" y=\"35\" width=\"5\" height=\"9\" rx=\"2\" fill=\"#8a5a2b\" /></g>", "league": "<path d=\"M14 7 H34 V19 a10 10 0 0 1 -20 0 Z\" fill=\"#f2b632\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M14 11 H7 c0 8 4 10 9 10 M34 11 h7 c0 8 -4 10 -9 10\" fill=\"none\" stroke=\"#f2b632\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"21\" y=\"28\" width=\"6\" height=\"8\" rx=\"2\" fill=\"#d99a14\" /><rect x=\"13\" y=\"36\" width=\"22\" height=\"7\" rx=\"2\" fill=\"#8a5a2b\" />", "pets": "<path d=\"M24 23 c8 0 14 9 13 15 c-1 7 -8 4 -13 4 s-12 3 -13 -4 c-1 -6 5 -15 13 -15 Z\" fill=\"#b78cff\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"9\" cy=\"21\" r=\"5\" fill=\"#b78cff\" /><circle cx=\"18\" cy=\"11\" r=\"5.5\" fill=\"#b78cff\" /><circle cx=\"30\" cy=\"11\" r=\"5.5\" fill=\"#b78cff\" /><circle cx=\"39\" cy=\"21\" r=\"5\" fill=\"#b78cff\" />", "medals": "<path d=\"M12 4 h9 l8 18 h-9 Z\" fill=\"#3ba7ff\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M36 4 h-9 l-8 18 h9 Z\" fill=\"#e5484d\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"24\" cy=\"31\" r=\"13\" fill=\"#f2b632\" /><circle cx=\"24\" cy=\"31\" r=\"9\" fill=\"#d99a14\" /><path d=\"M24 24 l2.2 4.6 5 .6 -3.7 3.5 1 5 -4.5 -2.5 -4.5 2.5 1 -5 -3.7 -3.5 5 -.6 Z\" fill=\"#fff3c4\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "form": "<path d=\"M7 7 V41 H42\" fill=\"none\" stroke=\"#8b949e\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M11 34 L20 24 L27 29 L39 12\" fill=\"none\" stroke=\"#2ecc71\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M31 11 h9 v9\" fill=\"none\" stroke=\"#2ecc71\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "friends": "<circle cx=\"15\" cy=\"11\" r=\"7\" fill=\"#ffcc99\" /><circle cx=\"33\" cy=\"11\" r=\"7\" fill=\"#e8a878\" /><path d=\"M5 43 V30 c0 -8 5 -11 11 -11 s10 5 10 11 V43 Z\" fill=\"#3ba7ff\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M43 43 V30 c0 -8 -5 -11 -11 -11 s-10 5 -10 11 V43 Z\" fill=\"#2ecc71\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M13 27 C20 36 30 35 36 29\" fill=\"none\" stroke=\"#2b86d9\" stroke-width=\"5.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M35 27 C28 40 18 39 12 33\" fill=\"none\" stroke=\"#1f9d55\" stroke-width=\"5.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"36.5\" cy=\"28.5\" r=\"3.3\" fill=\"#ffcc99\" /><circle cx=\"11.5\" cy=\"32.5\" r=\"3.3\" fill=\"#e8a878\" /><path d=\"M24 6 c-2 -4 -7 -1 -3.5 2.5 L24 12 l3.5 -3.5 c3.5 -3.5 -1.5 -6.5 -3.5 -2.5 Z\" fill=\"#e5484d\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "tours": "<path d=\"M5 9 H15 V17 H24 M5 25 H15 V17 M5 31 H15 V39 H5 M15 35 H24 V17 M24 26 H31\" fill=\"none\" stroke=\"#dfe6ec\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M31 18 H43 V25 a6 6 0 0 1 -12 0 Z\" fill=\"#f2b632\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"35\" y=\"30\" width=\"4\" height=\"6\" rx=\"2\" fill=\"#d99a14\" /><rect x=\"31\" y=\"36\" width=\"12\" height=\"4\" rx=\"2\" fill=\"#d99a14\" />", "rank": "<rect x=\"17\" y=\"20\" width=\"14\" height=\"23\" rx=\"2\" fill=\"#f2b632\" /><rect x=\"3\" y=\"28\" width=\"14\" height=\"15\" rx=\"2\" fill=\"#c7d0d8\" /><rect x=\"31\" y=\"32\" width=\"14\" height=\"11\" rx=\"2\" fill=\"#cd7f32\" /><path d=\"M24 4 l2.6 5.4 5.9 .8 -4.3 4 1.1 5.8 -5.3 -2.9 -5.3 2.9 1.1 -5.8 -4.3 -4 5.9 -.8 Z\" fill=\"#ffd54a\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "cards": "<g transform=\"rotate(-14 18 26)\"><rect x=\"8\" y=\"9\" width=\"20\" height=\"30\" rx=\"3\" fill=\"#3ba7ff\" /></g><g transform=\"rotate(9 30 25)\"><rect x=\"18\" y=\"7\" width=\"23\" height=\"34\" rx=\"3\" fill=\"#f2b632\" /><circle cx=\"29.5\" cy=\"18\" r=\"5\" fill=\"#7a4a12\" /><path d=\"M22 34 c0 -11 15 -11 15 0 Z\" fill=\"#7a4a12\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>", "past": "<rect x=\"8\" y=\"18\" width=\"32\" height=\"24\" rx=\"3\" fill=\"#b98752\" /><rect x=\"5\" y=\"9\" width=\"38\" height=\"10\" rx=\"3\" fill=\"#d6a56b\" /><rect x=\"18\" y=\"24\" width=\"12\" height=\"5\" rx=\"2\" fill=\"#5c3d1e\" />", "fame": "<path d=\"M6 36 L4 13 L15 23 L24 7 L33 23 L44 13 L42 36 Z\" fill=\"#ffd54a\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"6\" y=\"37\" width=\"36\" height=\"6\" rx=\"2\" fill=\"#d99a14\" /><circle cx=\"24\" cy=\"29\" r=\"3.5\" fill=\"#e5484d\" /><circle cx=\"13\" cy=\"30\" r=\"2.5\" fill=\"#3ba7ff\" /><circle cx=\"35\" cy=\"30\" r=\"2.5\" fill=\"#2ecc71\" />", "me": "<circle cx=\"24\" cy=\"24\" r=\"21\" fill=\"#3ba7ff\" /><circle cx=\"24\" cy=\"19\" r=\"8\" fill=\"#fff\" /><path d=\"M10 39 c2 -14 26 -14 28 0 c-7 8 -21 8 -28 0 Z\" fill=\"#fff\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "tv": "<path d=\"M15 4 L24 13 L33 4\" fill=\"none\" stroke=\"#dfe6ec\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"4\" y=\"13\" width=\"40\" height=\"28\" rx=\"5\" fill=\"#4a545e\" /><rect x=\"9\" y=\"18\" width=\"30\" height=\"18\" rx=\"2\" fill=\"#3ba7ff\" /><path d=\"M14 44 h20\" fill=\"none\" stroke=\"#4a545e\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "live": "<circle cx=\"24\" cy=\"24\" r=\"19\" fill=\"none\" stroke=\"#e5484d\" stroke-width=\"4\"/><circle cx=\"24\" cy=\"24\" r=\"10\" fill=\"#e5484d\"/>"};
-const tallies = ['s180','s170','s160','s140','s100'];
+const ICONS = {"home": "<path d=\"M6 23 L24 7 L42 23\" fill=\"none\" stroke=\"#e5484d\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M11 23 L24 12 L37 23 V42 H11 Z\" fill=\"#f2ead3\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"20\" y=\"29\" width=\"8\" height=\"13\" rx=\"1\" fill=\"#8a5a2b\" />", "games": "<circle cx=\"24\" cy=\"24\" r=\"19\" fill=\"#222\" stroke=\"#eee\" stroke-width=\"2\"/><circle cx=\"24\" cy=\"24\" r=\"14\" fill=\"#e5484d\" /><circle cx=\"24\" cy=\"24\" r=\"10\" fill=\"#f2ead3\" /><circle cx=\"24\" cy=\"24\" r=\"6\" fill=\"#2ecc71\" /><circle cx=\"24\" cy=\"24\" r=\"2.5\" fill=\"#e5484d\" />", "stats": "<rect x=\"7\" y=\"26\" width=\"9\" height=\"16\" rx=\"2\" fill=\"#3ba7ff\" /><rect x=\"20\" y=\"15\" width=\"9\" height=\"27\" rx=\"2\" fill=\"#2ecc71\" /><rect x=\"33\" y=\"6\" width=\"9\" height=\"36\" rx=\"2\" fill=\"#f2b632\" />", "bar": "<rect x=\"10\" y=\"14\" width=\"22\" height=\"29\" rx=\"4\" fill=\"#f2a900\" /><path d=\"M32 20 h5 a5 5 0 0 1 5 5 v6 a5 5 0 0 1 -5 5 h-5\" fill=\"none\" stroke=\"#dfe6ec\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"14\" cy=\"13\" r=\"6\" fill=\"#fff\" /><circle cx=\"22\" cy=\"10\" r=\"7\" fill=\"#fff\" /><circle cx=\"30\" cy=\"13\" r=\"6\" fill=\"#fff\" /><rect x=\"15\" y=\"21\" width=\"3\" height=\"17\" rx=\"2\" fill=\"#ffd24a\" /><rect x=\"23\" y=\"21\" width=\"3\" height=\"17\" rx=\"2\" fill=\"#ffd24a\" />", "more": "<circle cx=\"10\" cy=\"24\" r=\"5\" fill=\"#dfe6ec\" /><circle cx=\"24\" cy=\"24\" r=\"5\" fill=\"#dfe6ec\" /><circle cx=\"38\" cy=\"24\" r=\"5\" fill=\"#dfe6ec\" />", "vs": "<rect x=\"3\" y=\"9\" width=\"18\" height=\"30\" rx=\"3\" fill=\"#3ba7ff\" transform=\"rotate(-8 12 24)\"/><rect x=\"27\" y=\"9\" width=\"18\" height=\"30\" rx=\"3\" fill=\"#f2b632\" transform=\"rotate(8 36 24)\"/><circle cx=\"12\" cy=\"19\" r=\"4\" fill=\"#fff\"/><circle cx=\"36\" cy=\"19\" r=\"4\" fill=\"#fff\"/><circle cx=\"24\" cy=\"27\" r=\"11\" fill=\"#e5484d\" stroke=\"#fff\" stroke-width=\"2\"/><text x=\"24\" y=\"31.5\" font-size=\"12\" font-weight=\"900\" font-family=\"sans-serif\" text-anchor=\"middle\" fill=\"#fff\">VS</text>", "league": "<path d=\"M14 7 H34 V19 a10 10 0 0 1 -20 0 Z\" fill=\"#f2b632\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M14 11 H7 c0 8 4 10 9 10 M34 11 h7 c0 8 -4 10 -9 10\" fill=\"none\" stroke=\"#f2b632\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"21\" y=\"28\" width=\"6\" height=\"8\" rx=\"2\" fill=\"#d99a14\" /><rect x=\"13\" y=\"36\" width=\"22\" height=\"7\" rx=\"2\" fill=\"#8a5a2b\" />", "pets": "<path d=\"M24 23 c8 0 14 9 13 15 c-1 7 -8 4 -13 4 s-12 3 -13 -4 c-1 -6 5 -15 13 -15 Z\" fill=\"#b78cff\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"9\" cy=\"21\" r=\"5\" fill=\"#b78cff\" /><circle cx=\"18\" cy=\"11\" r=\"5.5\" fill=\"#b78cff\" /><circle cx=\"30\" cy=\"11\" r=\"5.5\" fill=\"#b78cff\" /><circle cx=\"39\" cy=\"21\" r=\"5\" fill=\"#b78cff\" />", "medals": "<path d=\"M12 4 h9 l8 18 h-9 Z\" fill=\"#3ba7ff\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M36 4 h-9 l-8 18 h9 Z\" fill=\"#e5484d\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"24\" cy=\"31\" r=\"13\" fill=\"#f2b632\" /><circle cx=\"24\" cy=\"31\" r=\"9\" fill=\"#d99a14\" /><path d=\"M24 24 l2.2 4.6 5 .6 -3.7 3.5 1 5 -4.5 -2.5 -4.5 2.5 1 -5 -3.7 -3.5 5 -.6 Z\" fill=\"#fff3c4\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "form": "<path d=\"M7 7 V41 H42\" fill=\"none\" stroke=\"#8b949e\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M11 34 L20 24 L27 29 L39 12\" fill=\"none\" stroke=\"#2ecc71\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M31 11 h9 v9\" fill=\"none\" stroke=\"#2ecc71\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "friends": "<circle cx=\"15\" cy=\"11\" r=\"7\" fill=\"#ffcc99\" /><circle cx=\"33\" cy=\"11\" r=\"7\" fill=\"#e8a878\" /><path d=\"M5 43 V30 c0 -8 5 -11 11 -11 s10 5 10 11 V43 Z\" fill=\"#3ba7ff\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M43 43 V30 c0 -8 -5 -11 -11 -11 s-10 5 -10 11 V43 Z\" fill=\"#2ecc71\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M13 27 C20 36 30 35 36 29\" fill=\"none\" stroke=\"#2b86d9\" stroke-width=\"5.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M35 27 C28 40 18 39 12 33\" fill=\"none\" stroke=\"#1f9d55\" stroke-width=\"5.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"36.5\" cy=\"28.5\" r=\"3.3\" fill=\"#ffcc99\" /><circle cx=\"11.5\" cy=\"32.5\" r=\"3.3\" fill=\"#e8a878\" /><path d=\"M24 6 c-2 -4 -7 -1 -3.5 2.5 L24 12 l3.5 -3.5 c3.5 -3.5 -1.5 -6.5 -3.5 -2.5 Z\" fill=\"#e5484d\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "tours": "<path d=\"M5 9 H15 V17 H24 M5 25 H15 V17 M5 31 H15 V39 H5 M15 35 H24 V17 M24 26 H31\" fill=\"none\" stroke=\"#dfe6ec\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M31 18 H43 V25 a6 6 0 0 1 -12 0 Z\" fill=\"#f2b632\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"35\" y=\"30\" width=\"4\" height=\"6\" rx=\"2\" fill=\"#d99a14\" /><rect x=\"31\" y=\"36\" width=\"12\" height=\"4\" rx=\"2\" fill=\"#d99a14\" />", "rank": "<rect x=\"17\" y=\"20\" width=\"14\" height=\"23\" rx=\"2\" fill=\"#f2b632\" /><rect x=\"3\" y=\"28\" width=\"14\" height=\"15\" rx=\"2\" fill=\"#c7d0d8\" /><rect x=\"31\" y=\"32\" width=\"14\" height=\"11\" rx=\"2\" fill=\"#cd7f32\" /><path d=\"M24 4 l2.6 5.4 5.9 .8 -4.3 4 1.1 5.8 -5.3 -2.9 -5.3 2.9 1.1 -5.8 -4.3 -4 5.9 -.8 Z\" fill=\"#ffd54a\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "cards": "<g transform=\"rotate(-14 18 26)\"><rect x=\"8\" y=\"9\" width=\"20\" height=\"30\" rx=\"3\" fill=\"#3ba7ff\" /></g><g transform=\"rotate(9 30 25)\"><rect x=\"18\" y=\"7\" width=\"23\" height=\"34\" rx=\"3\" fill=\"#f2b632\" /><circle cx=\"29.5\" cy=\"18\" r=\"5\" fill=\"#7a4a12\" /><path d=\"M22 34 c0 -11 15 -11 15 0 Z\" fill=\"#7a4a12\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>", "past": "<rect x=\"8\" y=\"18\" width=\"32\" height=\"24\" rx=\"3\" fill=\"#b98752\" /><rect x=\"5\" y=\"9\" width=\"38\" height=\"10\" rx=\"3\" fill=\"#d6a56b\" /><rect x=\"18\" y=\"24\" width=\"12\" height=\"5\" rx=\"2\" fill=\"#5c3d1e\" />", "fame": "<path d=\"M6 36 L4 13 L15 23 L24 7 L33 23 L44 13 L42 36 Z\" fill=\"#ffd54a\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"6\" y=\"37\" width=\"36\" height=\"6\" rx=\"2\" fill=\"#d99a14\" /><circle cx=\"24\" cy=\"29\" r=\"3.5\" fill=\"#e5484d\" /><circle cx=\"13\" cy=\"30\" r=\"2.5\" fill=\"#3ba7ff\" /><circle cx=\"35\" cy=\"30\" r=\"2.5\" fill=\"#2ecc71\" />", "me": "<circle cx=\"24\" cy=\"24\" r=\"21\" fill=\"#3ba7ff\" /><circle cx=\"24\" cy=\"19\" r=\"8\" fill=\"#fff\" /><path d=\"M10 39 c2 -14 26 -14 28 0 c-7 8 -21 8 -28 0 Z\" fill=\"#fff\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "tv": "<path d=\"M15 4 L24 13 L33 4\" fill=\"none\" stroke=\"#dfe6ec\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"4\" y=\"13\" width=\"40\" height=\"28\" rx=\"5\" fill=\"#4a545e\" /><rect x=\"9\" y=\"18\" width=\"30\" height=\"18\" rx=\"2\" fill=\"#3ba7ff\" /><path d=\"M14 44 h20\" fill=\"none\" stroke=\"#4a545e\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "live": "<circle cx=\"24\" cy=\"24\" r=\"19\" fill=\"none\" stroke=\"#e5484d\" stroke-width=\"4\"/><circle cx=\"24\" cy=\"24\" r=\"10\" fill=\"#e5484d\"/>"};
+const tallies = ['s180','s170','s140','s100'];
 let seen = '', entry = null, cmp = {a: null, b: null, all: false};
-const statKeys = [['avg','3-Dart-Avg'],['co','Checkout %'],['first9','Erste 9'],['until170','Bis 170'],['hco','Höchstes Finish'],['hv','Höchster Wurf'],['darts','Darts'],['s60','60+'],['s100','100+'],['s120','120+'],['s140','140+'],['s160','160+'],['s170','170+'],['s180','180']];
+const statKeys = [['avg','3-Dart-Avg'],['co','Checkout %'],['first9','Erste 9'],['until170','Bis 170'],['hco','Höchstes Finish'],['hv','Höchster Wurf'],['darts','Darts'],['s60','60+'],['s100','100+'],['s140','140+'],['s170','170+'],['s180','180']];
 let aliveT = null, aliveSeen = 0, locked = false;
 const $ = id => document.getElementById(id);
 function el(tag, cls, text) {
@@ -407,12 +469,14 @@ async function load() {
 }
 // ---------- Begleiter und Bosse ----------
 const petKind = {owl: ['Pfeil-Eule', '🦉'], turtle: ['Fass-Schildkröte', '🐢'], boar: ['Flammen-Keiler', '🐗'], dragon: ['Champion-Drache', '🐉']};
-const bossInfo = {bull: ['Bullzahn', '100+ und 120+'], graf: ['Graf Fehlwurf', 'Checkouts'], golem: ['Deckel-Golem', 'Siege zu null'],
+const bossInfo = {bull: ['Bullzahn', '100+'], graf: ['Graf Fehlwurf', 'Checkouts'], golem: ['Deckel-Golem', 'Siege zu null'],
   krake: ['Krake Triple-20', '140+ bis 180'], busto: ['Busto', 'gewonnene Legs'], titan: ['Titan Oche (Jahres-Endboss)', 'keine']};
 let petPart = 'mine', petSeen = null, tvShow = [];
 // Vom Admin ganz abgeschaltet oder für diese Person: dann gibt es sie hier nicht.
 const petsGone = () => !!pub && !!(pub.petsOff || (!viewer && (pub.petsBlind || []).includes(me)));
 const petsOn = () => { if (petsGone()) return false; try { return !localStorage.getItem('nopets'); } catch (e) { return true; } };
+// Eigener Schalter fuers TV-Bild auf diesem Geraet.
+const tvPets = () => { try { return !localStorage.getItem('tvnopets'); } catch (e) { return true; } };
 const bosses = () => (!petsGone() && pub && pub.bosses) || [];
 // Eigene Wünsche, die noch aufs Tablet warten, gelten schon.
 function petsOf(id) {
@@ -592,10 +656,24 @@ function showPets(view) {
   if (petPart === 'mine') {
     const p = petsOf(me);
     if (!p) return;
-    for (const x of p.list) view.append(petCard(x, p, true));
-    view.append(shareButton('📤 Dartomon teilen', () => petPicture(p), p.name));
-    view.append(el('h3', '', '🏅 Deine Boss-Abzeichen'));
-    showBossBadges(view, me);
+    // Vier Karten auf einen Blick; antippen zeigt Entwicklung und Einstellungen.
+    const grid = el('div', 'dgrid');
+    const colors = {owl: '#3ba7ff', turtle: '#2ecc71', boar: '#ff7a3d', dragon: '#a970ff'};
+    for (const x of p.list) {
+      const c = el('div', 'dcard' + (petOpen === x.k ? ' on' : ''));
+      c.style.setProperty('--c', colors[x.k] || '#a970ff');
+      c.append(el('i', 'lv', x.k === 'dragon' && !x.stage ? 'EI' : 'LV ' + x.level), petImg(x, 124, 'idle'),
+        el('b', '', petName(x)), petBar(x.progress), el('small', '', x.text));
+      c.onclick = () => { petOpen = petOpen === x.k ? null : x.k; render(); };
+      grid.append(c);
+    }
+    view.append(grid);
+    const chosen = p.list.find(x => x.k === petOpen);
+    if (chosen) view.append(petCard(chosen, p, true));
+    const badges = keep(el('details', 'fold sec h3'), 'pets|badges', false);
+    badges.append(heading('🏅 Deine Boss-Abzeichen'));
+    showBossBadges(badges, me);
+    view.append(badges, shareButton('📤 Dartomon teilen', () => petPicture(p), p.name));
   } else if (petPart === 'album') {
     const sw = el('nav', 'rest');
     for (const [key, label] of [['pets', '🐾 Meine'], ['bosses', '👹 Boss-Dartomon']]) {
@@ -655,7 +733,7 @@ function showPetRules(view) {
     view.append(c);
   };
   view.append(el('p', 'muted', 'Gezählt wird ab 2027, nur Turniere und Jahresliga. Freundschaftsduelle zählen nicht.'));
-  block('🦉 Pfeil-Eule (200 EP = 1 Level)', ['60+ = 10 · 100+ = 25 · 120+ = 35', '140+ = 50 · 160+ = 100 · 170+ = 150 · 180 = 250',
+  block('🦉 Pfeil-Eule (200 EP = 1 Level)', ['60+ = 10 · 100+ = 25 · 140+ = 50', '170+ = 150 · 180 = 250',
     'Höchstes Checkout je Spiel:', '2–40 = 20 · 41–60 = 50 · 61–99 = 100', '100–120 = 200 · 121–150 = 350 · 151–167 = 500 · 170 = 1000']);
   block('🐢 Fass-Schildkröte (100 EP = 1 Level)', ['Jedes Getränk im Turnier = 20 EP', 'Alkoholfrei zählt genauso.']);
   block('🐗 Flammen-Keiler (100 EP = 1 Level)', ['Sieg = 100 · jedes gewonnene Leg = 20', 'Zu null = +50 · jeder 3. Sieg in Folge = +150',
@@ -686,7 +764,7 @@ function showMasters(view, id) {
   view.append(box);
 }
 // Boss-Album: entdeckt ist, gegen wen man selbst gespielt hat.
-let albumPart = 'pets';
+let albumPart = 'pets', petOpen = null;
 function showBossAlbum(view) {
   const grid = el('div', 'dex'), keys = Object.keys(bossInfo);
   let found = 0;
@@ -724,7 +802,7 @@ function checkPets() {
   const now = {hits: {}, stages: {}};
   for (const f of bosses()) now.hits[f.t] = f.hits;
   for (const p of pub.pets) for (const x of p.list) now.stages[p.id + '|' + x[0]] = x[1];
-  if (petSeen && $('tv') && petsOn()) {
+  if (petSeen && $('tv') && petsOn() && tvPets()) {
     for (const f of bosses()) {
       if (f.show && petSeen.hits[f.t] !== undefined && f.hits > petSeen.hits[f.t] && tvShow.length < 5) {
         tvShow.push(b => b.append(el('h2', '', '👹 Boss-Kampf'), bossBox(f, Math.round(window.innerHeight * .45), true)));
@@ -743,7 +821,7 @@ function checkPets() {
   petSeen = now;
 }
 function petSlides(slide, t) {
-  if (!t || !pub || !pub.pets || !petsOn()) return;
+  if (!t || !pub || !pub.pets || !petsOn() || !tvPets()) return;
   const f = bosses().find(x => x.t === t.id);
   if (f && f.show) slide(f.yearly ? '👹 Der Jahres-Endboss' : '👹 Boss-Kampf', b => b.append(bossBox(f, Math.round(window.innerHeight * .42))));
   if (f && !f.pets) return;
@@ -845,7 +923,28 @@ function ranking(view, title, list) {
   view.append(el('h3', '', title));
   list.forEach(([id, v], i) => view.append(row((i + 1) + '. ' + nameOf(Number(id)), num1(v))));
 }
+const drinkKinds = ['beer', 'mix', 'liquor', 'shot', 'water'];
+// Alle Getraenke nebeneinander, die meisten oben. Zeile: Name, 5 Zahlen, Summe.
+function drinkTable(rows, own) {
+  const box = el('table', 'stab dtab'), head = el('tr');
+  head.append(el('th', '', 'Spieler'));
+  for (const k of drinkKinds) head.append(el('th', 'g', icons[k]));
+  head.append(el('th', '', 'Σ'));
+  box.append(head);
+  rows.forEach((r, i) => {
+    const line = el('tr', r[0] === own ? 'run' : '');
+    line.append(el('td', '', (i + 1) + '. ' + r[0]));
+    r.slice(1).forEach((n, j) => line.append(el('td', j === drinkKinds.length ? 'sum' : '', String(n))));
+    box.append(line);
+  });
+  return box;
+}
 function showBoard(view) {
+  const totals = (pub && pub.drinkTotals) || [];
+  if (totals.length) {
+    view.append(el('h3', '', '📋 Gesamttabelle All-Time'), el('p', 'muted', 'Jedes Getränk zählt 1. Ohne Zigaretten und Essen.'),
+      drinkTable(totals, viewer ? null : nameOf(me)));
+  }
   if (state.tour) ranking(view, '👑 Thekenkönig: aktuelles Turnier', points(false));
   // Je Jahr alle Spieler, dann alles zusammen.
   for (const [year, rows] of (pub && pub.yearDrinks) || []) {
@@ -893,6 +992,38 @@ function livePoints(l) {
   }
   return Object.entries(sum).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]);
 }
+const tableColors = ['#ffc94a', '#3ba7ff', '#ff7a3d', '#a970ff', '#2ecc71', '#ff5a7a', '#2fd6c3', '#b7d23c'];
+// Tabelle im Stil einer Fernsehuebertragung.
+function coolTable(table, tap) {
+  const box = el('div', 'ctable keep');
+  const head = el('div', 'chead');
+  head.append(el('b', '', table.name), el('small', '', 'LIVE TABELLE'));
+  box.append(head);
+  const rows = table.rows || [], info = table.info || [];
+  rows.forEach((r, i) => {
+    if (table.cut && i === table.cut && table.cut < rows.length) box.append(el('div', 'cut', '▲ WEITER'));
+    const x = info[i] || {}, ids = x.p || [];
+    const color = tableColors[[...r[0]].reduce((a, c) => a + c.charCodeAt(0), 0) % tableColors.length];
+    const line = el('div', 'crow' + (ids.includes(me) ? ' own' : ''));
+    line.style.setProperty('--c', color);
+    const rank = el('div', 'crank r' + (i + 1), String(i + 1));
+    if (x.m) rank.append(el('small', x.m > 0 ? 'up' : 'down', (x.m > 0 ? '▲' : '▼') + Math.abs(x.m)));
+    const card = (ids.length === 1 && cardOf(ids[0])) || null;
+    const avatar = el('div', 'cav');
+    if (card && card.photo) { const img = el('img'); img.src = 'data:image/jpeg;base64,' + card.photo; avatar.append(img); }
+    else avatar.textContent = r[0].replace(/[^\p{L}]/gu, '').slice(0, 1).toUpperCase();
+    const mid = el('div', 'cmid'), form = el('div', 'cform');
+    for (const f of x.f || '') form.append(el('i', f === 'S' ? 'w' : f === 'N' ? 'l' : '', f));
+    form.append(el('span', '', r[2]));
+    mid.append(el('b', '', r[0]), form);
+    if (r[3]) mid.append(el('small', '', r[3].replaceAll('n. V. %', 'n. V.')));
+    line.append(rank, avatar, mid, el('div', 'cpts', String(r[1])));
+    // „Was brauche ich noch?“ sieht nur der Spieler selbst.
+    if (x.h && ids.includes(me) && !viewer) line.append(el('div', 'chint', '💡 ' + x.h));
+    box.append(tap ? tappable(line, r[0]) : line);
+  });
+  return box;
+}
 function showLive(view) {
   const l = liveNow();
   if (!l) { view.append(el('p', 'muted', 'Gerade läuft kein Turnier.')); return; }
@@ -906,7 +1037,7 @@ function showLive(view) {
     }
     view.append(pick);
   }
-  view.append(el('h2', '', '🔴 ' + l.name));
+  view.append(el('div', 'lname keep', '🔴 ' + l.name));
   if (!viewer && l.part.includes(me)) {
     const call = myCall(l);
     if (call) view.append(el('div', 'call blink', call));
@@ -918,8 +1049,7 @@ function showLive(view) {
     for (const m of open.slice(0, 3)) view.append(game(m, false, l.id));
   }
   for (const table of l.tables || []) {
-    view.append(el('h3', '', '📋 ' + table.name));
-    table.rows.forEach((r, i) => view.append(row((i + 1) + '. ' + r[0], r[1] + ' Pkt · ' + r[2])));
+    view.append(coolTable(table));
   }
   liveStats(view, l);
   for (const round of (l.tree ? l.tree.rounds : [])) {
@@ -934,11 +1064,18 @@ function showLive(view) {
     if (!list.length) view.append(el('p', 'muted', 'Noch nichts.'));
     for (const [k, n] of list) view.append(row((icons[k] || '🍽') + ' ' + itemName(k), n));
   }
+  // Boss-Kampf ganz unten als eigener Reiter; wer Dartomon ausgestellt hat, sieht ihn nicht.
+  const boss = petsOn() && bosses().find(x => x.t === l.id && x.show);
+  if (boss) {
+    const d = keep(el('details', 'fold sec h3 keep'), 'live|boss', true);
+    d.append(el('summary', '', '👹 Boss · ' + boss.left + ' / ' + boss.hp + ' Leben'), bossBox(boss, 200));
+    view.append(d);
+  }
 }
 // Aufklappbare Bereiche im Live-Reiter: Statistik und Theke des Turniers.
 function liveStats(view, l) {
   const part = (key, title) => {
-    const d = keep(el('details', 'fold sec h3'), 'live|' + key, false);
+    const d = keep(el('details', 'fold sec h3 keep'), 'live|' + key, false);
     d.append(el('summary', '', title));
     view.append(d);
     return d;
@@ -976,6 +1113,16 @@ function liveStats(view, l) {
   const top = livePoints(l);
   top.forEach(([id, v], i) => bar.append(row((i + 1) + '. ' + nameOf(Number(id)), num1(v) + ' Pkt')));
   if (!top.length) bar.append(el('p', 'muted', 'Noch keine Getränke.'));
+
+  // Gesamttabelle dieses Turniers.
+  const total = part('total', '📋 Gesamttabelle Getränke');
+  const rows = l.part.map(id => {
+    const n = Object.assign({}, (l.deckel || {})[id]);
+    for (const x of waiting()) if (!x.x && x.p === id && x.t === l.id && x.k) n[x.k] = Math.max(0, (n[x.k] || 0) + x.n);
+    const counts = drinkKinds.map(k => n[k] || 0);
+    return [nameOf(id), ...counts, counts.reduce((a, b) => a + b, 0)];
+  }).filter(r => r[r.length - 1] > 0).sort((a, b) => b[b.length - 1] - a[a.length - 1]);
+  total.append(rows.length ? drinkTable(rows, viewer ? null : nameOf(me)) : el('p', 'muted', 'Noch keine Getränke.'));
 
   // Getränke je Person, ohne Essen und Zigaretten.
   const drunk = part('drinks', '🍺 Wer hat wie viel getrunken');
@@ -1117,6 +1264,17 @@ function keep(details, key, open) {
   });
   return details;
 }
+// Ueberschrift als Karte: Symbol links, Anzahl als Plakette.
+function heading(text) {
+  const s = el('summary');
+  const icon = text.match(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u);
+  if (icon) { s.append(el('i', 'sym', icon[1])); text = text.slice(icon[0].length); }
+  const count = text.match(/\s*\((\d+)\)$/);
+  if (count) text = text.slice(0, -count[0].length);
+  s.append(el('span', 'ttl', text));
+  if (count) s.append(el('em', 'pill', count[1]));
+  return s;
+}
 // Aus jeder Ueberschrift und dem, was folgt, wird ein Abschnitt zum Antippen.
 function fold(box, name) {
   for (const tag of ['H2', 'H3']) {
@@ -1126,7 +1284,7 @@ function fold(box, name) {
       for (const node of [...parent.children]) {
         if (node.tagName === tag) {
           current = el('details', 'fold ' + tag.toLowerCase());
-          const summary = el('summary', '', node.textContent);
+          const summary = heading(node.textContent);
           parent.insertBefore(current, node);
           current.append(summary);
           keep(current, name + '|' + node.textContent.replace(/\s*\(\d+\)/, ''), true);
@@ -1202,7 +1360,7 @@ function draw() {
   if (!viewer) rest.push(['me', 'Ich'], ['tv', 'TV-Bild']);
   if (petsGone()) rest.splice(rest.findIndex(x => x[0] === 'pets'), 1);
   if (state.leagues) rest.unshift(['league', 'Liga']);
-  rest.unshift(['vs', 'Duell']);
+  rest.unshift(['vs', 'Vergleich']);
   if (liveList().length) {
     main.unshift(['live', 'Live']);
     // Beim Öffnen direkt ins laufende Turnier, wenn man mitspielt.
@@ -1231,7 +1389,12 @@ function draw() {
     for (const x of rest) box.append(button(x));
     view.append(box);
   }
-  if (inRest) view.append(el('h2', '', rest.find(x => x[0] === tab)[1]));
+  const shown = main.concat(rest).find(x => x[0] === tab);
+  if (shown && tab !== 'home') {
+    const ban = el('div', 'ban', shown[1].replace('\u00ad', ''));
+    ban.style.setProperty('--c', {live: '#e5484d', games: '#2ecc71', stats: '#3ba7ff', bar: '#f2a900', pets: '#a970ff', vs: '#e5484d', medals: '#f2b632', league: '#f2b632', rank: '#f2b632', fame: '#f2b632'}[tab] || '#2ecc71');
+    view.append(ban);
+  }
   if (viewer) view.append(el('p', 'muted', '👀 Zuschauer: nur ansehen'));
   else showInvites(view);
   const body = el('div');
@@ -1256,7 +1419,7 @@ function draw() {
     if (tab === 'bar') { body.append(el('h2', '', player.name)); showBar(body); showBoard(body); }
     if (tab === 'me') { body.append(el('h2', '', player.name)); showMe(body, t); }
   }
-  if (tab !== 'live' && tab !== 'vs' && tab !== 'pets') fold(body, tab);
+  if (tab !== 'vs' && tab !== 'pets') fold(body, tab);
   // Das nächste Turnier steht nur auf der Startseite, ganz unten.
   if (tab === (viewer ? 'games' : 'home')) showNext(view);
   addSwitch(view);
@@ -1347,7 +1510,7 @@ function score(v, sets, bo, draws) {
 const scoreHelp = (sets, bo) => sets > 1
   ? need(sets) + ' Sätze zum Sieg, je Satz ' + need(bo) + ' Legs.'
   : need(bo) + ' Legs zum Sieg.';
-const modeText = (sets, bo) => sets > 1 ? 'Sätze Best of ' + sets + ', Legs Best of ' + bo : 'Best of ' + bo;
+const modeText = (sets, bo) => sets > 1 ? need(sets) + ' Sätze zum Gewinnen, je ' + need(bo) + ' Legs' : need(bo) + ' Legs zum Gewinnen';
 const setText = list => (list || []).map(x => Array.isArray(x) ? x[0] + ':' + x[1] : x.a + ':' + x.b).join('  ');
 function row(left, right) {
   const r = el('div', 'row');
@@ -1365,7 +1528,7 @@ function game(m, detail, tid) {
   if (!special(m)) info.push(where(m));
   if (!m.done && m.sn && !viewer) info.push(m.s === me ? 'Du schreibst!' : 'Schreiber: ' + m.sn);
   c.append(el('div', 'muted', info.join(' · ')));
-  if (m.st > 1) c.append(el('div', 'muted', 'Sätze' + (m.sl ? ': ' + setText(m.sl) : ' Best of ' + m.st)));
+  if (m.st > 1) c.append(el('div', 'muted', 'Sätze' + (m.sl ? ': ' + setText(m.sl) : ' · ' + need(m.st) + ' zum Gewinnen')));
   const n = v => v === null || v === undefined ? '–' : v;
   if (detail && score && (m.u[0] !== null || m.bl[0] !== null)) {
     c.append(el('div', 'muted', 'Unter 15: ' + n(m.u[0]) + ' : ' + n(m.u[1]) +
@@ -1404,6 +1567,35 @@ function value(m, side, key) {
     .reduce((s, e) => s + e.n, 0);
   return Math.max(0, base + waiting);
 }
+// Legs und Saetze samt noch nicht verarbeiteter Tipps (wie in der Admin-App).
+function liveSets(m, extra) {
+  const need0 = need(m.bo), st = m.st || 1;
+  const waiting = Object.values(pending).filter(e => e.x === 'count' && e.k === 'leg' && e.m === m.id && e.t === entry.t);
+  const steps = waiting.map(e => [e.s, e.n]).concat(extra ? [extra] : []);
+  let ok = true;
+  const sets = (m.sl || []).map(x => [x.a, x.b]);
+  const full = x => x[0] >= need0 || x[1] >= need0;
+  const won = side => sets.filter(x => x[side] >= need0).length;
+  let a = m.la, b = m.lb;
+  for (const [side, n] of steps) {
+    ok = true;
+    if (st <= 1) {
+      const v = (side ? b : a) + n, other = side ? a : b;
+      if (v < 0 || v > need0 || v + other > m.bo) ok = false;
+      else if (side) b = v; else a = v;
+    } else if (n > 0) {
+      if (won(0) >= need(st) || won(1) >= need(st)) ok = false;
+      else { if (!sets.length || full(sets[sets.length - 1])) sets.push([0, 0]); sets[sets.length - 1][side]++; }
+    } else {
+      const last = sets[sets.length - 1];
+      if (!last || !last[side]) ok = false;
+      else { last[side]--; if (!last[0] && !last[1]) sets.pop(); }
+    }
+  }
+  if (st <= 1) return {ok, sets: [], now: [a, b], won: [a, b]};
+  const last = sets[sets.length - 1];
+  return {ok, sets, now: last && !full(last) ? last : [0, 0], won: [won(0), won(1)]};
+}
 // „always“: Theke und eigenes Profil gehen auch, wenn das Tablet aus ist.
 async function post(path, data, always) {
   if (locked && !always) throw new Error('offline');
@@ -1415,8 +1607,8 @@ async function tap(side, key, n) {
   const m = current();
   if (!m) return;
   if (key === 'leg') {
-    const v = value(m, side, 'leg') + n, other = value(m, 1 - side, 'leg');
-    if (v < 0 || v > Math.floor(m.bo / 2) + 1 || v + other > m.bo) return;
+    if (!liveSets(m, [side, n]).ok) return;
+    entry.sets = null;
   } else if (value(m, side, key) + n < 0) return;
   try {
     await post('events', {p: me, x: 'count', t: entry.t, m: entry.m, s: side, k: key, n: n});
@@ -1448,12 +1640,60 @@ function scoreButton(side, key) {
   box.append(plus, minus);
   return box;
 }
+function entryHead(m) {
+  const box = el('div', 'ehead'), live = liveSets(m), st = m.st || 1;
+  box.id = 'ehead';
+  const line = el('div', 'escore');
+  line.append(el('b', 'nm', m.a), el('span', 'big0', live.now[0] + ' : ' + live.now[1]), el('b', 'nm', m.b));
+  box.append(line);
+  if (st > 1) box.append(el('div', 'esets', 'Sätze  ' + live.won[0] + ' : ' + live.won[1]));
+  box.append(el('div', 'muted', modeText(st, m.bo) + (special(m) ? '' : ' · ' + where(m))));
+  return box;
+}
+function setTable(m) {
+  const box = el('table', 'stab'), live = liveSets(m);
+  box.id = 'esets';
+  const head = el('tr');
+  for (const x of ['Satz', m.a, m.b]) head.append(el('th', '', x));
+  box.append(head);
+  live.sets.forEach((x, i) => {
+    const r = el('tr', i === live.sets.length - 1 && x[0] < need(m.bo) && x[1] < need(m.bo) ? 'run' : '');
+    for (const v of [i + 1, x[0], x[1]]) r.append(el('td', '', String(v)));
+    box.append(r);
+  });
+  return box;
+}
+function section(key, title, open, ...children) {
+  const d = keep(el('details', 'fold sec h3'), 'entry|' + key, open);
+  d.append(el('summary', '', title), ...children);
+  return d;
+}
+// Grosse Kacheln fuer „Unter 15“ und „Miss“.
+function tiles(key, symbol) {
+  const box = el('div', 'two');
+  for (const side of [0, 1]) {
+    const cell = el('div');
+    const plus = el('button', 'tap2');
+    const icon = el('i', symbol), num = el('b', 'num', '0');
+    num.dataset.side = side; num.dataset.key = key;
+    plus.append(icon, num, el('span', '', '+1'));
+    plus.onclick = () => { flash(plus); tap(side, key, 1); };
+    const minus = el('button', 'less', '−1');
+    minus.onclick = () => tap(side, key, -1);
+    cell.append(plus, minus);
+    box.append(cell);
+  }
+  return box;
+}
+function flash(b) { b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); }
 function updateEntry() {
   const m = current();
   if (!m || m.done) { render(); return; }
   for (const e of document.querySelectorAll('.num')) {
     e.textContent = value(m, Number(e.dataset.side), e.dataset.key);
   }
+  if ($('ehead')) $('ehead').replaceWith(entryHead(m));
+  if ($('esets')) $('esets').replaceWith(setTable(m));
 }
 function showEntry(view) {
   const m = entry && current();
@@ -1465,69 +1705,101 @@ function showEntry(view) {
     view.append(el('div', 'call', '✅ Gespeichert: ' + m.a + ' ' + m.la + ':' + m.lb + ' ' + m.b));
     return true;
   }
-  const names = () => namesBar(m.a, m.b);
-  const pair = (key, label) => { const d = el('div', 'two'); d.append(counter(0, key, label), counter(1, key, label)); return d; };
   if (m.e) entry.open = true;
   if (special(m)) view.append(badge(m));
-  // Die Namen bleiben beim Scrollen oben stehen.
-  view.append(names());
-  view.append(el('p', 'muted', modeText(m.st || 1, m.bo) + (special(m) ? '' : ' · ' + where(m))));
-  if (m.st > 1) {
-    if (!entry.sets) entry.sets = (m.sl || []).map(x => [x.a, x.b]);
-    view.append(el('h3', '', 'Sätze (gewonnene Legs)'), legFields(entry.sets, m.st, m.bo, m.a, m.b));
-  } else view.append(pair('leg', 'Leg'));
-  view.append(el('h3', '', 'Unter 15'), pair('u15', ''),
-    el('h3', '', 'Miss'), el('p', 'muted', '(schwarzes Feld, nur bis Rest 40)'), pair('black', ''),
-    el('h3', '', 'Hohe Aufnahmen'), el('p', 'muted', 'Freiwillig. Jede Aufnahme nur einmal antippen.'));
-  for (const key of tallies) {
-    const d = el('div', 'two');
-    d.append(scoreButton(0, key), scoreButton(1, key));
-    view.append(d);
+  // Namen und Stand bleiben beim Scrollen oben stehen.
+  const top = el('div', 'sticky');
+  top.append(entryHead(m));
+  view.append(top);
+  const tabs = el('div', 'two etabs');
+  for (const [key, label] of [['count', '🎯 Mitzählen'], ['end', '🏁 Ergebnis']]) {
+    const b = el('button', (entry.tab || 'count') === key ? 'go' : '', label);
+    b.onclick = () => { entry.tab = key; remember(); render(); window.scrollTo(0, 0); };
+    tabs.append(b);
   }
-  view.append(el('h3', '', m.e ? 'E-Dart: von Hand eintragen' : 'Autodarts-Ergebnis'));
-  const file = el('input');
-  file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
-  file.onchange = () => { remember(); if (file.files[0]) upload(file.files[0]); file.value = ''; };
-  const photo = el('button', 'go', '📷 Foto hochladen');
-  photo.onclick = () => file.click();
-  const hint = el('p', '', entry.hint);
-  hint.id = 'hint';
-  if (m.e) {
-    view.append(el('p', 'muted', 'Pflicht sind nur die Legs oben. Der Rest ist freiwillig.'), hint);
-  } else view.append(file, photo, hint);
-  const toggle = el('button', 'small', entry.open ? 'Werte ausblenden' : 'Werte ansehen / von Hand eintragen');
-  toggle.onclick = () => { entry.open = !entry.open; render(); };
-  if (!m.e) view.append(toggle);
-  if (entry.open) {
-    if (!m.e) view.append(el('p', 'muted', 'Alle Felder sind Pflicht. Steht bei Autodarts nur „–“, dann „-“ eintragen. Checkout geht auch als „1/3“.'));
-    for (const [key, label] of statKeys) {
-      const line = el('div', 'stat');
-      const field = side => {
-        const i = el('input');
-        i.type = 'text'; i.inputMode = ['co', 'hco', 'until170'].includes(key) ? 'text' : 'decimal';
-        const counted = m.c && m.c[side === 'a' ? 0 : 1][key];
-        i.placeholder = counted ? counted + ' (gezählt)' : (m.e || ['s120', 's160'].includes(key) ? 'n. V.' : 'Pflicht');
-        i.value = entry.values[side + key] || '';
-        i.oninput = () => { entry.values[side + key] = i.value; remember(); };
-        return i;
-      };
-      line.append(field('a'), el('span', '', label), field('b'));
-      view.append(line);
+  view.append(tabs);
+  if ((entry.tab || 'count') === 'count') {
+    const legs = el('div', 'two');
+    for (const side of [0, 1]) {
+      const cell = el('div');
+      const plus = el('button', 'go legbtn', '+1 Leg');
+      plus.onclick = () => { flash(plus); tap(side, 'leg', 1); };
+      const minus = el('button', 'less', '−1');
+      minus.onclick = () => tap(side, 'leg', -1);
+      cell.append(plus, minus);
+      legs.append(cell);
     }
-    const swap = el('button', 'small', '⇄ Seiten tauschen');
-    swap.onclick = () => {
-      for (const [key] of statKeys) {
-        const x = entry.values['a' + key];
-        entry.values['a' + key] = entry.values['b' + key];
-        entry.values['b' + key] = x;
+    view.append(legs);
+    if (m.st > 1) view.append(section('sets', '📋 Satzübersicht', true, setTable(m)));
+    view.append(section('u15', 'Unter 15 · nur bis Rest 40', true, tiles('u15', 'u15')),
+      section('miss', 'Miss · nur bis Rest 40', true, tiles('black', 'miss')));
+    const high = [el('p', 'muted', 'Freiwillig. Jede Aufnahme nur einmal antippen.')];
+    for (const key of [...tallies].reverse()) {
+      const d = el('div', 'two');
+      d.append(scoreButton(0, key), scoreButton(1, key));
+      high.push(d);
+    }
+    view.append(section('high', 'Hohe Aufnahmen (100+ bis 180)', false, ...high));
+    const done = el('button', 'go', '🏁 Spiel vorbei');
+    done.onclick = () => { entry.tab = 'end'; remember(); render(); window.scrollTo(0, 0); };
+    view.append(done);
+  } else {
+    if (m.st > 1) {
+      if (!entry.sets) entry.sets = liveSets(m).sets.map(x => [x[0], x[1]]);
+      view.append(el('h3', '', 'Sätze (gewonnene Legs)'), legFields(entry.sets, m.st, m.bo, m.a, m.b));
+    } else {
+      const d = el('div', 'two');
+      d.append(counter(0, 'leg', 'Leg'), counter(1, 'leg', 'Leg'));
+      view.append(el('h3', '', 'Legs'), d);
+    }
+    view.append(el('h3', '', m.e ? 'E-Dart: von Hand eintragen' : 'Autodarts-Ergebnis'));
+    const file = el('input');
+    file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
+    file.onchange = () => { remember(); if (file.files[0]) upload(file.files[0]); file.value = ''; };
+    const photo = el('button', 'go', '📷 Foto hochladen');
+    photo.onclick = () => file.click();
+    const hint = el('p', '', entry.hint);
+    hint.id = 'hint';
+    if (m.e) {
+      view.append(el('p', 'muted', 'Pflicht sind nur die Legs oben. Der Rest ist freiwillig.'), hint);
+    } else view.append(file, photo, hint);
+    const toggle = el('button', 'small', entry.open ? 'Werte ausblenden' : 'Werte ansehen / von Hand eintragen');
+    toggle.onclick = () => { entry.open = !entry.open; render(); };
+    if (!m.e) view.append(toggle);
+    if (entry.open) {
+      if (!m.e) view.append(el('p', 'muted', 'Alle Felder sind Pflicht. Steht bei Autodarts nur „–“, dann „-“ eintragen. Checkout geht auch als „1/3“.'));
+      const optional = ['darts'];
+      for (const [key, label] of statKeys) {
+        const line = el('div', 'stat');
+        const field = side => {
+          const i = el('input');
+          i.type = 'text'; i.inputMode = ['co', 'hco', 'until170'].includes(key) ? 'text' : 'decimal';
+          const counted = m.c && m.c[side === 'a' ? 0 : 1][key];
+          i.placeholder = counted ? counted + ' (gezählt)' : (m.e ? 'n. V.' : 'Pflicht');
+          i.value = entry.values[side + key] || (counted ? String(counted) : '');
+          const mark = () => i.classList.toggle('miss', !!entry.marked && !m.e && !i.value && (key !== 'darts' || !optional.length));
+          mark();
+          i.oninput = () => { entry.values[side + key] = i.value; mark(); remember(); };
+          return i;
+        };
+        line.append(field('a'), el('span', '', label), field('b'));
+        view.append(line);
       }
-      render();
-    };
-    view.append(swap);
+      const swap = el('button', 'small', '⇄ Seiten tauschen');
+      swap.onclick = () => {
+        for (const [key] of statKeys) {
+          const x = entry.values['a' + key];
+          entry.values['a' + key] = entry.values['b' + key];
+          entry.values['b' + key] = x;
+        }
+        render();
+      };
+      view.append(swap);
+    }
+    const save = el('button', 'go', '✅ Ergebnis speichern');
+    save.onclick = finish;
+    view.append(save);
   }
-  const save = el('button', 'go', '✅ Ergebnis speichern');
-  save.onclick = finish;
-  view.append(save);
   updateEntry();
   return true;
 }
@@ -1535,7 +1807,7 @@ async function finish() {
   if (refuse()) return;
   const m = current();
   if (!m) return;
-  const result = m.st > 1 ? score(entry.sets || [], m.st, m.bo, false)
+  const result = m.st > 1 ? score(entry.sets || liveSets(m).sets, m.st, m.bo, false)
     : score([[value(m, 0, 'leg'), value(m, 1, 'leg')]], 1, m.bo, !m.ko);
   if (!result) {
     alert('Das Ergebnis ist noch nicht fertig: ' + scoreHelp(m.st || 1, m.bo));
@@ -1563,7 +1835,7 @@ async function finish() {
     }
   }
   if (missing.length) {
-    entry.open = true; remember(); render();
+    entry.open = true; entry.marked = true; remember(); render();
     alert('Es fehlen noch Pflichtfelder:\n' + missing.slice(0, 8).join('\n') + (missing.length > 8 ? '\n… und ' + (missing.length - 8) + ' weitere' : ''));
     return;
   }
@@ -1633,6 +1905,8 @@ function fillEntry(s) {
     }
   }
   entry.open = true;
+  entry.marked = true;
+  entry.tab = 'end';
   remember();
   entry.hint = s.count + ' Werte erkannt. Bitte alle prüfen!' +
     (s.found ? '' : ' Namen nicht erkannt: Seiten prüfen und ggf. tauschen.') +
@@ -2222,9 +2496,13 @@ function showHome(view, t, player) {
   view.append(el('h3', '', '🏅 Deine Abzeichen'));
   const list0 = medalsOf(card), got = list0.filter(m => m.got);
   view.append(el('div', 'muted', got.length + ' von ' + list0.length + ' · antippen für Details'));
-  const coins = el('div', 'pick');
-  coins.style.margin = '8px 0';
-  for (const m of got) { const c = coin(m, 52); c.onclick = () => medalInfo(m); coins.append(c); }
+  const coins = el('div', 'mgrid');
+  for (const m of got) {
+    const c = el('div', 'mtile');
+    c.append(coin(m, 66), el('b', '', m.d.name), el('small', '', m.tier ? tierNames[m.tier - 1] : ''));
+    c.onclick = () => medalInfo(m);
+    coins.append(c);
+  }
   const all0 = el('button', 'name', '🏅 Alle Abzeichen und Stufen ›');
   all0.onclick = () => { tab = 'medals'; render(); window.scrollTo(0, 0); };
   view.append(coins, all0);
@@ -2237,6 +2515,7 @@ function showHome(view, t, player) {
     const box = el('div', 'card goalbox'), right = el('div');
     const bar = el('div', 'bar'), fill = el('i');
     fill.style.width = Math.max(3, Math.min(100, part(m) * 100)) + '%';
+    fill.style.background = medalColor({d: m.d, value: m.value, tier: m.tier + 1, got: true});
     bar.append(fill);
     right.append(el('div', '', m.d.name + ': ' + missing(m)), bar);
     box.append(coin(m, 40), right);
@@ -2662,9 +2941,9 @@ function showFriends(view) {
       if (!others.some(p => p.id === invitee)) invitee = others[0].id;
       const who = el('select'), bo = el('select');
       for (const p of others) { const o = el('option', '', p.name); o.value = p.id; o.selected = p.id === invitee; who.append(o); }
-      for (const n of [1, 3, 5]) { const o = el('option', '', 'Best of ' + n); o.value = n; o.selected = n === inviteBo; bo.append(o); }
+      for (const n of [1, 3, 5]) { const o = el('option', '', need(n) + (n === 1 ? ' Leg' : ' Legs') + ' zum Gewinnen'); o.value = n; o.selected = n === inviteBo; bo.append(o); }
       const st = el('select');
-      for (const n of [1, 3, 5]) { const o = el('option', '', n === 1 ? 'Ohne Sätze' : 'Sätze Best of ' + n); o.value = n; o.selected = n === inviteSets; st.append(o); }
+      for (const n of [1, 3, 5]) { const o = el('option', '', n === 1 ? 'Ohne Sätze' : need(n) + ' Sätze zum Gewinnen'); o.value = n; o.selected = n === inviteSets; st.append(o); }
       st.onchange = () => { inviteSets = Number(st.value); };
       who.onchange = () => { invitee = Number(who.value); };
       bo.onchange = () => { inviteBo = Number(bo.value); };
@@ -2875,8 +3154,7 @@ function showLeague(view) {
       }
     }
     for (const table of l.tables || []) {
-      view.append(el('h3', '', 'Tabelle'));
-      (table.rows || []).forEach((r, i) => view.append(tappable(row((i + 1) + '. ' + r[0], r[1] + ' Pkt · ' + r[2]), r[0])));
+      view.append(coolTable({name: l.name, rows: table.rows, info: table.info, cut: table.cut}, true));
       view.append(shareButton('📤 Tabelle teilen', () => tablePicture(l.name, table.rows || [], played, games.length), l.name));
     }
     view.append(el('h3', '', '📊 Statistik'));
@@ -3059,13 +3337,24 @@ function drawTv() {
     box.append(el('h2', '', '🎉 Neues Abzeichen!'), mid);
   } else if (slides.length) slides[tvPage % slides.length](box);
   else box.append(el('h2', '', state.title));
-  box.querySelectorAll('button').forEach(b => { if (b.id !== 'tvclose') b.remove(); });
+  box.querySelectorAll('button').forEach(b => { if (b.id !== 'tvclose' && b.id !== 'tvpets') b.remove(); });
   const close = el('button', '', '✕ Schließen');
   close.id = 'tvclose';
   close.onclick = closeTv;
   box.append(close);
+  let pet = null;
+  if (pub && pub.pets && !petsGone()) {
+    pet = el('button', '', tvPets() ? '🐾 Dartomon AN' : '🐾 Dartomon AUS');
+    pet.id = 'tvpets';
+    pet.onclick = () => {
+      try { tvPets() ? localStorage.setItem('tvnopets', '1') : localStorage.removeItem('tvnopets'); } catch (e) {}
+      tvShow = [];
+      drawTv();
+    };
+    box.append(pet);
+  }
   // Antippen blaettert weiter.
-  box.onclick = e => { if (e.target !== close) { tvPage++; drawTv(); } };
+  box.onclick = e => { if (e.target !== close && e.target !== pet) { tvPage++; drawTv(); } };
 }
 async function openTv() {
   const box = el('div'); box.id = 'tv';
@@ -3490,6 +3779,7 @@ function compareLast(view, x) {
     view.append(row('Dein Platz', now + '. (' + (d === 0 ? 'wie zuletzt' : Math.abs(d) + (d > 0 ? ' besser' : ' schlechter')) + ')'));
   }
 }
+let tourTab = 'table';
 function showTour(view, x) {
   const back = el('button', 'small keep', '‹ Alle Turniere');
   back.onclick = () => { tourOpen = null; render(); window.scrollTo(0, 0); };
@@ -3513,37 +3803,61 @@ function showTour(view, x) {
     top.append(box);
   }
   view.append(top);
-  const own = t.matches.filter(mine);
-  if (!viewer && own.length) {
-    view.append(el('h3', '', '🧭 Mein Weg'));
-    for (const m of own) {
-      const first = m.pa.includes(me);
-      const other = first ? m.b : m.a, a = first ? m.la : m.lb, b = first ? m.lb : m.la;
-      view.append(row((m.done ? (a > b ? '✅ ' : a < b ? '❌ ' : '➖ ') : '⏳ ') + m.day + ': ' + other, m.done ? a + ':' + b : ''));
+  const pages = [['table', '📋 Tabellen'], ['games', '🎯 Spiele'], ['tree', '🌳 Baum'], ['stats', '📊 Statistik']]
+    .filter(p => p[0] === 'table' ? t.tables.length : p[0] === 'tree' ? t.tree : true);
+  if (!pages.some(p => p[0] === tourTab)) tourTab = pages[0][0];
+  const strip = el('div', 'strip keep');
+  for (const [key, label] of pages) {
+    const b = el('button', tourTab === key ? 'on' : '', label);
+    b.onclick = () => { tourTab = key; render(); };
+    strip.append(b);
+  }
+  view.append(strip);
+  const page = el('div', 'keep');
+  view.append(page);
+  if (tourTab === 'table') {
+    for (const table of t.tables) page.append(coolTable(table, true));
+  } else if (tourTab === 'games') {
+    const own = t.matches.filter(mine);
+    if (!viewer && own.length) {
+      page.append(el('h3', '', '🧭 Mein Weg'));
+      for (const m of own) {
+        const first = m.pa.includes(me);
+        const other = first ? m.b : m.a, a = first ? m.la : m.lb, b = first ? m.lb : m.la;
+        page.append(row((m.done ? (a > b ? '✅ ' : a < b ? '❌ ' : '➖ ') : '⏳ ') + m.day + ': ' + other, m.done ? a + ':' + b : ''));
+      }
     }
+    if (!viewer) compareLast(page, x);
+    page.append(el('h3', '', '🎯 Alle Spiele'));
+    if (live) for (const m of t.matches) page.append(game(m));
+    else for (const m of t.matches) page.append(row(m.a + ' – ' + m.b, m.done ? m.la + ':' + m.lb : 'offen'));
+  } else if (tourTab === 'tree') {
+    showTree(page, t);
+  } else {
+    // Zuerst die Bestwerte, alle Werte erst auf Wunsch.
+    const best = el('div', 'best');
+    for (const [column, label] of recordKeys) {
+      const i = t.columns.indexOf(column);
+      const top1 = i < 0 ? null : t.stats.filter(s => number(s.v[i]) > 0).sort((a, b) => number(b.v[i]) - number(a.v[i]))[0];
+      if (!top1) continue;
+      const tile = el('div', 'tile');
+      tile.append(el('span', 'muted', '👑 ' + label), el('b', '', top1.v[i]), el('span', '', top1.name));
+      best.append(tile);
+    }
+    page.append(best);
+    if (t.kings.length || t.beer.length) {
+      page.append(el('h3', '', '👑 Turnier-Könige'));
+      t.kings.forEach(k => page.append(row(k[0] + ': ' + k[1], k[2])));
+      if (t.beer.length) page.append(row('🍺 Thekenkönig: ' + t.beer[0][0], t.beer[0][1]));
+    }
+    const all = keep(el('details', 'fold sec h3'), 'tour|all', false);
+    all.append(heading('🔍 Alle Werte ansehen'));
+    t.numbers.forEach(n => all.append(row(n[0], n[1])));
+    const box = el('div');
+    sectionBody(box, {key: 'tour' + x.id, players: t.stats.map(s => ({id: s.p.join('-'), name: s.name, v: s.v}))}, t.columns);
+    all.append(box);
+    page.append(all);
   }
-  if (!viewer) compareLast(view, x);
-  for (const table of t.tables) {
-    view.append(el('h3', '', table.name));
-    table.rows.forEach((r, i) => view.append(tappable(row((i + 1) + '. ' + r[0], r[1] + ' Pkt · ' + r[2]), r[0])));
-  }
-  if (t.tree) {
-    view.append(el('h2', '', '🌳 Turnierbaum'));
-    showTree(view, t);
-  }
-  view.append(el('h2', '', '🎯 Spiele'));
-  if (live) for (const m of t.matches) view.append(game(m));
-  else for (const m of t.matches) view.append(row(m.a + ' – ' + m.b, m.done ? m.la + ':' + m.lb : 'offen'));
-  if (t.kings.length || t.beer.length) {
-    view.append(el('h2', '', '👑 Turnier-Könige'));
-    t.kings.forEach(k => view.append(row(k[0] + ': ' + k[1], k[2])));
-    if (t.beer.length) view.append(row('🍺 Thekenkönig: ' + t.beer[0][0], t.beer[0][1]));
-  }
-  view.append(el('h2', '', '📊 Statistik'));
-  t.numbers.forEach(n => view.append(row(n[0], n[1])));
-  const box = el('div');
-  sectionBody(box, {key: 'tour' + x.id, players: t.stats.map(s => ({id: s.p.join('-'), name: s.name, v: s.v}))}, t.columns);
-  view.append(box);
 }
 const openPast = new Set();
 // Frühere Turniere; mit „who“ nur die eigenen Spiele.
@@ -3620,11 +3934,7 @@ function showGames(view, t) {
     live.forEach(m => view.append(game(m, true)));
   }
   for (const table of t.tables) {
-    view.append(el('h3', '', table.name));
-    table.rows.forEach((r, i) => {
-      view.append(row((i + 1) + '. ' + r[0], r[1] + ' Pkt · ' + r[2]));
-      if (r[3]) view.append(el('div', 'muted', 'Siege: ' + r[3].replaceAll('n. V. %', 'n. V.')));
-    });
+    view.append(coolTable(table));
   }
   if (t.end) view.append(el('p', 'muted', 'Turnierende ca. ' + t.end + ' Uhr'));
   let day = '';
@@ -3747,7 +4057,7 @@ function showGamesTab(view, t) {
   friendList(view, 'Gespielt', friendlies().done, null);
 }
 function showCompare(view, t) {
-  if (tab !== 'vs') view.append(el('h3', '', '⚔️ Duell'));
+  if (tab !== 'vs') view.append(el('h3', '', '⚔️ Vergleich'));
   if (!t) cmp.all = true;
   const list = cmp.all ? (state.all ? state.all.players : [])
     : t.stats.map((s, i) => ({id: i, name: s.name, p: s.p, v: s.v}));
