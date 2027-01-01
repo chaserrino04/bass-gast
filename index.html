@@ -94,12 +94,14 @@
   .pc .top{height:182px;width:100%;flex:none}
   .pc .ring{position:absolute;left:50%;top:3px;width:176px;height:176px;margin-left:-88px;box-sizing:border-box;padding:4px;border-radius:50%;background:linear-gradient(90deg,var(--a),var(--c),var(--a));box-shadow:0 0 24px var(--g)}
   .pc .ring img,.pc .ring .ph{width:168px;height:168px;border-radius:50%;object-fit:cover;background:#2b3136;display:flex;align-items:center;justify-content:center;font-size:60px}
-  .pc .avg{position:absolute;left:-2px;top:0;z-index:1}
-  .pc .avg b{display:block;font-size:28px;font-weight:900}
-  .pc .avg i{display:block;font-style:normal;font-size:9px;letter-spacing:2px;color:var(--a)}
-  .pc .avg span{display:block;font-size:11px}
+  .pc .avg{position:absolute;left:-9px;width:55px;top:2px;z-index:1}
+  .pc .avg b{display:block;font-size:26px;font-weight:900}
+  .pc .avg i{display:block;font-style:normal;font-size:8.5px;letter-spacing:0;color:var(--a)}
+  .pc .avg span{display:block;font-size:11px;white-space:pre-line}
   .pc .logo{position:absolute;right:-2px;top:0;width:44px;height:44px;object-fit:contain}
-  .pc .flag{position:absolute;right:2px;bottom:0;font-size:30px}
+  .pc .flag{position:absolute;left:2px;bottom:0;font-size:30px}
+  .pc .merit{width:100%;box-sizing:border-box;flex:none;display:flex;justify-content:center;align-items:baseline;gap:8px;margin-top:5px;background:#0007;border:1px solid var(--a);border-radius:9px;padding:3px;font-size:10.5px;color:var(--a)}
+  .pc .merit b{font-size:15px;font-weight:900;color:#fff}
   .pc .nm{width:100%;flex:none;margin-top:5px;padding:2px 6px;box-sizing:border-box;white-space:nowrap;overflow:hidden;font-weight:900;font-style:italic;letter-spacing:1px;height:33px;line-height:30px;background:linear-gradient(90deg,transparent,var(--g),transparent)}
   .pc .one{max-width:100%;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .pc .place{height:22px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:700;white-space:nowrap}
@@ -2847,13 +2849,7 @@ function cardFront(c) {
     t.style.cssText = 'font-weight:900;font-size:12px;color:' + (c.trend > 0 ? '#55f0a0' : '#ff7a7a');
     avg.append(t);
   }
-  if (c.avgAll !== null && c.avgAll !== undefined) avg.append(el('span', '', 'Gesamt ' + one(c.avgAll)));
-  if (c.merit) {
-    const head = el('i', '', 'ORDER OF\nMERIT'), place = el('b', '', 'Platz ' + c.merit);
-    head.style.cssText = 'margin-top:6px;white-space:pre-line;line-height:1.15;letter-spacing:0;font-size:8.5px';
-    place.style.fontSize = '15px';
-    avg.append(head, place);
-  }
+  if (c.avgAll !== null && c.avgAll !== undefined) avg.append(el('span', '', 'Gesamt\n' + one(c.avgAll)));
   top.append(ring, avg);
   const own = petsOn() && petsOf(c.id);
   if (own) {
@@ -2896,7 +2892,9 @@ function cardFront(c) {
     r.append(el('b', '', /\d/.test(val(k)) ? val(k) + ' %' : 'n. V.'), label);
     rates.append(r);
   }
-  box.append(place, vals, rates, el('div', 'gap'));
+  const merit = el('div', 'merit', 'ORDER OF MERIT');
+  merit.append(el('b', '', c.merit ? 'Platz ' + c.merit : '–'));
+  box.append(place, vals, rates, merit, el('div', 'gap'));
   const gear = [c.dartName, c.dartWeight ? c.dartWeight + ' g' : ''].filter(x => x).join(' · ');
   for (const line of [gear && '🎯 ' + gear, c.song && '🎵 ' + c.song]) {
     if (!line) continue;
