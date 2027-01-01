@@ -884,14 +884,11 @@ function showLive(view) {
     if (!open.length) view.append(el('p', 'muted', 'Gerade steht nichts für dich an.'));
     for (const m of open.slice(0, 3)) view.append(game(m, false, l.id));
   }
-  view.append(el('h3', '', '👑 Thekenkönig live'));
-  const top = livePoints(l);
-  if (top.length) top.forEach(([id, v], i) => view.append(row((i + 1) + '. ' + nameOf(Number(id)), num1(v))));
-  else view.append(el('p', 'muted', 'Noch keine Getränke.'));
   for (const table of l.tables || []) {
     view.append(el('h3', '', '📋 ' + table.name));
     table.rows.forEach((r, i) => view.append(row((i + 1) + '. ' + r[0], r[1] + ' Pkt · ' + r[2])));
   }
+  liveStats(view, l);
   for (const round of (l.tree ? l.tree.rounds : [])) {
     view.append(el('h3', '', round.title + (l.tree.preview ? ' (Vorschau)' : '')));
     for (const g of round.games) view.append(row(g.a + ' – ' + g.b, g.done ? g.la + ':' + g.lb : (g.time || '')));
@@ -904,6 +901,65 @@ function showLive(view) {
     if (!list.length) view.append(el('p', 'muted', 'Noch nichts.'));
     for (const [k, n] of list) view.append(row((icons[k] || '🍽') + ' ' + itemName(k), n));
   }
+}
+// Aufklappbare Bereiche im Live-Reiter: Statistik und Theke des Turniers.
+function liveStats(view, l) {
+  const part = (key, title) => {
+    const d = keep(el('details', 'fold sec h3'), 'live|' + key, false);
+    d.append(el('summary', '', title));
+    view.append(d);
+    return d;
+  };
+  const sec = ((pub && pub.sections) || []).find(x => x.kind === 'tour' && x.id === l.id);
+  const tour = state.t && state.t.id === l.id ? state.t : ((pub && pub.tours) || []).find(x => x.id === l.id);
+  const none = 'Noch keine beendeten Spiele.';
+  const all = part('sum', '📊 Turnier-Gesamtstatistik');
+  const totals = (sec && sec.totals) || (tour && tour.numbers) || [];
+  if (totals.length) for (const [label, value] of totals) all.append(row(label, value));
+  else all.append(el('p', 'muted', none));
+
+  const each = part('players', '👥 Spielerstatistiken');
+  const columns = (sec && sec.columns) || (tour && tour.columns) || [];
+  const players = sec && (sec.players || []).length ? sec.players
+    : ((tour && tour.stats) || []).map(s => ({id: s.p.join('-'), name: s.name, v: s.v}));
+  if (players.length && columns.length) {
+    const key = 'live' + l.id;
+    const i = sortBy[key] !== undefined ? sortBy[key] : Math.max(0, columns.indexOf('Ø Avg'));
+    each.append(el('div', 'muted', 'Sortieren nach:'), picker(columns.map((c, j) => [j, c]), i, j => { sortBy[key] = j; }),
+      el('p', 'muted', 'Spieler antippen für alle Werte.'));
+    players.slice().sort((a, b) => number(b.v[i]) - number(a.v[i])).forEach((p, j) => {
+      const d = keep(el('details', 'card'), 'live|stat|' + l.id + '|' + p.id, false);
+      const head = el('summary');
+      const line = row((j + 1) + '. ' + p.name, p.v[i]);
+      line.style.cssText = 'display:inline-flex;width:calc(100% - 20px);border:0;padding:0;vertical-align:middle';
+      head.append(line);
+      d.append(head);
+      columns.forEach((label, k) => { if (p.v[k] !== 'n. V.') d.append(row(label, p.v[k])); });
+      each.append(d);
+    });
+  } else each.append(el('p', 'muted', none));
+
+  const bar = part('bar', '👑 Theken-Tabelle');
+  const top = livePoints(l);
+  top.forEach(([id, v], i) => bar.append(row((i + 1) + '. ' + nameOf(Number(id)), num1(v) + ' Pkt')));
+  if (!top.length) bar.append(el('p', 'muted', 'Noch keine Getränke.'));
+
+  // Getränke je Person, ohne Essen und Zigaretten.
+  const drunk = part('drinks', '🍺 Wer hat wie viel getrunken');
+  const kinds = state.items.map(x => x.k).filter(k => k !== 'cig' && !k.startsWith('food:'));
+  const points = Object.fromEntries(top), sum = {};
+  const list = l.part.map(id => {
+    const n = Object.assign({}, (l.deckel || {})[id]);
+    for (const x of waiting()) if (!x.x && x.p === id && x.t === l.id && x.k) n[x.k] = Math.max(0, (n[x.k] || 0) + x.n);
+    return {id: id, n: n, pts: points[id] || 0, count: kinds.reduce((s, k) => s + (n[k] || 0), 0)};
+  }).filter(p => p.count > 0).sort((a, b) => b.pts - a.pts || b.count - a.count);
+  const text = n => kinds.filter(k => n[k] > 0).map(k => (icons[k] || '🥤') + ' ' + n[k] + ' ' + itemName(k)).join(' · ');
+  for (const p of list) {
+    drunk.append(row(nameOf(p.id), num1(p.pts) + ' Pkt'), el('div', 'muted', text(p.n)));
+    for (const k of kinds) sum[k] = (sum[k] || 0) + (p.n[k] || 0);
+  }
+  if (list.length) drunk.append(row('Alle zusammen', num1(list.reduce((s, p) => s + p.pts, 0)) + ' Pkt'), el('div', 'muted', text(sum)));
+  else drunk.append(el('p', 'muted', 'Noch keine Getränke.'));
 }
 function drinkButtons(view, l) {
   againButton(view, l.id);
