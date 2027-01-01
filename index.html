@@ -69,7 +69,7 @@
   .pcwrap{display:flex;justify-content:center;margin:8px 0;cursor:pointer}
   .pcwrap.turn .pc{animation:turn .35s}
   @keyframes turn{from{transform:perspective(900px) rotateY(90deg)}to{transform:none}}
-  .pc{width:308px;height:722px;flex:none;box-sizing:border-box;padding:4px;color:#fff;text-align:center;line-height:1.17;font-family:Roboto,system-ui,sans-serif;
+  .pc{width:308px;height:752px;flex:none;box-sizing:border-box;padding:4px;color:#fff;text-align:center;line-height:1.17;font-family:Roboto,system-ui,sans-serif;
     background:linear-gradient(135deg,var(--a),var(--c),var(--b),var(--a));filter:drop-shadow(0 0 9px var(--g));text-shadow:0 0 6px #000;
     clip-path:polygon(34px 0,calc(100% - 34px) 0,100% 34px,100% calc(100% - 34px),calc(100% - 34px) 100%,34px 100%,0 calc(100% - 34px),0 34px)}
   .pc.slam{background:linear-gradient(135deg,#ff3b6b,#ffc83d,#2ecc71,#3bc9ff,#b45cff,#ff3b6b);--g:#ffd54a88}
@@ -85,7 +85,7 @@
   .slams{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;margin:6px 0}
   .slams b{display:block;font-size:30px}
   .slams div.open{opacity:.3}
-  .pc .in{position:relative;width:300px;height:714px;box-sizing:border-box;padding:12px 14px 9px;display:flex;flex-direction:column;align-items:center;overflow:hidden;
+  .pc .in{position:relative;width:300px;height:744px;box-sizing:border-box;padding:12px 14px 9px;display:flex;flex-direction:column;align-items:center;overflow:hidden;
     background:linear-gradient(var(--b),var(--c));
     clip-path:polygon(32px 0,calc(100% - 32px) 0,100% 32px,100% calc(100% - 32px),calc(100% - 32px) 100%,32px 100%,0 calc(100% - 32px),0 32px)}
   .pc .bg{position:absolute;left:0;right:0;top:0;height:300px;overflow:hidden;opacity:.3;display:flex;align-items:center;justify-content:center;font-size:290px;line-height:1}
@@ -113,11 +113,11 @@
   .pc .rates div{flex:1;background:#0007;border:1px solid var(--a);border-radius:9px;padding:3px;font-size:10.5px;color:var(--a)}
   .pc .rates b{display:block;font-size:19px;font-weight:900;color:#fff}
   .pc .gap{flex:1}
-  .pc.gs{height:772px}
-  .pc.gs .in{height:764px}
-  .pc .gsrow{flex:none;height:50px;text-align:center}
-  .pc .gsrow small{display:block;font-size:9px;letter-spacing:2px;color:var(--a);font-weight:900}
-  .pc .gsrow div{display:flex;justify-content:center;gap:4px;height:36px}
+  .pc.gs{height:802px}
+  .pc.gs .in{height:794px}
+  .pc .gsrow{flex:none;align-self:stretch;height:52px}
+  .pc .gsrow .icons{display:flex;justify-content:center;gap:4px;height:36px}
+  .pc .cardhead{flex:none;align-self:stretch;margin:1px 3px 2px;font-size:9px;line-height:12px;letter-spacing:2px;color:var(--a);font-weight:900;border-bottom:1px solid var(--a)}
   .slamimg{border-radius:50%;box-sizing:border-box;flex:none;display:inline-block;line-height:0;cursor:pointer}
   .slamimg img{width:100%;height:100%}
   .slamyear{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-size:12px}
@@ -3145,22 +3145,24 @@ function cardFront(c) {
   }
   // Viele Abzeichen: die Reihe wird kleiner.
   titles.style.zoom = Math.min(1, 270 / (90 + titles.childElementCount * 34));
-  box.append(titles);
+  box.append(el('div', 'cardhead', 'TURNIERE'), titles);
   // Grand Slams: Siege und Teilnahmen in eigener Reihe.
   if ((c.gs || []).length) {
     pc.classList.add('gs');
-    const line = el('div', 'gsrow'), list = el('div');
+    const line = el('div', 'gsrow'), list = el('div', 'icons');
     for (const x of c.gs.slice(0, 8)) {
       const icon = slamIcon(x[0], x[1], 36, x[2]);
       icon.onclick = e => { e.stopPropagation(); slamInfo(x); };
       list.append(icon);
     }
     list.style.zoom = Math.min(1, 270 / (list.childElementCount * 40));
-    line.append(el('small', '', 'GRAND SLAMS'), list);
+    line.append(el('div', 'cardhead', 'GRAND SLAMS'), list);
     merit.after(line);
   }
   // Wanderabzeichen: gerade bei dieser Person.
   const kings = c.kings || [];
+  let headed = false;
+  const badgeHead = () => { if (!headed) box.append(el('div', 'cardhead', 'ABZEICHEN')); headed = true; };
   if ((c.wander || []).length || kings.length) {
     const line = el('div', 'titles');
     line.style.height = kings.length ? '42px' : '30px';
@@ -3172,6 +3174,7 @@ function cardFront(c) {
     }
     for (const [icon, name] of c.wander || []) line.append(wanderCoin(icon, name));
     line.style.zoom = Math.min(1, 270 / (((c.wander || []).length + kings.length) * 32));
+    badgeHead();
     box.append(line);
   }
   // Vorne höchstens drei: gewählte Jahres-Abzeichen zuerst.
@@ -3183,6 +3186,7 @@ function cardFront(c) {
     line.style.height = '40px'; line.style.gap = '8px';
     for (const [, icon, name, year] of years) line.append(yearCoin(icon, name, year));
     for (const m of front) line.append(coin(m, 36));
+    badgeHead();
     box.append(line);
   }
   box.append(el('div', 'gap'));
