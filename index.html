@@ -1409,7 +1409,7 @@ function draw() {
   const player = viewer ? null
     : (pub && cardOf(me)) || state.players.find(p => p.id === me);
   if (!viewer && (!player || !pin)) { showNext(view); showLogin(view); return; }
-  if (tab === 'lentry' && !viewer && showLeagueEntry(view)) return;
+  if (tab === 'lentry' && !viewer && showFormEntry(view)) return;
   const t = state.t;
   if (t && player && !t.finished) {
     const call = tab === 'live' ? '' : myCall(t);
@@ -1547,7 +1547,7 @@ function legFields(v, sets, bo, nameA, nameB) {
         o.value = n; o.selected = v[i][side] === n;
         sel.append(o);
       }
-      sel.onchange = () => { v[i][side] = Number(sel.value); remember(); };
+      sel.onchange = () => { v[i][side] = Number(sel.value); remember(); keepForms(); };
       two.append(sel);
     }
     box.append(two);
@@ -2534,11 +2534,20 @@ function showHome(view, t, player) {
   }
   const open = t && !t.finished ? t.matches.filter(m => !m.done && mine(m)) : [];
   if (open.length) { any = true; group(state.title, '🎯 ' + state.title, open.map(m => game(m))); }
-  const games = Object.values(friendlies().games).filter(g => g.a === me || g.b === me);
+  const games = Object.entries(friendlies().games).filter(([, g]) => g.a === me || g.b === me);
   if (games.length) {
-    const b = el('button', 'name', games.length + ' offene(s) Freundschaftsduell(e) ›');
-    b.onclick = () => { tab = 'friends'; render(); };
-    any = true; group('friends', '🤝 Freundschaftsduell', [b]);
+    const items = games.filter(([, g]) => g.st === 'accepted').map(([id, g]) => {
+      const b = el('button', 'name', 'gegen ' + nameOf(g.a === me ? g.b : g.a) + ' · Eintragen ›');
+      b.onclick = () => openDuel(id);
+      return b;
+    });
+    const rest = games.length - items.length;
+    if (rest) {
+      const b = el('button', 'name', rest + ' Einladung(en) ›');
+      b.onclick = () => { tab = 'friends'; render(); };
+      items.push(b);
+    }
+    any = true; group('friends', '🤝 Freundschaftsduell', items);
   }
   if (!any) view.append(el('p', 'muted', 'Gerade steht nichts für dich an.'));
 
@@ -2870,6 +2879,11 @@ function showInvites(view) {
 const duelKeys = () => statKeys.concat([['u15','Unter 15'],['black','Miss']]);
 // Foto auslesen, gleich in allen Modi: 'd:' Duell, 'l:' Liga, 'e:' Turnierspiel.
 const plain = n => String(n).replace(/^[^\p{L}\p{N}]+/u, '');
+// Alle Namen einer Person, damit das Foto die Seiten erkennt.
+const shortNames = id => {
+  const c = ((pub && pub.cards) || []).find(x => x.id === id) || {};
+  return [c.name && plain(c.name), c.first, c.last, c.nick].filter(Boolean);
+};
 const scanForm = key => (key[0] === 'd' ? fval : lval)[key.slice(2)];
 // Die Android-Spieler-App liest selbst. false: dann liest das Tablet.
 async function localScan(id, file, a, b) {
@@ -2988,30 +3002,175 @@ function readValues(v, keys, names, byHand) {
   }
   return stats;
 }
-function reportForm(id, g) {
+const lval = {};
+// ---------- Eintragen in Liga und Duell: wie beim Schreiber im Turnier ----------
+let formGame = null;
+function openForm(kind, id, game) {
+  formGame = {kind: kind, id: id, game: game, back: tab === 'lentry' ? formGame.back : tab};
+  tab = 'lentry'; render(); window.scrollTo(0, 0);
+}
+const openLeagueGame = (l, m) => openForm('l', l.id + '-' + m.id, {l: l.id, m: m.id});
+const openDuel = id => openForm('d', id, {});
+// Ein Leg dazu oder weg; Saetze ergeben sich von selbst. false: geht nicht.
+function formLeg(legs, sets, bo, side, n) {
+  for (let i = 0; i < Math.max(1, sets); i++) legs[i] = legs[i] || [0, 0];
+  let last = -1;
+  legs.forEach((x, i) => { if (x[0] + x[1] > 0) last = i; });
+  const full = x => x[0] >= need(bo) || x[1] >= need(bo) || x[0] + x[1] >= bo;
+  if (n < 0) {
+    const x = legs[Math.max(0, last)];
+    if (!x[side]) return false;
+    x[side]--;
+    return true;
+  }
+  let i = 0;
+  if (sets > 1) {
+    const won = k => legs.filter(x => x[k] >= need(bo)).length;
+    if (won(0) >= need(sets) || won(1) >= need(sets)) return false;
+    i = last < 0 ? 0 : full(legs[last]) ? last + 1 : last;
+  }
+  if (!legs[i] || full(legs[i])) return false;
+  legs[i][side]++;
+  return true;
+}
+function showFormEntry(view) {
   readForms();
-  const v = fval[id] = fval[id] || {legs: []};
-  const sets = g.sets || 1;
-  const c = el('div', 'card');
-  c.dataset.eingabe = '1';
-  c.append(namesBar(nameOf(g.a), nameOf(g.b)), el('div', 'muted', modeText(sets, g.bo) + ' · Gewonnene Legs:'));
-  c.append(legFields(v.legs, sets, g.bo, nameOf(g.a), nameOf(g.b)));
-  photoControls(c, 'd:' + id, file => formPhoto('d:' + id, file, shortNames(g.a), shortNames(g.b), {f: id}));
-  valueFields(c, v, duelKeys(), false);
-  const save = el('button', 'go', '✅ Ergebnis speichern');
-  save.onclick = async () => {
-    const result = score(v.legs, sets, g.bo, false);
-    if (!result) { alert(scoreHelp(sets, g.bo)); return; }
-    const stats = readValues(v, duelKeys(), [nameOf(g.a), nameOf(g.b)], false);
-    if (!stats) return;
-    if (!plausible(stats, [nameOf(g.a), nameOf(g.b)])) return;
-    if (!confirm('Stimmt alles?\n\n' + nameOf(g.a) + '  ' + result.a + ' : ' + result.b + '  ' + nameOf(g.b))) return;
-    if (await friend({x: 'freport', id: id, la: result.a, lb: result.b, sl: result.sl, a: stats.a, b: stats.b, at: Date.now()})) { delete fval[id]; keepForms(); }
+  const g = formGame;
+  if (!g) { tab = 'home'; return false; }
+  const leave = () => { tab = g.back; formGame = null; render(); window.scrollTo(0, 0); };
+  const back = el('button', 'small', '‹ Zurück');
+  back.onclick = leave;
+  const done = text => { view.append(back, el('div', 'call', text)); return true; };
+  let x;
+  if (g.kind === 'l') {
+    const l = (state.leagues || []).find(v => v.id === g.game.l);
+    const m = l && (l.matches || []).find(v => v.id === g.game.m);
+    if (!m || l.finished) { tab = 'home'; formGame = null; return false; }
+    if (m.done) return done('✅ Gespeichert: ' + m.a + ' ' + m.la + ':' + m.lb + ' ' + m.b);
+    if (waiting().some(e => e.x === 'result' && e.t === l.id && e.m === m.id)) return done('⏳ Gesendet, wartet auf das Admin-Gerät.');
+    const names = (ids, n) => ids && ids.length === 1 ? shortNames(ids[0]) : [plain(n), ''];
+    x = {key: 'l:' + g.id, store: lval, a: m.a, b: m.b, sets: m.st || 1, bo: m.bo, head: '🏆 ' + l.name,
+      draws: m.bo % 2 === 0, byHand: m.e, scanA: names(m.pa, m.a), scanB: names(m.pb, m.b), target: {t: l.id, m: m.id},
+      send: (r, stats) => friend({x: 'result', t: l.id, m: m.id, la: r.a, lb: r.b, sl: r.sl, a: stats.a, b: stats.b})};
+  } else {
+    const game = friendlies().games[g.id];
+    if (!game || game.st !== 'accepted') return done('✅ Dieses Duell ist eingetragen oder abgesagt.');
+    x = {key: 'd:' + g.id, store: fval, a: nameOf(game.a), b: nameOf(game.b), sets: game.sets || 1, bo: game.bo,
+      head: '🤝 Freundschaftsduell', draws: false, byHand: false, scanA: shortNames(game.a), scanB: shortNames(game.b),
+      target: {f: g.id}, cancel: () => friend({x: 'fcancel', id: g.id}),
+      send: (r, stats) => friend({x: 'freport', id: g.id, la: r.a, lb: r.b, sl: r.sl, a: stats.a, b: stats.b, at: Date.now()})};
+  }
+  const v = x.store[g.id] = x.store[g.id] || {legs: []};
+  const redraw = () => { keepForms(); const y = window.scrollY; render(); window.scrollTo(0, y); };
+  const page = el('div');
+  page.dataset.eingabe = '1';
+  view.append(back, el('h3', '', x.head), page);
+  // Stand: laufender Satz gross, darunter die Saetze.
+  for (let i = 0; i < Math.max(1, x.sets); i++) v.legs[i] = v.legs[i] || [0, 0];
+  const played = v.legs.slice(0, x.sets).filter(s => s[0] + s[1] > 0);
+  const now = played[played.length - 1] || [0, 0];
+  const setOver = x.sets > 1 && (now[0] >= need(x.bo) || now[1] >= need(x.bo));
+  const shown = setOver ? [0, 0] : now;
+  const won = k => played.filter(s => s[k] >= need(x.bo)).length;
+  const top = el('div', 'sticky'), head = el('div', 'ehead'), line = el('div', 'escore');
+  line.append(el('b', 'nm', x.a), el('span', 'big0', shown[0] + ' : ' + shown[1]), el('b', 'nm', x.b));
+  head.append(line);
+  if (x.sets > 1) head.append(el('div', 'esets', 'Sätze  ' + won(0) + ' : ' + won(1)));
+  head.append(el('div', 'muted', modeText(x.sets, x.bo)));
+  top.append(head);
+  page.append(top);
+  const tabs = el('div', 'two etabs');
+  for (const [key, label] of [['count', '🎯 Mitzählen'], ['end', '🏁 Ergebnis']]) {
+    const b = el('button', (v.tab || 'count') === key ? 'go' : '', label);
+    b.onclick = () => { v.tab = key; keepForms(); render(); window.scrollTo(0, 0); };
+    tabs.append(b);
+  }
+  page.append(tabs);
+  // Gezaehltes landet gleich in den Feldern unter „Ergebnis“.
+  const count = (side, key) => Number(v['ab'[side] + key]) || 0;
+  const add = (side, key, n) => {
+    v['ab'[side] + key] = String(Math.max(0, count(side, key) + n));
+    redraw();
   };
-  const cancel = el('button', 'small', 'Spiel absagen');
-  cancel.onclick = () => friend({x: 'fcancel', id: id});
-  c.append(save, cancel);
-  return c;
+  const both = make => { const d = el('div', 'two'); for (const side of [0, 1]) d.append(make(side)); return d; };
+  const less = run => { const b = el('button', 'less', '−1'); b.onclick = run; return b; };
+  const fold = (key, title, open, ...children) => {
+    const d = keep(el('details', 'fold sec h3'), 'form|' + key, open);
+    d.append(el('summary', '', title), ...children);
+    return d;
+  };
+  if ((v.tab || 'count') === 'count') {
+    const leg = (side, n) => { if (formLeg(v.legs, x.sets, x.bo, side, n)) redraw(); };
+    page.append(both(side => {
+      const cell = el('div'), plus = el('button', 'go legbtn', '+1 Leg');
+      plus.onclick = () => leg(side, 1);
+      cell.append(plus, less(() => leg(side, -1)));
+      return cell;
+    }));
+    if (x.sets > 1) {
+      const table = el('table', 'stab'), th = el('tr');
+      for (const t of ['Satz', x.a, x.b]) th.append(el('th', '', t));
+      table.append(th);
+      played.forEach((s, i) => {
+        const r = el('tr', i === played.length - 1 && !setOver ? 'run' : '');
+        for (const t of [i + 1, s[0], s[1]]) r.append(el('td', '', String(t)));
+        table.append(r);
+      });
+      page.append(fold('sets', '📋 Satzübersicht', true, table));
+    }
+    const tile = (key, symbol) => both(side => {
+      const cell = el('div'), plus = el('button', 'tap2');
+      plus.append(el('i', symbol), el('b', '', String(count(side, key))), el('span', '', '+1'));
+      plus.onclick = () => add(side, key, 1);
+      cell.append(plus, less(() => add(side, key, -1)));
+      return cell;
+    });
+    page.append(fold('u15', 'Unter 15 · nur bis Rest 40', true, tile('u15', 'u15')),
+      fold('miss', 'Miss · nur bis Rest 40', true, tile('black', 'miss')));
+    const high = [el('p', 'muted', 'Freiwillig. Jede Aufnahme nur einmal antippen.')];
+    for (const key of [...tallies].reverse()) {
+      high.push(both(side => {
+        const cell = el('div'), plus = el('button', 'tally', statKeys.find(k => k[0] === key)[1] + ': ' + count(side, key));
+        plus.onclick = () => add(side, key, 1);
+        cell.append(plus, less(() => add(side, key, -1)));
+        return cell;
+      }));
+    }
+    page.append(fold('high', 'Hohe Aufnahmen (100+ bis 180)', false, ...high));
+    const over = el('button', 'go', '🏁 Spiel vorbei');
+    over.onclick = () => { v.tab = 'end'; keepForms(); render(); window.scrollTo(0, 0); };
+    page.append(over);
+  } else {
+    page.append(el('h3', '', x.sets > 1 ? 'Sätze (gewonnene Legs)' : 'Legs'), legFields(v.legs, x.sets, x.bo, x.a, x.b));
+    if (!x.byHand) photoControls(page, x.key, file => formPhoto(x.key, file, x.scanA, x.scanB, x.target));
+    valueFields(page, v, duelKeys(), x.byHand);
+    const swap = el('button', 'small', '⇄ Seiten tauschen');
+    swap.onclick = () => {
+      for (const [key] of duelKeys()) {
+        const a = v['a' + key];
+        v['a' + key] = v['b' + key] || '';
+        v['b' + key] = a || '';
+      }
+      redraw();
+    };
+    const save = el('button', 'go', '✅ Ergebnis speichern');
+    save.onclick = async () => {
+      const result = score(v.legs, x.sets, x.bo, x.draws);
+      if (!result) { alert('Das Ergebnis ist noch nicht fertig: ' + scoreHelp(x.sets, x.bo)); return; }
+      const stats = readValues(v, duelKeys(), [x.a, x.b], x.byHand);
+      if (!stats || !plausible(stats, [x.a, x.b])) return;
+      if (!confirm('Stimmt alles?\n\n' + x.a + '  ' + result.a + ' : ' + result.b + '  ' + x.b +
+          '\n\nDanach kann nur noch der Admin etwas ändern.')) return;
+      if (await x.send(result, stats)) { delete x.store[g.id]; keepForms(); }
+    };
+    page.append(swap, save);
+  }
+  if (x.cancel) {
+    const cancel = el('button', 'small', 'Spiel absagen');
+    cancel.onclick = () => { if (confirm('Duell wirklich absagen?')) x.cancel(); };
+    page.append(cancel);
+  }
+  return true;
 }
 let invitee = null, inviteBo = 3, inviteSets = 1;
 function showFriends(view) {
@@ -3036,7 +3195,12 @@ function showFriends(view) {
     const mineGames = Object.entries(games).filter(([id, g]) => g.a === me || g.b === me);
     if (mineGames.length) view.append(el('h3', '', 'Offene Spiele'));
     for (const [id, g] of mineGames) {
-      if (g.st === 'accepted') { view.append(reportForm(id, g)); continue; }
+      if (g.st === 'accepted') {
+        const play = el('button', 'name', '✏️ gegen ' + nameOf(g.a === me ? g.b : g.a) + ' · Eintragen ›');
+        play.onclick = () => openDuel(id);
+        view.append(play);
+        continue;
+      }
       if (g.b === me) continue;
       const c = el('div', 'card');
       c.append(el('div', '', 'Warte auf ' + nameOf(g.b) + ' (' + modeText(g.sets || 1, g.bo) + ')'));
@@ -3069,27 +3233,6 @@ function friendList(view, title, done, who) {
   }
 }
 // Jahresliga: eigene Spiele eintragen, auch wenn das Tablet aus ist.
-let leagueGame = null;
-function openLeagueGame(l, m) {
-  leagueGame = {l: l.id, m: m.id, back: tab};
-  tab = 'lentry'; render(); window.scrollTo(0, 0);
-}
-function showLeagueEntry(view) {
-  const g = leagueGame;
-  const l = g && (state.leagues || []).find(x => x.id === g.l);
-  const m = l && (l.matches || []).find(x => x.id === g.m);
-  const leave = () => { tab = g ? g.back : 'home'; leagueGame = null; render(); window.scrollTo(0, 0); };
-  if (!m || l.finished) { tab = 'home'; leagueGame = null; return false; }
-  const back = el('button', 'small', '‹ Zurück');
-  back.onclick = leave;
-  view.append(back, el('h3', '', '🏆 ' + l.name));
-  if (m.done) view.append(el('div', 'call', '✅ Gespeichert: ' + m.a + ' ' + m.la + ':' + m.lb + ' ' + m.b));
-  else if (waiting().some(e => e.x === 'result' && e.t === l.id && e.m === m.id)) view.append(el('div', 'call', '⏳ Gesendet, wartet auf das Admin-Gerät.'));
-  else view.append(leagueForm(l, m));
-  return true;
-}
-const lval = {};
-const namesBar = (a, b) => { const d = el('div', 'two sticky'); d.append(el('h3', '', a), el('h3', '', b)); return d; };
 // Angefangene Liga- und Duell-Werte bleiben auf dem Handy, auch nach dem Schließen.
 function keepForms() {
   try { localStorage.setItem('forms', JSON.stringify({me: me, l: lval, f: fval})); } catch (e) {}
@@ -3105,31 +3248,6 @@ function readForms() {
       for (const [id, v] of Object.entries(from || {})) into[id] = Object.assign(v, {nonce: null, hint: ''});
     }
   } catch (e) {}
-}
-function leagueForm(l, m) {
-  readForms();
-  const id = l.id + '-' + m.id, sets = m.st || 1;
-  const v = lval[id] = lval[id] || {legs: []};
-  const c = el('div', 'card');
-  c.dataset.eingabe = '1';
-  c.append(namesBar(m.a, m.b), el('div', 'muted', modeText(sets, m.bo) + ' · Gewonnene Legs:'));
-  c.append(legFields(v.legs, sets, m.bo, m.a, m.b));
-  const save = el('button', 'go', '✅ Ergebnis speichern');
-  save.onclick = async () => {
-    const result = score(v.legs, sets, m.bo, m.bo % 2 === 0);
-    if (!result) { alert(scoreHelp(sets, m.bo)); return; }
-    const stats = readValues(v, duelKeys(), [m.a, m.b], m.e);
-    if (!stats) return;
-    if (!plausible(stats, [m.a, m.b])) return;
-    if (!confirm('Stimmt alles?\n\n' + m.a + '  ' + result.a + ' : ' + result.b + '  ' + m.b +
-        '\n\nDanach kann nur noch der Admin etwas ändern.')) return;
-    if (await friend({x: 'result', t: l.id, m: m.id, la: result.a, lb: result.b, sl: result.sl, a: stats.a, b: stats.b})) { delete lval[id]; keepForms(); }
-  };
-  const names = (ids, n) => ids && ids.length === 1 ? shortNames(ids[0]) : [plain(n), ''];
-  photoControls(c, 'l:' + id, file => formPhoto('l:' + id, file, names(m.pa, m.a), names(m.pb, m.b), {t: l.id, m: m.id}));
-  valueFields(c, v, duelKeys(), m.e);
-  c.append(save);
-  return c;
 }
 // Fertiger Text fuer WhatsApp. Die Android-App darf keine fremden Seiten
 // oeffnen, dort wird er kopiert.
@@ -3505,7 +3623,7 @@ function finalGame(t) {
   const g = list.reduce((a, b) => b.r > a.r ? b : a);
   return g.pa.length && g.pb.length && !g.done && !g.live ? g : null;
 }
-function shrink(wrap, by) {
+function scaleCard(wrap, by) {
   const pc = wrap.querySelector('.pc');
   if (pc && by !== 1) pc.style.zoom = pc.style.zoom * by;
   return wrap;
@@ -3515,7 +3633,7 @@ function finalSlide(box, g) {
   const side = (ids, name) => {
     const cards = ids.map(cardOf).filter(Boolean);
     if (!cards.length) return [el('div', 'big', name)];
-    return cards.map(c => shrink(playerCard(c, 'tv'), cards.length > 1 ? .6 : 1));
+    return cards.map(c => scaleCard(playerCard(c, 'tv'), cards.length > 1 ? .6 : 1));
   };
   line.append(...side(g.pa, g.a), el('div', 'vs', 'VS'), ...side(g.pb, g.b));
   box.append(line);
@@ -3528,7 +3646,7 @@ function winnerSlide(box, t, won) {
   const cards = ids.map(cardOf).filter(Boolean);
   if (!cards.length && cardByName(t.champion)) cards.push(cardByName(t.champion));
   const line = el('div', 'win'), text = el('div', 'wtext');
-  for (const c of cards) line.append(shrink(playerCard(c, 'tv'), cards.length > 1 ? .7 : 1));
+  for (const c of cards) line.append(scaleCard(playerCard(c, 'tv'), cards.length > 1 ? .7 : 1));
   text.append(el('b', '', t.champion), el('div', 'g', 'gewinnt ' + (won ? 'den ' + slamTitles[won[1]] + ' ' + won[0] : 'das Turnier') + '!'));
   if (old.photo) {
     const img = el('img', 'pic');
