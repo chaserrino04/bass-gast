@@ -328,3 +328,5 @@ svg.form text{font-family:Roboto,system-ui,sans-serif}
 .cmp em{font-style:normal;width:57px;flex:none;text-align:right;font-weight:800;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}.cmp em:last-child{width:66px}.cmp em.y{color:#ffc94a}
 .cmp .h span,.cmp .h em{color:#9aa5ad;font-size:12px;font-weight:600}
 .mile{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #30373c}.mile:last-child{border:0}.mile small{width:86px;flex:none;color:#9aa5ad;padding-top:2px}
+.zdp{display:grid!important;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}.zdp button{padding:12px 0;margin:0}
+.row2 .pad.k{font-size:16px}

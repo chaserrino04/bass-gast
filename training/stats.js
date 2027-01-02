@@ -12,7 +12,7 @@ function series(list, b, warm) {
   return Object.values(m);
 }
 const name = s => { const g = GAMES[s.g], d = variant({g: s.g, o: {}}); return s.g === 'seg' ? 'Segment ' + s.v : g.n + (s.v && s.v !== d ? ' · ' + s.v : ''); };
-const plain = x => x.filter(e => !(e.g === 'sh' && e.v.sh)); // ein Shanghai beendet das Spiel früher, die Punkte sind nicht vergleichbar
+const plain = x => x.filter(e => !C.odd(e));
 const good = (g, now, before) => { const d = now - before; return Math.abs(d) < Math.max(.05, Math.abs(before) * .01) ? 0 : (d > 0) === !!GAMES[g].up ? 1 : -1; };
 function from(per, now) { const d = new Date(now); d.setHours(0, 0, 0, 0); if (per === '7') return +new Date(d.getFullYear(), d.getMonth(), d.getDate() - 6); if (per === '30') return +new Date(d.getFullYear(), d.getMonth(), d.getDate() - 29); if (per === 'y') return +new Date(d.getFullYear(), 0, 1); return 0; }
 function totals(list, b) {
