@@ -1887,7 +1887,7 @@ async function finish() {
         if (!m.e && required.includes(key) && !counted) missing.push((index ? m.b : m.a) + ': ' + label);
         continue;
       }
-      if (['co', 'hco', 'until170'].includes(key) && (text === '-' || text === '–')) continue;
+      if (text === '-' || text === '–') continue;
       let v = Number(text);
       if (key === 'co' && text.includes('/')) {
         const [hit, tries] = text.split('/').map(Number);
