@@ -1,5 +1,5 @@
 // BassTrain auch ohne Internet öffnen: erst Netz, sonst die letzte Kopie.
-const NAME = 'basstrain-1';
+const NAME = 'basstrain-2';
 const SHELL = ['./', 'index.html', 'style.css', 'core.js', 'app.js', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(NAME).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('basstrain-') && n !== NAME).map(n => caches.delete(n)))).then(() => self.clients.claim())); });
