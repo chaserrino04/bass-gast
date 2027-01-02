@@ -454,20 +454,43 @@ function refuse() {
   if (locked) alert('Tablet ist aus – gerade nur ansehen.');
   return locked;
 }
+async function getJson(path) {
+  const r = await fetch(base + path, {cache: 'no-store'});
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+// Briefkasten: erst nur das kleine Zeichen ansehen, große Daten nur bei Änderung.
+let cache = {stamp: null, s: null, at: 0, keys: null, e: null};
+async function fetchState(stamp) {
+  // Ohne Zeichen (ältere Admin-App) wie bisher; sonst zur Sicherheit alle 5 Minuten.
+  if (!stamp || stamp !== cache.stamp || Date.now() - cache.at > 300000) {
+    const s = await getJson('state.json');
+    cache.s = s; cache.stamp = stamp; cache.at = Date.now();
+  }
+  return cache.s;
+}
+async function fetchEvents() {
+  // Nur die Schlüssel: Einträge ändern sich nie, sie kommen nur dazu oder verschwinden.
+  const short = await getJson('events.json?shallow=true');
+  const keys = Object.keys(short || {}).sort().join();
+  if (keys !== cache.keys) {
+    cache.e = keys ? await getJson('events.json') : null;
+    cache.keys = keys;
+  }
+  return cache.e;
+}
 async function load() {
   if (!room) { $('status').textContent = 'Bitte den ganzen Link öffnen.'; return; }
   try {
-    const [s, e, a, beat] = await Promise.all(['state', 'events', 'alive', 'scans/beat'].map(async p => {
-      const r = await fetch(base + p + '.json', {cache: 'no-store'});
-      if (!r.ok) throw new Error(r.status);
-      return r.json();
-    }));
+    const [stamp, e, a, beat] = await Promise.all(
+      [getJson('scans/stamp.json').catch(() => null), fetchEvents(), getJson('alive.json'), getJson('scans/beat.json')]);
+    const s = await fetchState(stamp);
     // „beat“ kommt nur, solange das Tablet läuft; „alive“ kennt auch die Sperre.
     checkAlive(beat ? {t: beat, off: a && a.off} : a);
     const changed = JSON.stringify([s, e]) !== seen;
     seen = JSON.stringify([s, e]);
     state = s ? JSON.parse(s) : null;
-    pending = e || {};
+    pending = e ? JSON.parse(JSON.stringify(e)) : {};
     let fresh = false;
     if (state && state.ver !== pubVer) {
       const r = await fetch(base + 'scans/pub.json', {cache: 'no-store'});
