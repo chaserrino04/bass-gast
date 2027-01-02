@@ -156,14 +156,15 @@
   .pc{width:308px;height:752px;flex:none;box-sizing:border-box;padding:4px;color:#fff;text-align:center;line-height:1.17;font-family:Roboto,system-ui,sans-serif;
     background:linear-gradient(135deg,var(--a),var(--c),var(--b),var(--a));filter:drop-shadow(0 0 9px var(--g));text-shadow:0 0 6px #000;
     clip-path:polygon(34px 0,calc(100% - 34px) 0,100% 34px,100% calc(100% - 34px),calc(100% - 34px) 100%,34px 100%,0 calc(100% - 34px),0 34px)}
-  .pc.slam{background:linear-gradient(135deg,#ff3b6b,#ffc83d,#2ecc71,#3bc9ff,#b45cff,#ff3b6b);--g:#ffd54a88}
   .tc{display:inline-flex;width:var(--s);height:var(--s);border-radius:50%;padding:calc(var(--s)*.09);box-sizing:border-box;flex:none;background:conic-gradient(#9af0be,#156844,#9af0be)}
   .tc i{flex:1;border-radius:50%;background:#15101c;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:calc(var(--s)*.44)}
   .tc.year{background:conic-gradient(#ffe9a6,#9c7420,#ffe9a6)}
   .tc.defend{background:conic-gradient(#9fe8ff,#2a6fdb,#9fe8ff)}
-  .tc.king{position:relative;padding:calc(var(--s)*.12);background:none;box-shadow:0 0 calc(var(--s)*.35) #ffd54a}
-  .tc.king::before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(#ff3b6b,#ffc83d,#2ecc71,#3bc9ff,#b45cff,#ff3b6b);animation:spin 4s linear infinite}
-  .tc.king i{position:relative;border:2px solid #ffd54a}
+  .gs{position:relative;display:inline-block;flex:none;width:var(--s);height:var(--s);border-radius:50%;background:conic-gradient(#fff0b0,#b8860b,#ffd54a,#8a6410,#fff0b0);box-shadow:0 0 calc(var(--s)*.25) #ffd54a99}
+  .gs::before{content:'';position:absolute;inset:calc(var(--s)*.07);border-radius:50%;background:conic-gradient(#d99a14 0 25%,#b4531a 0 50%,#1f6fb8 0 75%,#c2417c 0)}
+  .gs i,.gs b{position:absolute;font-style:normal;line-height:1}
+  .gs i{font-size:calc(var(--s)*.2);transform:translate(-50%,-50%)}
+  .gs b{left:24%;top:35%;width:52%;height:30%;display:flex;align-items:center;justify-content:center;box-sizing:border-box;border-radius:var(--s);background:#15101c;border:calc(var(--s)*.025) solid #ffd54a;color:#ffd54a;font-size:calc(var(--s)*.17);font-weight:900}
   @keyframes spin{to{transform:rotate(360deg)}}
   .badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0}
   .slams{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;margin:6px 0}
@@ -2227,6 +2228,19 @@ function showStolen(view) {
   for (const text of stolen) view.append(el('div', 'call keep', '😱 ' + text));
 }
 // Sonderabzeichen: king, year, defend, join.
+// Golden Slam: alle vier Jahreszeiten, in der Mitte das Jahr.
+function goldenCoin(year, size) {
+  const c = el('span', 'gs');
+  c.style.setProperty('--s', size + 'px');
+  for (const [icon, x, y] of [['🌸', 27, 27], ['☀️', 73, 27], ['❄️', 27, 73], ['🍂', 73, 73]]) {
+    const i = el('i', '', icon);
+    i.style.left = x + '%';
+    i.style.top = y + '%';
+    c.append(i);
+  }
+  c.append(el('b', '', String(year)));
+  return c;
+}
 function trophyCoin(kind, icon, size) {
   const c = el('span', 'tc ' + kind);
   c.style.setProperty('--s', size + 'px');
@@ -2281,23 +2295,21 @@ function badgeInfo(id, place, name, date) {
 function personBadges(box, p) {
   const special = el('div', 'badges');
   for (const [kind, icon, name, how] of p.special) {
-    const c = trophyCoin(kind, icon, kind === 'king' ? 62 : 46);
+    const c = kind === 'king' ? goldenCoin((name.match(/20\d\d/) || [''])[0], 62) : trophyCoin(kind, icon, 46);
     c.onclick = () => alert(name + '\n' + how);
     special.append(c);
   }
   if (p.special.length) box.append(special);
-  const year = pub.slamYear, grid = el('div', 'slams'), missing = [], never = [];
+  const year = pub.slamYear, grid = el('div', 'slams'), missing = [];
   for (const [key, icon, label] of seasons) {
     const won = (p.slams[key] || []).includes(year);
     if (!won) missing.push(label);
-    if (!p.slams[key]) never.push(label);
     const cell = el('div', won ? '' : 'open');
     cell.append(el('b', '', icon), el('span', '', label));
     grid.append(cell);
   }
   box.append(el('b', '', 'Grand-Slam-Sammlung ' + year), grid,
-    el('div', '', missing.length ? 'Zum König ' + year + ' fehlt noch: ' + missing.join(', ') : '👑 Grand-Slam-König ' + year + '!'),
-    el('div', 'muted', never.length ? 'Zum eigenen Kartenrahmen fehlt noch: ' + never.join(', ') : '🌈 Alle vier gewonnen: eigener Kartenrahmen für immer'));
+    el('div', '', missing.length ? 'Zum Golden Slam ' + year + ' fehlt noch: ' + missing.join(', ') : '🌟 Golden Slam ' + year + '!'));
   for (const y of [...new Set(p.list.map(x => x[2]))].sort((a, b) => b - a)) {
     const line = el('div', 'badges');
     for (const [id, place, , name, date] of p.list.filter(x => x[2] === y)) {
@@ -2314,7 +2326,7 @@ function kingsBoard(box) {
   if (!(pub.kings || []).length) box.append(el('p', 'muted', 'Noch frei: alle vier Grand Slams in einem Jahr gewinnen.'));
   for (const [year, , name] of pub.kings || []) {
     const line = row(name, String(year));
-    line.prepend(trophyCoin('king', '👑', 40));
+    line.prepend(goldenCoin(year, 46));
     box.append(line);
   }
 }
@@ -2341,7 +2353,7 @@ function showTrophies(view, card) {
       view.append(d);
     });
   }
-  view.append(el('h3', '', '👑 Ewige Tafel der Grand-Slam-Könige'));
+  view.append(el('h3', '', '🌟 Ewige Tafel: Golden Slam'));
   const board = el('div');
   kingsBoard(board);
   view.append(board);
@@ -2370,8 +2382,7 @@ function medalCatalog(view) {
   item(trophyCoin('defend', '🛡️', 44), 'Titelverteidiger', 'Dasselbe Turnier zweimal in Folge gewinnen.');
   item(trophyCoin('join', '🎖️', 44), 'Treue', '5, 10 oder 25 Turniere mitgespielt.');
   item(trophyCoin('year', '🌟', 44), 'Jahres-Champion', 'Die meisten Punkte in der Jahreswertung.');
-  item(big('🌈'), 'Regenbogen-Rahmen', 'Alle vier Grand Slams gewinnen, egal in welchen Jahren.');
-  item(trophyCoin('king', '👑', 44), 'Grand-Slam-König', 'Alle vier Grand Slams in einem Jahr gewinnen.');
+  item(goldenCoin((pub && pub.slamYear) || 2027, 44), 'Golden Slam', 'Alle vier Grand Slams in einem Jahr gewinnen.');
   view.append(el('h3', '', '💜 Saison (startet jedes Jahr am 1.1. neu)'));
   view.append(el('p', 'muted', 'Wer am Jahresende vorne liegt, behält das Abzeichen mit Jahreszahl.'));
   for (const w of pub.wander || []) item(wanderCoin(w.icon, w.name), w.name, 'In diesem Jahr ganz vorne liegen.');
@@ -2795,7 +2806,7 @@ function fameWander(view) {
 function showFame(view) {
   fameWander(view);
   if (!pub || !pub.history.length) { view.append(el('p', 'muted', 'Noch kein Turnier abgeschlossen.')); return; }
-  view.append(el('h3', '', '👑 Ewige Tafel der Grand-Slam-Könige'));
+  view.append(el('h3', '', '🌟 Ewige Tafel: Golden Slam'));
   const board = el('div');
   kingsBoard(board);
   view.append(board);
@@ -3784,9 +3795,9 @@ function tvSlides() {
   }
   const kings = (pub && pub.kings) || [];
   for (const [year, , name] of kings.filter(k => k[0] >= new Date().getFullYear() - 1)) {
-    slide('👑 GRAND-SLAM-KÖNIG ' + year + ' 👑', b => {
+    slide('🌟 GOLDEN SLAM ' + year + ' 🌟', b => {
       const big = el('div', 'badges');
-      big.append(trophyCoin('king', '👑', 180));
+      big.append(goldenCoin(year, 180));
       b.append(big, el('div', 'big', name), el('h2', '', '🎉 Alle vier Grand Slams in einem Jahr! 🎉'));
     });
   }
@@ -3922,7 +3933,6 @@ function cardShell(c) {
   const pc = el('div', 'pc'), inner = el('div', 'in');
   ['--a', '--b', '--c'].forEach((k, i) => pc.style.setProperty(k, colors[i]));
   pc.style.setProperty('--g', colors[0] + '66');
-  if (c.slam) pc.classList.add('slam');
   pc.append(inner);
   return [pc, inner];
 }
@@ -4047,9 +4057,9 @@ function cardFront(c) {
     const line = el('div', 'titles');
     line.style.height = '42px';
     for (const year of kings) {
-      const box = el('span', 'yc'), k = trophyCoin('king', '👑', 28);
-      k.title = 'Grand-Slam-König ' + year;
-      box.append(k, el('small', '', String(year)));
+      const box = el('span', 'yc'), k = goldenCoin(year, 36);
+      k.title = 'Golden Slam ' + year;
+      box.append(k);
       line.append(box);
     }
     badgeHead();
