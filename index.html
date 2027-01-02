@@ -1915,7 +1915,7 @@ async function finish() {
   } catch (err) { alert('Nicht gesendet. Bitte nochmal speichern.'); }
 }
 function setHint(text) { entry.hint = text; const h = $('hint'); if (h) h.textContent = text; }
-function shrink(file, size = 2000) {
+function shrink(file, size = 2800) {
   return new Promise((done, fail) => {
     const img = new Image();
     img.onload = () => {
@@ -2241,6 +2241,18 @@ function goldenCoin(year, size) {
   c.append(el('b', '', String(year)));
   return c;
 }
+// Golden Slam bei den Medaillen, direkt neben dem Slam-Sammler.
+function goldenSlamBox(card) {
+  const box = el('div', 'card goalbox'), right = el('div');
+  const kings = (pub && pub.kings) || [];
+  const mine = card ? ((card.kings || []).length > 0) : true;
+  const coin = goldenCoin((pub && pub.slamYear) || new Date().getFullYear(), 52);
+  if (!mine) coin.style.filter = 'grayscale(1) opacity(.55)';
+  box.append(coin, right);
+  right.append(el('b', '', 'Golden Slam'), el('div', '', 'Alle vier Grand Slams im selben Jahr gewinnen.'),
+    el('div', 'muted', kings.length ? kings.map(([year, , name]) => name + ' (' + year + ')').join(', ') : 'Hat noch niemand'));
+  return box;
+}
 function trophyCoin(kind, icon, size) {
   const c = el('span', 'tc ' + kind);
   c.style.setProperty('--s', size + 'px');
@@ -2440,6 +2452,7 @@ function showMedals(view) {
     if (pub.active) right.append(el('div', 'muted', 'Haben ' + who.length + ' von ' + pub.active + (who.length ? ': ' +
       who.map(x => x[0] + (x[1].tier ? ' (' + tierNames[x[1].tier - 1] + ')' : '')).join(', ') : '')));
     view.append(box);
+    if (m.d.id === 'slams') view.append(goldenSlamBox(card));
   }
   view.append(el('h3', '', '✨ Außerdem'));
   if (pub.glass) {
