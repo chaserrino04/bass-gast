@@ -55,6 +55,16 @@ const GAMES = {
   zd: {n: 'Zufalls-Doppel', i: '🎲', c: '#a970ff', cat: 'bt', main: 'dpd', up: 0, label: 'Darts pro Doppel', min: 6, focus: 'doppel', tap: 1,
     opts: [{k: 'sel', l: 'Welche Doppel', o: ['Alle', 'Schwache', 'Eigene'], d: 'Alle'}, {k: 'bull', l: 'Bull', o: ['Ohne', 'Dabei'], d: 'Ohne'}, {k: 'goal', l: 'Ende', o: ['Endlos', '10 Doppel', '20 Doppel', '10 Minuten'], d: 'Endlos'}], fields: [],
     rule: 'BassTrain sagt dir ein zufälliges Doppel an. Du wirfst so lange darauf, bis du es triffst, dann kommt das nächste. Aufhören kannst du jederzeit mit „Fertig“. Gezählt wird, wie viele Darts du pro Doppel brauchst, auch beim Überspringen. Als Rekord zählt es ab 10 getroffenen Doppeln.'},
+  n99: {n: '99 Darts', i: '💯', c: '#ffc94a', cat: 'bt', main: 'score', up: 1, label: 'Punkte', min: 12, focus: 'scoring', tap: 1,
+    opts: [{k: 'num', l: 'Zahl', o: ['20', '19', '18'], d: '20'}, {k: 'len', l: 'Darts', o: ['99', '60', '30'], d: '99'}], fields: [],
+    rule: 'Alle Darts gehen auf dieselbe Zahl, normal auf die 20. Ein Single zählt 1 Punkt, ein Double 2 und ein Triple 3. Alles andere zählt nichts. Das ist die beste Übung für deinen Average.'},
+  tr: {n: 'Triple-Runde', i: '🔺', c: '#3ba7ff', cat: 'bt', main: 'hits', up: 1, label: 'Treffer von 12', min: 3, focus: 'scoring', tap: 1, opts: [], fields: [],
+    rule: 'Je 3 Darts auf T20, T19, T18 und T17. Zähle, wie viele der 12 Darts das Triple treffen.'},
+  st: {n: 'Stellen', i: '🧠', c: '#2fd6c3', cat: 'bt', main: 'score', up: 1, label: 'Punkte von 30', min: 6, focus: 'stellen', tap: 1,
+    opts: [{k: 'lv', l: 'Rest', o: ['61 bis 100', '51 bis 70', '101 bis 140'], d: '61 bis 100'}], fields: [],
+    rule: 'Du bekommst einen Rest und stellst dir mit 3 Darts ein gutes Doppel. Danach tippst du ein, wie viele Punkte du geworfen hast. Rest 40 (D20), 32 (D16) oder gleich ausgemacht: 3 Punkte. Rest 36, 24, 20 oder 16: 2 Punkte. Jeder andere gerade Rest bis 40 und die 50: 1 Punkt. Sonst 0. Es sind 10 Runden.'},
+  lt: {n: 'Leistungstest', i: '📋', c: '#ff7a3d', cat: 'bt', main: 'score', up: 1, label: 'Gesamtpunkte', min: 15, focus: 'test', tap: 1, opts: [], fields: [],
+    rule: 'Immer derselbe Ablauf, am besten einmal im Monat. Teil 1: 10 Aufnahmen so hoch wie möglich, jeder Punkt zählt. Teil 2: je 3 Darts auf D20, D16, D8, D10, D18, D12 und D4, jeder Treffer bringt 50 Punkte. Teil 3: Mach 32, 45, 60, 81 und 100 aus, jeweils mit höchstens 6 Darts. Jedes Finish bringt 100 Punkte.'},
   hi: {n: 'Halve It', i: '✂️', c: '#ff7a3d', cat: 'bt', main: 'score', up: 1, label: 'Punkte', min: 5, focus: 'zahlen', tap: 1, opts: [], fields: [F('score', 'Punkte', {must: 1})],
     rule: 'Du startest mit 40 Punkten. Jede Runde hat ein Ziel und 3 Darts. Treffer bringen Punkte, triffst du gar nicht, werden deine Punkte halbiert.'},
   cl: {n: 'Checkout-Leiter', i: '🪜', c: '#3ba7ff', cat: 'bt', main: 'top', up: 1, label: 'Höchster Checkout', min: 7, focus: 'checkout', tap: 1, opts: [], fields: [F('top', 'Höchster Checkout', {must: 1}), F('hits', 'Geschafft')],
@@ -82,6 +92,8 @@ function variant(e) {
     case 'match': return o.start + (o.out === 'Double' ? '' : ' · ' + o.out + ' Out') + (o.in === 'Straight' ? '' : ' · ' + o.in + ' In');
     case 'sh': return o.mode;
     case 'zd': return o.sel;
+    case 'n99': return o.num + 'er · ' + o.len + ' Darts';
+    case 'st': return o.lv;
     case 'cr': return o.mode;
     case 'boss': return o.k ? BOSS[o.k].n + ' · ' + LEVELS[o.lv || 0].n : '';
     default: return '';
@@ -124,7 +136,7 @@ function trend(list, g) {
   const diff = now - before, dir = Math.abs(diff) < Math.abs(before || 1) * .01 ? 0 : (diff > 0) === !!GAMES[g].up ? 1 : -1;
   return {now, before, diff: r1(diff), dir, n};
 }
-const dartsOf = e => e.v.darts || ({dr: 12, hi: 24, cl: 40, bj: 30, wu: 36}[e.g]) || (e.t ? e.t.length : 30);
+const dartsOf = e => e.v.darts || ({dr: 12, hi: 24, cl: 40, bj: 30, wu: 36, lt: 75}[e.g]) || (e.t ? e.t.length : 30);
 // ---------- Rang ----------
 const RANKS = [[0, 'Kneipenwerfer', '🍺', '#b08d57'], [30, 'Hobbyspieler', '🎯', '#2ecc71'], [40, 'Vereinsspieler', '🛡️', '#3ba7ff'], [50, 'Ligaspieler', '⚔️', '#a970ff'], [60, 'Bühnenprofi', '🎤', '#ffc94a'], [80, 'Weltklasse', '👑', '#ff5a7a']];
 function rank(list, b) {
@@ -145,6 +157,16 @@ const DR = [20, 16, 10, 8].map(n => T('D', n));
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function lifeTarget(seed, i) { const r = rng(seed * 31 + i * 7919); const x = r(); if (i > 2 && x < .12) return T('B'); if (i > 2 && x < .35) return T('D', 1 + Math.floor(r() * 20)); return T('A', 1 + Math.floor(r() * 20)); }
 
+const TR = [20, 19, 18, 17], LT_D = [20, 16, 8, 10, 18, 12, 4], LT_F = [32, 45, 60, 81, 100];
+// Stellen: Rest je Runde, nie zweimal derselbe in einem Spiel.
+function stRest(seed, i, lv) { const [lo, hi] = ({'51 bis 70': [51, 70], '101 bis 140': [101, 140]})[lv] || [61, 100], a = Array.from({length: hi - lo + 1}, (_, k) => lo + k), r = rng(seed * 31 + 5); for (let k = a.length - 1; k > 0; k--) { const m = Math.floor(r() * (k + 1)); [a[k], a[m]] = [a[m], a[k]]; } return a[i]; }
+const stPoints = l => l === 0 || l === 40 || l === 32 ? 3 : [36, 24, 20, 16].includes(l) ? 2 : l === 50 || (l >= 2 && l <= 40 && l % 2 === 0) ? 1 : 0;
+// Einfacher Weg: möglichst wenige Darts und Triples, am liebsten auf 32 oder 40.
+function setup(n) {
+  const one = []; for (let i = 20; i >= 1; i--) one.push([i, String(i), 1 + (20 - i) * .01]); for (let i = 20; i >= 15; i--) one.push([i * 3, 'T' + i, 2.6 + (20 - i) * .05]);
+  let best = null; const go = (left, way, c, from) => { const e = {32: 0, 40: 0, 36: 1.2, 24: 1.3, 20: 1.4, 16: 1.3}[left]; if (e !== undefined && way.length && (!best || c + e < best.c)) best = {c: c + e, way, left}; if (way.length < 3) for (let i = from; i < one.length; i++) if (left - one[i][0] >= 16 && (!best || c + one[i][2] < best.c)) go(left - one[i][0], way.concat(one[i][1]), c + one[i][2], i); };
+  go(n, [], 0, 0); if (!best) return null; best.way.sort((a, b) => (b[0] === 'T') - (a[0] === 'T')); return best;
+}
 // Zufalls-Doppel: gemischter Stapel, jedes kommt einmal dran, nie dasselbe direkt hintereinander.
 const defPool = o => Array.from({length: 20}, (_, i) => i + 1).concat(o && o.bull === 'Dabei' ? [25] : []);
 function zdTarget(seed, i, pool) {
@@ -232,6 +254,27 @@ function play(g, o, throws) {
     s.v = {hits, darts: n, d, f, streak, q: n ? r1(100 * hits / n) : 0}; if (hits) s.v.dpd = r2(n / hits);
     const a = Object.entries(d).map(z => [Number(z[0]), z[1][1] / Math.max(1, z[1][0]), z[1][0]]).sort((x, y) => x[1] - y[1]), ok = a.filter(z => z[2]);
     if (a.length > 1 && ok.length) { s.v.top = [ok[0][0], r1(ok[0][1])]; const h = a[a.length - 1]; if (h[0] !== ok[0][0]) s.v.hard = [h[0], r1(h[1]), h[2]]; }
+  } else if (g === 'n99') {
+    const N = Number(o.len || 99), num = Number(o.num || 20), c = k => throws.filter(x => x === k).length, a = c('S'), b = c('D'), t = c('T');
+    s.done = throws.length >= N; s.dart = throws.length % 3; s.t = T('A', num); s.btn = 'sdt'; s.part = throws.length / N; s.step = 'Dart ' + Math.min(N, throws.length + 1) + ' von ' + N; s.big = a + 2 * b + 3 * t; s.bigl = 'Punkte';
+    s.v = {score: s.big, sg: a, db: b, tp: t, q: throws.length ? r1(100 * (a + b + t) / throws.length) : 0, per: throws.length ? r1(3 * num * s.big / throws.length) : 0, darts: throws.length};
+  } else if (g === 'tr') {
+    const tz = {}; let hits = 0;
+    throws.forEach((x, i) => { const n = TR[Math.floor(i / 3)]; tz[n] = tz[n] || [0, 0]; tz[n][1]++; if (hitOf(x)) { tz[n][0]++; hits++; } });
+    const r = Math.floor(throws.length / 3); s.done = throws.length >= 12; s.dart = throws.length % 3; s.t = T('T', TR[Math.min(3, r)]); s.btn = 'hit'; s.part = throws.length / 12; s.step = 'Ziel ' + Math.min(4, r + 1) + ' von 4'; s.big = hits; s.bigl = 'Treffer'; s.v = {hits, tz, darts: throws.length};
+  } else if (g === 'st') {
+    const a = throws.map(Number), z = a.map((p, i) => { const n = stRest(seed, i, o.lv); return [n, p, stPoints(n - p)]; }), i = a.length;
+    s.done = i >= 10; s.btn = 'num'; s.rest = stRest(seed, Math.min(9, i), o.lv); s.t = {l: 'Rest ' + s.rest, m: 'X'}; s.part = i / 10; s.step = 'Runde ' + Math.min(10, i + 1) + ' von 10'; s.big = z.reduce((x, y) => x + y[2], 0); s.bigl = 'Punkte'; s.prev = z[i - 1];
+    s.v = {score: s.big, good: z.filter(x => x[2] >= 2).length, out: z.filter(x => x[0] === x[1]).length, z, darts: i * 3};
+  } else if (g === 'lt') {
+    const a = throws.slice(0, 10).map(Number), h = throws.slice(10, 31), f = throws.slice(31), d = {}, c = (lo, hi) => a.filter(x => x >= lo && x < hi).length, n = throws.length;
+    h.forEach((x, i) => { const k = LT_D[Math.floor(i / 3)]; d[k] = d[k] || [0, 0]; d[k][1]++; if (hitOf(x)) d[k][0]++; });
+    const p1 = a.reduce((x, y) => x + y, 0), p2 = 50 * h.filter(hitOf).length, p3 = 100 * f.filter(hitOf).length;
+    if (n < 10) { s.btn = 'num'; s.t = {l: 'Teil 1: so hoch wie möglich', m: 'X'}; s.step = 'Aufnahme ' + (n + 1) + ' von 10'; }
+    else if (n < 31) { s.btn = 'hit'; s.dart = (n - 10) % 3; s.t = T('D', LT_D[Math.floor((n - 10) / 3)]); s.step = 'Teil 2 · Doppel ' + (Math.floor((n - 10) / 3) + 1) + ' von 7'; }
+    else { const i = Math.min(4, n - 31); s.btn = 'co'; s.six = 1; s.t = {m: 'C', n: LT_F[i], l: String(LT_F[i])}; s.step = 'Teil 3 · Finish ' + (i + 1) + ' von 5'; }
+    s.done = n >= 36; s.part = n / 36; s.big = p1 + p2 + p3; s.bigl = 'Punkte';
+    s.v = {score: s.big, p1, p2, p3, d, fin: f.map((x, i) => hitOf(x) ? LT_F[i] : 0).filter(Boolean), s60: c(60, 100), s100: c(100, 140), s140: c(140, 180), s180: c(180, 181)};
   } else if (g === 'hi') {
     let sc = 40, add = 0; const list = [];
     throws.forEach((x, i) => {
@@ -308,7 +351,7 @@ function numbers(list, b) {
 }
 // Was heute üben: schwächelt oder lange nicht gespielt.
 function suggest(list, b, now, pets) {
-  const ids = Object.keys(GAMES).filter(g => GAMES[g].cat !== 'boss' && g !== 'wu');
+  const ids = Object.keys(GAMES).filter(g => GAMES[g].cat !== 'boss' && g !== 'wu' && g !== 'lt');
   return ids.map(g => {
     const l = pick(list, g, b); let p = 0, why = '';
     if (!l.length) { p = g === 'match' || g === 'bob' || g === 'cu' ? 30 : 12; why = 'noch nie gespielt'; }
@@ -345,7 +388,7 @@ function pets(list) {
     if (e.g === 'rc') owl += (v.legs || 0) * 20; if (e.g === 'cl') owl += (v.hits || 0) * 20; if (e.g === 'match') owl += Number(Object.assign(defaults('match'), e.o).legs || 1) * 15 + (v.hco >= 41 ? v.hco : 0); if (e.g === 'dr') owl += 10; if (e.g === 'bj') owl += (v.score || 0) * 3;
     if (e.g === 'seg' && variant(e)[0] === 'D') owl += (v.hits || 0) * 15;
     boar += (v.s60 || 0) * 6 + (v.s100 || 0) * 20 + (v.s140 || 0) * 45 + (v.s170 || 0) * 70 + (v.s180 || 0) * 120;
-    if (e.g === 'cu') boar += Math.round((v.score || 0) / 8); if (e.g === 'seg' && variant(e)[0] === 'T') boar += (v.hits || 0) * 15; if (e.g === 'cr') boar += Math.round((v.mpr || 0) * 20); if (e.g === 'rtw') boar += v.score || 0; if (e.g === 'atc') boar += Math.round(v.q || 0);
+    if (e.g === 'cu') boar += Math.round((v.score || 0) / 8); if (e.g === 'seg' && variant(e)[0] === 'T') boar += (v.hits || 0) * 15; if (e.g === 'cr') boar += Math.round((v.mpr || 0) * 20); if (e.g === 'rtw' || e.g === 'n99') boar += v.score || 0; if (e.g === 'tr') boar += 10 + (v.hits || 0) * 15; if (e.g === 'st') owl += (v.score || 0) * 5; if (e.g === 'atc') boar += Math.round(v.q || 0);
     if (e.g === 'boss' || e.g === 'tower') { owl += (v.beaten || 0) * 25; boar += (v.beaten || 0) * 25; }
   }
   const mw = Object.values(months(list)).filter(x => x >= MONTH_HP).length;
@@ -501,6 +544,6 @@ function gap(m, width) {
   if (m.side === 0) return {x: width * .5, y, w: width * .135, h};
   return m.left ? {x: width * .668, y, w: width * .075, h} : {x: width * .89, y, w: width * .068, h};
 }
-const core = {odd, defPool, zdTarget, weakDoubles, fastest, gap, gameOf, num, fmt, r1, r2, mean, dayKey, monthKey, GAMES, defaults, variant, derive, check, mainOf, better, live, pick, record, trend, dartsOf, RANKS, rank, play, BOSS, LEVELS, TOWER, BTN, say, checkout, IMPOSSIBLE, doubles, numbers, suggest, planFor, pets, monthBoss, MONTH_HP, months, trainDamage, badges, parse, rowsOf, rng, bossDamage, levelOf};
+const core = {stRest, stPoints, setup, odd, defPool, zdTarget, weakDoubles, fastest, gap, gameOf, num, fmt, r1, r2, mean, dayKey, monthKey, GAMES, defaults, variant, derive, check, mainOf, better, live, pick, record, trend, dartsOf, RANKS, rank, play, BOSS, LEVELS, TOWER, BTN, say, checkout, IMPOSSIBLE, doubles, numbers, suggest, planFor, pets, monthBoss, MONTH_HP, months, trainDamage, badges, parse, rowsOf, rng, bossDamage, levelOf};
 if (typeof module !== 'undefined') module.exports = core; else root.Core = core;
 })(typeof window === 'undefined' ? globalThis : window);

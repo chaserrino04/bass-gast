@@ -17,7 +17,7 @@ const good = (g, now, before) => { const d = now - before; return Math.abs(d) < 
 function from(per, now) { const d = new Date(now); d.setHours(0, 0, 0, 0); if (per === '7') return +new Date(d.getFullYear(), d.getMonth(), d.getDate() - 6); if (per === '30') return +new Date(d.getFullYear(), d.getMonth(), d.getDate() - 29); if (per === 'y') return +new Date(d.getFullYear(), 0, 1); return 0; }
 function totals(list, b) {
   const x = list.filter(e => e.b === b), m = x.filter(e => e.g === 'match' && e.v.avg != null), q = (a, k) => { const y = a.map(e => e.v[k]).filter(v => v != null); return y.length ? mean(y) : null; }, s = k => sum(x.map(e => e.v[k] || 0));
-  const d = Object.values(C.doubles(x, b)), tries = sum(d.map(z => z[1])), fin = x.map(e => e.g === 'match' ? e.v.hco : e.g === 'rc' ? e.v.best : null).filter(v => v);
+  const d = Object.values(C.doubles(x, b)), tries = sum(d.map(z => z[1])), fin = x.map(e => e.g === 'match' ? e.v.hco : e.g === 'rc' ? e.v.best : e.g === 'lt' && e.v.fin && e.v.fin.length ? Math.max(...e.v.fin) : null).filter(v => v);
   return {days: new Set(x.map(e => dayKey(e.at))).size, games: x.length, darts: sum(x.map(C.dartsOf)), avg: q(m, 'avg'), co: q(m, 'co'), dbl: tries ? 100 * sum(d.map(z => z[0])) / tries : null, fin: fin.length ? Math.max(...fin) : null, sh: x.filter(e => e.v.sh).length, boss: s('beaten'), s60: s('s60'), s100: s('s100'), s140: s('s140') + s('s170'), s180: s('s180')};
 }
 function monthly(x) { const m = {}; for (const e of x) (m[monthKey(e.at)] = m[monthKey(e.at)] || []).push(mainOf(e)); return Object.keys(m).sort().map(k => ({k, y: mean(m[k]), n: m[k].length})); }
@@ -63,6 +63,7 @@ function milestones(list, b) {
   step(e => e.g === 'cu' ? e.v.score : null, [300, 350, 400, 450, 500, 600, 700], '🧮', m => 'Count Up zum ersten Mal ab ' + m);
   step(e => e.g === 'match' ? e.v.hco : e.g === 'rc' ? e.v.best : null, [40, 60, 80, 100, 120, 140, 160, 170], '✅', m => 'Zum ersten Mal ein Finish ab ' + m);
   const first = (f, i, t) => { const e = x.find(f); if (e) add(e, i, t); };
+  step(e => e.g === 'lt' ? e.v.score : null, [400, 500, 600, 700, 800, 1000, 1200, 1500], '📋', m => 'Leistungstest zum ersten Mal ab ' + m);
   first(e => e.v.s140 || e.v.s170, '🔥', 'Deine erste Aufnahme ab 140'); first(e => e.v.s180, '💥', 'Deine erste 180'); first(e => e.v.sh, '🀄', 'Dein erstes Shanghai'); first(e => e.g === 'boss' && e.v.won, '👹', 'Deinen ersten Boss besiegt'); first(e => e.g === 'tower' && e.v.won, '🗼', 'Den Boss-Turm geschafft');
   let top = 0; const m = x.filter(e => e.g === 'match' && e.v.avg != null); m.forEach((e, i) => { const r = C.rank(m.slice(0, i + 1), b); if (r && r.i > top) { top = r.i; add(e, r.icon, 'Aufstieg zum ' + r.name); } });
   const days = new Set(); let darts = 0; const D = [10, 25, 50, 100, 200, 365], W = [1000, 5000, 10000, 25000, 50000, 100000]; for (const e of x) { const k = dayKey(e.at); if (!days.has(k)) { days.add(k); if (D.includes(days.size)) add(e, '📅', days.size + ' Trainingstage'); } const p = darts; darts += C.dartsOf(e); const w = W.filter(z => p < z && darts >= z).pop(); if (w) add(e, '🎯', w.toLocaleString('de-DE') + ' Darts geworfen'); }
