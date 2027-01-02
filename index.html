@@ -1960,7 +1960,7 @@ async function checkScan() {
 }
 function fillEntry(s) {
   entry.nonce = null;
-  if (s.error || !s.count) { entry.open = true; entry.hint = 'Nichts erkannt. Bitte neues Foto oder von Hand eintragen.'; render(); return; }
+  if (s.error || !s.count) { entry.open = true; entry.hint = scanFail(s); render(); return; }
   for (const side of ['a', 'b']) {
     for (const [key] of statKeys) {
       const v = s[side] && s[side][key];
@@ -2897,6 +2897,10 @@ function formHint(key, text) {
   const h = $('hint-' + key);
   if (h) h.textContent = text;
 }
+function scanFail(s) {
+  if (typeof s.error === 'string') return 'Fehler beim Auslesen: ' + s.error.slice(0, 200);
+  return 'Nichts erkannt. Bitte neues Foto oder von Hand eintragen.';
+}
 function scanNote(s) {
   return 'Werte erkannt. Bitte prüfen!' + (s.found ? '' : ' Namen nicht erkannt: Seiten prüfen.') +
     (s.la === null || s.la === undefined ? '' : ' Legs laut Foto: ' + s.la + ':' + s.lb + '.');
@@ -2904,7 +2908,7 @@ function scanNote(s) {
 function fillForm(key, s) {
   const v = scanForm(key);
   if (!v) return;
-  if (s.error || !s.count) { v.open = true; v.hint = 'Nichts erkannt. Bitte neues Foto oder von Hand eintragen.'; render(); return; }
+  if (s.error || !s.count) { v.open = true; v.hint = scanFail(s); render(); return; }
   for (const side of ['a', 'b']) {
     for (const [k] of statKeys) {
       const x = s[side] && s[side][k];
