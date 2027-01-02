@@ -2949,6 +2949,7 @@ function valueFields(c, v, keys, byHand) {
   else c.append(el('h3', '', 'E-Dart: Werte freiwillig'));
   for (const [key, label] of keys) {
     const must = !byHand && needed(key);
+    if (key === 'u15') c.append(el('p', 'muted', 'Unter 15 und Miss zählst du selbst (nur bis Rest 40), freiwillig.'));
     const line = el('div', 'stat');
     const field = side => {
       const i = el('input');
@@ -3117,7 +3118,7 @@ function leagueForm(l, m) {
   save.onclick = async () => {
     const result = score(v.legs, sets, m.bo, m.bo % 2 === 0);
     if (!result) { alert(scoreHelp(sets, m.bo)); return; }
-    const stats = readValues(v, statKeys, [m.a, m.b], m.e);
+    const stats = readValues(v, duelKeys(), [m.a, m.b], m.e);
     if (!stats) return;
     if (!plausible(stats, [m.a, m.b])) return;
     if (!confirm('Stimmt alles?\n\n' + m.a + '  ' + result.a + ' : ' + result.b + '  ' + m.b +
@@ -3126,7 +3127,7 @@ function leagueForm(l, m) {
   };
   const names = (ids, n) => ids && ids.length === 1 ? shortNames(ids[0]) : [plain(n), ''];
   photoControls(c, 'l:' + id, file => formPhoto('l:' + id, file, names(m.pa, m.a), names(m.pb, m.b), {t: l.id, m: m.id}));
-  valueFields(c, v, statKeys, m.e);
+  valueFields(c, v, duelKeys(), m.e);
   c.append(save);
   return c;
 }
