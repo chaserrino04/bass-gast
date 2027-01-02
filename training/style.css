@@ -319,3 +319,12 @@ svg.form text{font-family:Roboto,system-ui,sans-serif}
 .in input,.sheet input,.card input:not([type=file]),.card select,#view>.in input{font:inherit;font-weight:800;background:#15181b;color:#fff;border:1.5px solid #4a555e;border-radius:10px;padding:10px 6px;color-scheme:dark}
 .in input.ok{border:2px solid var(--g)}.in input.look{border:2px solid #ffd54a;background:#4a3d0a}.in input.bad{border:2px solid #e5484d}
 @media (max-height:780px) and (orientation:portrait){.playing .arena>img{width:84px!important;height:84px!important}.playing .arena{padding:5px 10px}.playing .pad{min-height:74px;font-size:22px}.playing .pad.k{min-height:54px}.playing .target b{font-size:min(22vw,88px)}.playing .arena+.target b{font-size:54px!important}.playing .ds{margin:6px 0 8px}.playing .ds div{padding:6px 2px}.playing .keys button{height:52px}#view{padding-bottom:84px}.playing #view{padding-bottom:10px}}
+
+/* Statistik */
+.tiles3.four{grid-template-columns:repeat(4,1fr)}.strip.thin button{padding:9px 2px;font-size:12.5px}
+.stsvg{width:100%;display:block}.stsvg text{font-size:11.5px;fill:#9aa5ad}.stsvg .v{fill:#fff;font-weight:800;font-size:12.5px}
+.cmp{padding:4px 12px}.cmp>div{display:flex;align-items:center;gap:4px;padding:10px 0;border-bottom:1px solid #30373c}.cmp>div:last-child{border:0}.cmp>div[onclick]{cursor:pointer}
+.cmp span{flex:1;min-width:0;font-weight:700;font-size:14.5px}.cmp span small{display:block;color:#9aa5ad;font-weight:400;font-size:12px}
+.cmp em{font-style:normal;width:57px;flex:none;text-align:right;font-weight:800;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}.cmp em:last-child{width:66px}.cmp em.y{color:#ffc94a}
+.cmp .h span,.cmp .h em{color:#9aa5ad;font-size:12px;font-weight:600}
+.mile{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #30373c}.mile:last-child{border:0}.mile small{width:86px;flex:none;color:#9aa5ad;padding-top:2px}
