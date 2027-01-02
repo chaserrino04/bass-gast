@@ -1035,7 +1035,7 @@ const tableColors = ['#ffc94a', '#3ba7ff', '#ff7a3d', '#a970ff', '#2ecc71', '#ff
 function coolTable(table, tap) {
   const box = el('div', 'ctable keep');
   const head = el('div', 'chead');
-  head.append(el('b', '', table.name), el('small', '', 'LIVE TABELLE'));
+  head.append(el('b', '', table.name), el('small', '', table.end ? 'ENDSTAND' : 'LIVE TABELLE'));
   box.append(head);
   const rows = table.rows || [], info = table.info || [];
   rows.forEach((r, i) => {
@@ -1329,7 +1329,7 @@ function fold(box, name) {
           keep(current, name + '|' + node.textContent.replace(/\s*\(\d+\)/, ''), true);
           node.remove();
         } else if (node.tagName === 'SUMMARY') continue;
-        else if (current && !(node.classList.contains('keep'))) current.append(node);
+        else if (current && (!node.classList.contains('keep') || (tag === 'H2' && node.classList.contains('mit')))) current.append(node);
         else current = null;
       }
     }
@@ -4168,7 +4168,7 @@ function showTour(view, x) {
   const page = el('div', 'keep');
   view.append(page);
   if (tourTab === 'table') {
-    for (const table of t.tables) page.append(coolTable(table, true));
+    for (const table of t.tables) page.append(coolTable(Object.assign({}, table, {end: t.finished}), true));
   } else if (tourTab === 'games') {
     const own = t.matches.filter(mine);
     if (!viewer && own.length) {
@@ -4292,7 +4292,10 @@ function showGames(view, t) {
     live.forEach(m => view.append(game(m, true)));
   }
   for (const table of t.tables) {
-    view.append(coolTable(table));
+    // „mit“: klappt mit dem Turnier zu, aber nicht mit „Jetzt live“.
+    const box = coolTable(Object.assign({}, table, {end: t.finished}));
+    box.classList.add('mit');
+    view.append(box);
   }
   if (t.end) view.append(el('p', 'muted', 'Turnierende ca. ' + t.end + ' Uhr'));
   let day = '';
