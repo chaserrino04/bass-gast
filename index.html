@@ -1409,6 +1409,7 @@ function draw() {
   const player = viewer ? null
     : (pub && cardOf(me)) || state.players.find(p => p.id === me);
   if (!viewer && (!player || !pin)) { showNext(view); showLogin(view); return; }
+  if (tab === 'lentry' && !viewer && showLeagueEntry(view)) return;
   const t = state.t;
   if (t && player && !t.finished) {
     const call = tab === 'live' ? '' : myCall(t);
@@ -2526,7 +2527,7 @@ function showHome(view, t, player) {
     if (l.finished) continue;
     const items = (l.matches || []).filter(m => !m.done && mine(m)).map(m => {
       const b = el('button', 'name', 'gegen ' + (m.pa.includes(me) ? m.b : m.a) + ' · Eintragen ›');
-      b.onclick = () => { tab = 'league'; leagueOpen = l.id + '-' + m.id; render(); };
+      b.onclick = () => openLeagueGame(l, m);
       return b;
     });
     if (items.length) { any = true; group(l.id, '🏆 ' + l.name, items); }
@@ -2941,6 +2942,51 @@ async function checkFormScans() {
     fillForm(key, s);
   }
 }
+// Autodarts-Werte sind auch in Liga und Duell Pflicht; „-“ oder „0“ zählt.
+const needed = key => statKeys.some(x => x[0] === key);
+function valueFields(c, v, keys, byHand) {
+  if (!byHand) c.append(el('h3', '', 'Autodarts-Werte'), el('p', 'muted', 'Alle Felder sind Pflicht. Steht bei Autodarts nur „–“, dann „-“ oder „0“ eintragen. Checkout geht auch als „1/3“.'));
+  else c.append(el('h3', '', 'E-Dart: Werte freiwillig'));
+  for (const [key, label] of keys) {
+    const must = !byHand && needed(key);
+    const line = el('div', 'stat');
+    const field = side => {
+      const i = el('input');
+      i.type = 'text'; i.inputMode = ['co', 'hco', 'until170'].includes(key) ? 'text' : 'decimal';
+      i.placeholder = must ? 'Pflicht' : ''; i.value = v[side + key] || '';
+      const mark = () => i.classList.toggle('miss', !!v.marked && must && !i.value);
+      mark();
+      i.oninput = () => { v[side + key] = i.value; mark(); keepForms(); };
+      return i;
+    };
+    line.append(field('a'), el('span', '', label), field('b'));
+    c.append(line);
+  }
+}
+// null: es fehlt etwas oder ist ungültig (Hinweis kommt von hier).
+function readValues(v, keys, names, byHand) {
+  const stats = {a: {}, b: {}}, missing = [];
+  for (const [index, side] of ['a', 'b'].entries()) {
+    for (const [key, label] of keys) {
+      const text = String(v[side + key] || '').trim().replace(',', '.').replace('%', '');
+      if (!text) { if (!byHand && needed(key)) missing.push(names[index] + ': ' + label); continue; }
+      if (text === '-' || text === '–') continue;
+      let n = Number(text);
+      if (key === 'co' && text.includes('/')) {
+        const [hit, tries] = text.split('/').map(Number);
+        n = tries >= hit && hit >= 0 ? (tries ? Math.round(hit * 1000 / tries) / 10 : 0) : NaN;
+      }
+      if (!Number.isFinite(n) || n < 0) { alert('Ungültiger Wert bei ' + label); return null; }
+      stats[side][key] = n;
+    }
+  }
+  if (missing.length) {
+    v.marked = true; keepForms(); render();
+    alert('Es fehlen noch Pflichtfelder:\n' + missing.slice(0, 8).join('\n') + (missing.length > 8 ? '\n… und ' + (missing.length - 8) + ' weitere' : ''));
+    return null;
+  }
+  return stats;
+}
 function reportForm(id, g) {
   readForms();
   const v = fval[id] = fval[id] || {legs: []};
@@ -2949,41 +2995,14 @@ function reportForm(id, g) {
   c.dataset.eingabe = '1';
   c.append(namesBar(nameOf(g.a), nameOf(g.b)), el('div', 'muted', modeText(sets, g.bo) + ' · Gewonnene Legs:'));
   c.append(legFields(v.legs, sets, g.bo, nameOf(g.a), nameOf(g.b)));
-  const more = el('details');
-  more.append(el('summary', '', 'Werte eintragen (freiwillig)'));
-  more.open = !!v.open;
-  more.ontoggle = () => { v.open = more.open; keepForms(); };
-  for (const [key, label] of duelKeys()) {
-    const line = el('div', 'stat');
-    const field = side => {
-      const i = el('input');
-      i.type = 'text'; i.inputMode = 'decimal'; i.value = v[side + key] || '';
-      i.oninput = () => { v[side + key] = i.value; keepForms(); };
-      return i;
-    };
-    line.append(field('a'), el('span', '', label), field('b'));
-    more.append(line);
-  }
   photoControls(c, 'd:' + id, file => formPhoto('d:' + id, file, shortNames(g.a), shortNames(g.b), {f: id}));
-  c.append(more);
+  valueFields(c, v, duelKeys(), false);
   const save = el('button', 'go', '✅ Ergebnis speichern');
   save.onclick = async () => {
     const result = score(v.legs, sets, g.bo, false);
     if (!result) { alert(scoreHelp(sets, g.bo)); return; }
-    const stats = {a: {}, b: {}};
-    for (const side of ['a', 'b']) {
-      for (const [key, label] of duelKeys()) {
-        const text = String(v[side + key] || '').trim().replace(',', '.').replace('%', '');
-        if (!text || text === '-' || text === '–') continue;
-        let n = Number(text);
-        if (key === 'co' && text.includes('/')) {
-          const [hit, tries] = text.split('/').map(Number);
-          n = tries >= hit && hit >= 0 ? (tries ? Math.round(hit * 1000 / tries) / 10 : 0) : NaN;
-        }
-        if (!Number.isFinite(n) || n < 0) { alert('Ungültiger Wert bei ' + label); return; }
-        stats[side][key] = n;
-      }
-    }
+    const stats = readValues(v, duelKeys(), [nameOf(g.a), nameOf(g.b)], false);
+    if (!stats) return;
     if (!plausible(stats, [nameOf(g.a), nameOf(g.b)])) return;
     if (!confirm('Stimmt alles?\n\n' + nameOf(g.a) + '  ' + result.a + ' : ' + result.b + '  ' + nameOf(g.b))) return;
     if (await friend({x: 'freport', id: id, la: result.a, lb: result.b, sl: result.sl, a: stats.a, b: stats.b, at: Date.now()})) { delete fval[id]; keepForms(); }
@@ -3049,7 +3068,25 @@ function friendList(view, title, done, who) {
   }
 }
 // Jahresliga: eigene Spiele eintragen, auch wenn das Tablet aus ist.
-let leagueOpen = null;
+let leagueGame = null;
+function openLeagueGame(l, m) {
+  leagueGame = {l: l.id, m: m.id, back: tab};
+  tab = 'lentry'; render(); window.scrollTo(0, 0);
+}
+function showLeagueEntry(view) {
+  const g = leagueGame;
+  const l = g && (state.leagues || []).find(x => x.id === g.l);
+  const m = l && (l.matches || []).find(x => x.id === g.m);
+  const leave = () => { tab = g ? g.back : 'home'; leagueGame = null; render(); window.scrollTo(0, 0); };
+  if (!m || l.finished) { tab = 'home'; leagueGame = null; return false; }
+  const back = el('button', 'small', '‹ Zurück');
+  back.onclick = leave;
+  view.append(back, el('h3', '', '🏆 ' + l.name));
+  if (m.done) view.append(el('div', 'call', '✅ Gespeichert: ' + m.a + ' ' + m.la + ':' + m.lb + ' ' + m.b));
+  else if (waiting().some(e => e.x === 'result' && e.t === l.id && e.m === m.id)) view.append(el('div', 'call', '⏳ Gesendet, wartet auf das Admin-Gerät.'));
+  else view.append(leagueForm(l, m));
+  return true;
+}
 const lval = {};
 const namesBar = (a, b) => { const d = el('div', 'two sticky'); d.append(el('h3', '', a), el('h3', '', b)); return d; };
 // Angefangene Liga- und Duell-Werte bleiben auf dem Handy, auch nach dem Schließen.
@@ -3076,39 +3113,12 @@ function leagueForm(l, m) {
   c.dataset.eingabe = '1';
   c.append(namesBar(m.a, m.b), el('div', 'muted', modeText(sets, m.bo) + ' · Gewonnene Legs:'));
   c.append(legFields(v.legs, sets, m.bo, m.a, m.b));
-  const more = el('details');
-  more.append(el('summary', '', 'Werte eintragen (freiwillig)'));
-  more.open = !!v.open;
-  more.ontoggle = () => { v.open = more.open; keepForms(); };
-  for (const [key, label] of statKeys) {
-    const line = el('div', 'stat');
-    const field = side => {
-      const i = el('input');
-      i.type = 'text'; i.inputMode = 'decimal'; i.value = v[side + key] || '';
-      i.oninput = () => { v[side + key] = i.value; keepForms(); };
-      return i;
-    };
-    line.append(field('a'), el('span', '', label), field('b'));
-    more.append(line);
-  }
   const save = el('button', 'go', '✅ Ergebnis speichern');
   save.onclick = async () => {
     const result = score(v.legs, sets, m.bo, m.bo % 2 === 0);
     if (!result) { alert(scoreHelp(sets, m.bo)); return; }
-    const stats = {a: {}, b: {}};
-    for (const side of ['a', 'b']) {
-      for (const [key, label] of statKeys) {
-        const text = String(v[side + key] || '').trim().replace(',', '.').replace('%', '');
-        if (!text || text === '-' || text === '–') continue;
-        let n = Number(text);
-        if (key === 'co' && text.includes('/')) {
-          const [hit, tries] = text.split('/').map(Number);
-          n = tries >= hit && hit >= 0 ? (tries ? Math.round(hit * 1000 / tries) / 10 : 0) : NaN;
-        }
-        if (!Number.isFinite(n) || n < 0) { alert('Ungültiger Wert bei ' + label); return; }
-        stats[side][key] = n;
-      }
-    }
+    const stats = readValues(v, statKeys, [m.a, m.b], m.e);
+    if (!stats) return;
     if (!plausible(stats, [m.a, m.b])) return;
     if (!confirm('Stimmt alles?\n\n' + m.a + '  ' + result.a + ' : ' + result.b + '  ' + m.b +
         '\n\nDanach kann nur noch der Admin etwas ändern.')) return;
@@ -3116,7 +3126,8 @@ function leagueForm(l, m) {
   };
   const names = (ids, n) => ids && ids.length === 1 ? shortNames(ids[0]) : [plain(n), ''];
   photoControls(c, 'l:' + id, file => formPhoto('l:' + id, file, names(m.pa, m.a), names(m.pb, m.b), {t: l.id, m: m.id}));
-  c.append(more, save);
+  valueFields(c, v, statKeys, m.e);
+  c.append(save);
   return c;
 }
 // Fertiger Text fuer WhatsApp. Die Android-App darf keine fremden Seiten
@@ -3208,9 +3219,8 @@ function showLeague(view) {
         if (isSent(m)) { view.append(row('gegen ' + other, '⏳ gesendet')); continue; }
         const ask = el('button', 'small', '💬 Mit ' + other + ' verabreden');
         ask.onclick = () => arrange(other, l.name);
-        if (leagueOpen === id) { view.append(leagueForm(l, m), ask); continue; }
         const b = el('button', '', '✏️ gegen ' + other);
-        b.onclick = () => { leagueOpen = id; const y = window.scrollY; render(); window.scrollTo(0, y); };
+        b.onclick = () => openLeagueGame(l, m);
         const who = tappable(el('div', 'muted', '⚔️ Duell mit ' + other), other);
         view.append(b, ask, who);
       }
