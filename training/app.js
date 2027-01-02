@@ -1,6 +1,6 @@
 // BassTrain: Oberfläche, Speichern und Abgleich.
 'use strict';
-const C = window.Core, {GAMES, fmt, variant, mainOf, pick, record, trend, dayKey, monthKey} = C, St = window.St;
+const C = window.Core, {GAMES, fmt, variant, mainOf, pick, record, trend, dayKey, monthKey} = C, St = window.St, Vo = window.Voice;
 const $ = id => document.getElementById(id);
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const LS = {get(k, d) { try { const v = localStorage.getItem('bt:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { v == null ? localStorage.removeItem('bt:' + k) : localStorage.setItem('bt:' + k, JSON.stringify(v)); } catch (e) {} }};
@@ -106,11 +106,81 @@ function toast(t) { const e = document.createElement('div'); e.className = 'toas
 function sheet(html) { const s = document.createElement('div'); s.className = 'sheet'; s.innerHTML = '<div>' + html + '</div>'; s.onclick = e => { if (e.target === s) s.remove(); }; document.body.append(s); return s; }
 const closeSheet = () => document.querySelectorAll('.sheet').forEach(s => s.remove());
 function confetti() { const c = document.createElement('div'); c.className = 'conf'; c.innerHTML = Array.from({length: 70}, (_, i) => `<i style="left:${(i * 37) % 100}%;background:${['#2ecc71', '#ffc94a', '#3ba7ff', '#e5484d', '#a970ff'][i % 5]};animation-duration:${1.8 + (i % 7) * .35}s;animation-delay:${(i % 9) * .09}s"></i>`).join(''); document.body.append(c); setTimeout(() => c.remove(), 5000); }
-function speak(t) {
-  if (!S.prof.voice) return;
+let sayQ = [];
+function speak(t) { if (S.prof.voice) say(t); }
+// Mehrere Sätze desselben Moments werden zusammen gesprochen. Solange pausiert das Mikrofon, sonst hört es sich selbst.
+function say(t) { sayQ.push(t); if (sayQ.length === 1) setTimeout(() => { const x = sayQ.join('. '); sayQ = []; sayNow(x); }, 40); }
+function sayNow(t) {
   if (window.Sprich) { window.Sprich.postMessage(t); return; }
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'de-DE'; u.rate = 1.05; speechSynthesis.speak(u); } catch (e) {}
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'de-DE'; u.rate = 1.05; if (Mic.live) { Mic.hush(true); u.onend = u.onerror = () => Mic.hush(false); } speechSynthesis.speak(u); } catch (e) { Mic.hush(false); }
 }
+// ---------- Mikrofon ----------
+const Web = window.SpeechRecognition || window.webkitSpeechRecognition;
+const Mic = {
+  on: LS.get('mic', false), live: false, open: false, rec: null, quiet: false, at: Date.now(), state: '',
+  // Android-App: Erkennung des Handys, sonst die des Browsers.
+  has: () => !!(window.Ohr || (Web && !window.Sprich)), old: () => !!window.Sprich && !window.Ohr,
+  want() { if (document.hidden || !S.me) return false; if (S.page === 'settings') return !!S.f.vtest; return Mic.on && (S.page === 'play' || S.page === 'result'); },
+  sync() { const w = Mic.want(), open = S.page === 'settings' && S.f.vtest === 'word'; if (w && (!Mic.live || Mic.open !== open)) { if (Mic.live) Mic.halt(); Mic.start(open); } else if (!w && Mic.live) Mic.halt(); },
+  start(open) {
+    if (!Mic.has()) return; Mic.live = true; Mic.open = open; Mic.quiet = false; Mic.at = Date.now(); Mic.state = 'startet …';
+    if (window.Ohr) { window.Ohr.postMessage(JSON.stringify({cmd: 'start', words: open ? null : Vo.words(S.prof.words)})); return; }
+    const r = Mic.rec = new Web(); r.lang = 'de-DE'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 6;
+    r.onstart = () => Mic.show('hört zu'); r.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) Mic.got([...e.results[i]].map(x => x.transcript), e.results[i].isFinal); };
+    r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') Mic.fail('Bitte das Mikrofon für BassTrain erlauben.'); }; r.onend = () => { if (Mic.rec === r && Mic.live && !Mic.quiet) setTimeout(() => { if (Mic.rec === r && Mic.live && !Mic.quiet) try { r.start(); } catch (e) {} }, 300); };
+    try { r.start(); } catch (e) { Mic.fail('Das Mikrofon geht hier nicht.'); }
+  },
+  halt() { Mic.live = false; if (window.Ohr) window.Ohr.postMessage('{"cmd":"stop"}'); const r = Mic.rec; Mic.rec = null; if (r) try { r.abort(); } catch (e) {} },
+  hush(q) { Mic.quiet = q; const r = Mic.rec; if (!r) return; try { if (q) r.abort(); else if (Mic.live) setTimeout(() => { if (Mic.rec === r && !Mic.quiet) try { r.start(); } catch (e) {} }, 250); } catch (e) {} },
+  fail(t) { Mic.halt(); Mic.on = false; LS.set('mic', false); S.f.vtest = null; toast(t); if (S.page === 'play' || S.page === 'settings') draw(); },
+  got(a, final) { a = a.map(t => t.trim()).filter(Boolean); if (!Mic.live || Mic.quiet || !a.length) return; if (!final) { Mic.show('„' + a[0] + '“', 1); return; } hear(a); },
+  show(t, soft) { Mic.state = t; const e = $('heard'); if (e) { e.textContent = t; e.style.opacity = soft ? .6 : 1; } },
+};
+window.ohr = e => { if (e.error) Mic.fail(e.error); else if (e.state) Mic.show(e.state); else if (e.t != null) Mic.got(e.t, e.final); };
+const micBar = () => Mic.has() || Mic.old() ? `<div class="micbar"><button class="${Mic.on ? 'on' : ''}" onclick="A.mic()" aria-label="Mikrofon">🎤 ${Mic.on ? 'An' : 'Aus'}</button><span id="heard">${Mic.on ? esc(Mic.state) : 'Sprich deine Würfe an'}</span></div>` : '';
+const loud = t => String(t).replace(/\bT(\d+)/g, 'Triple $1').replace(/\bD(\d+)/g, 'Doppel $1').replace(/\bS(\d+)/g, 'Single $1');
+const plainTxt = t => String(t).replace(/[^\wäöüÄÖÜß .,:%-]/g, '').replace(/\s+/g, ' ').trim();
+function hitWords(a) { const n = a.filter(x => x !== '0').length; if (a.every(x => x === '0')) return a.length === 1 ? 'daneben' : ['', '', 'zweimal', 'dreimal'][a.length] + ' daneben'; if (a.every(x => x === 'H' || x === '0')) return a.length === 1 ? 'Treffer' : ['', 'ein', 'zwei', 'drei'][n] + ' Treffer'; return a.map(x => ({S: 'Single', D: 'Double', T: 'Triple', O: '25', B: 'Bull', N: 'Single', H: 'Treffer', 0: 'daneben'}[x])).join(', '); }
+// Ein fertiger Satz vom Mikrofon.
+function hear(alts) {
+  let text = alts[0];
+  if (S.page === 'settings') { if (S.f.vtest !== 'word') text = Vo.choose(alts, {btn: 'hit'}, S.prof.words); S.f.vheard = text; if (S.f.vtest === 'word') { S.f.vword = text; S.f.vtest = null; } const y = scrollY; draw(); scrollTo(0, y); return; }
+  const r = S.run, play = S.page === 'play' && r, s = play && C.play(r.g, r.o, r.t), own = S.prof.words;
+  const no = t => { Mic.show('„' + text + '“ – ' + t); }, echo = t => { if (!S.prof.noecho) say(t); };
+  text = Vo.choose(alts, play ? {btn: s.btn, dart: s.dart} : {}, own);
+  let p = Vo.parse(text, play ? {btn: s.btn, dart: s.dart} : {}, own);
+  if (p.k === 'none') { no('nicht verstanden'); return; }
+  Mic.at = Date.now();
+  if (p.k === 'cmd') { if (p.c === 'off') { A.mic(); say('Mikrofon ist aus'); return; } Mic.state = '„' + text + '“'; play ? cmdPlay(p.c, r, s, no) : cmdDone(p.c, no); return; }
+  if (!play) { no('sag „nochmal“ oder „nächstes Spiel“'); return; }
+  if (p.fix) { const l = S.f.vl; if (S.f.vd) S.f.vd = null; else if (l && l.to === r.t.length) r.t.length = l.from; else if (s.btn === 'num' || s.btn === 'co') r.t.pop(); else { no('sag erst „zurück“'); return; } S.f.vl = null; const q = C.play(r.g, r.o, r.t); p = Vo.parse(text, {btn: q.btn, dart: q.dart}, own); if (p.k === 'none') { no('nicht verstanden'); draw(); return; } }
+  const from = r.t.length, cur = C.play(r.g, r.o, r.t);
+  if (cur.btn === 'num') {
+    let n = p.n, info = '';
+    if (p.k === 'darts') { let d = (S.f.vd || []).concat(p.d); if (d.length > 3) d = p.d; S.f.vd = d; info = d.map(Vo.short).join(' · '); n = d.reduce((a, x) => a + Vo.pts(x), 0); if (d.length < 3) { Mic.state = info + ' – weiter, oder sag „fertig“'; draw(); return; } }
+    putNum(n, from, info, echo, no); return;
+  }
+  const done = []; for (const x of p.d) { const q = C.play(r.g, r.o, r.t); if (q.done || (done.length && q.btn !== cur.btn)) break; const k = Vo.against(x, q.t, q.btn); if (k == null) { r.t.length = from; no(q.btn === 'bull' ? 'sag „grün“ oder „Bull“' : q.btn === 'sdt' ? 'sag Single, Double oder Triple' : 'passt hier nicht'); return; } r.t.push(k); done.push(k); }
+  S.f.vl = {from, to: r.t.length}; Mic.state = '✓ ' + hitWords(done) + ' · „' + text + '“'; echo(hitWords(done)); A.step();
+}
+function putNum(n, from, info, echo, no) { S.f.vd = null; if (n > 180 || C.IMPOSSIBLE.includes(n)) { no(n + ' geht mit 3 Darts nicht'); draw(); return; } S.f.vl = {from, to: from + 1}; Mic.state = (info ? info + ' = ' : '✓ ') + n; echo(String(n)); A.quick(n); }
+function cmdPlay(c, r, s, no) {
+  if (c === 'undo') { const l = S.f.vl; if (S.f.vd && S.f.vd.length) { S.f.vd.pop(); if (!S.f.vd.length) S.f.vd = null; draw(); } else if (l && l.to === r.t.length && l.to > l.from) { r.t.length = l.from; S.f.vl = null; A.step(true); } else A.hit('undo'); if (!S.prof.noecho) say('zurück'); return; }
+  if (c === 'stop' && s.btn === 'num' && S.f.vd) { putNum(S.f.vd.reduce((a, x) => a + Vo.pts(x), 0), r.t.length, S.f.vd.map(Vo.short).join(' · '), t => { if (!S.prof.noecho) say(t); }, no); return; }
+  if (c === 'skip') { if (r.g === 'zd') A.hit('X'); else no('geht nur beim Zufalls-Doppel'); return; }
+  if (c === 'stop') { if (r.g === 'zd') A.stopRun(); else no('das Spiel läuft noch'); return; }
+  if (c === 'target') { say(r.g === 'st' ? 'Rest ' + s.rest : s.btn === 'num' ? s.t.l : s.btn === 'co' ? 'Mach ' + s.t.n + ' aus' : 'Wirf auf ' + C.say(s.t)); return; }
+  if (c === 'score') { say(plainTxt(fmt(s.big) + ' ' + s.bigl + '. ' + (r.g === 'dl' ? (s.step.match(/❤️/g) || []).length + ' Leben übrig' : s.step))); return; }
+  if (c === 'way') { const w = s.btn === 'co' ? C.checkout(s.t.n) : r.g === 'st' ? (C.setup(s.rest) || {}).way : null; say(w ? w.map(loud).join(', ') : s.btn === 'co' ? 'Kein direkter Weg' : 'Hier gibt es keinen Weg'); return; }
+  no('erst das Spiel zu Ende spielen');
+}
+function cmdDone(c, no) {
+  const e = S.e[S.arg];
+  if (c === 'again' && e && e.t && GAMES[e.g].tap) { A.again(e.id); return; }
+  if (c === 'next' && S.plan) { const g = S.plan.list[S.plan.i]; if (GAMES[g].tap) { optForm(g, 'tapo'); A.tap(g); } else { A.planGo(); say(GAMES[g].n + '. Spiel in Autodarts und trag es danach ein'); } return; }
+  if (c === 'next') { say('Du spielst gerade keine Trainingsrunde'); return; } if (c === 'undo') { say('Das Spiel ist schon gespeichert'); return; } no('geht hier nicht');
+}
+setInterval(() => { if (Mic.live && Mic.on && Date.now() - Mic.at > 6e5) { Mic.on = false; LS.set('mic', false); say('Mikrofon ist aus'); Mic.halt(); toast('🎤 Mikrofon nach 10 Minuten ohne Wurf ausgeschaltet.'); draw(); } }, 15000);
 let lock = null;
 async function awake(on) {
   if (window.Wach) { window.Wach.postMessage(on ? '1' : '0'); return; }
@@ -125,7 +195,7 @@ const avatar = (c, size) => `<div class="cav" style="--c:#55f0a0;width:${size}px
 const gamesFor = cat => Object.values(GAMES).filter(g => g.cat === cat);
 function crow(c, icon, name, text, right, click) { return `<div class="crow" style="--c:${c}" onclick="${click}"><div class="cav">${icon}</div><div class="cmid"><b>${esc(name)}</b><small>${text}</small></div>${right === '' ? '' : `<div class="cpts">${right}</div>`}</div>`; }
 // ---------- Seitenwechsel ----------
-function go(page, arg, keep) { if (!keep) { S.hist.push([S.page, S.arg]); if (S.hist.length > 30) S.hist.shift(); } S.page = page; S.arg = arg === undefined ? null : arg; if (page !== 'play') awake(false); closeSheet(); draw(); window.scrollTo(0, 0); }
+function go(page, arg, keep) { if (!keep) { S.hist.push([S.page, S.arg]); if (S.hist.length > 30) S.hist.shift(); } if (page !== S.page) S.f.vtest = null; S.page = page; S.arg = arg === undefined ? null : arg; if (page !== 'play') awake(false); closeSheet(); draw(); window.scrollTo(0, 0); }
 function back() { const h = S.hist.pop() || ['home', null]; go(h[0], h[1], true); }
 function drawTop() {
   const open = Object.keys(S.todo || {}).length, st = !S.me ? '' : S.online === false ? '🟡 offline, wird später gesendet' : open ? '🟡 wird gesendet' : S.online ? '🟢 gespeichert' : '⚪ verbinde …';
@@ -144,6 +214,7 @@ function draw() {
   catch (e) { html = '<div class="card">Da ist etwas schiefgelaufen: ' + esc(e.message) + '<button class="go" onclick="A.nav(\'home\')">Zur Startseite</button></div>'; console.error(e); }
   $('view').innerHTML = html;
   if (after[S.page]) after[S.page](S.arg);
+  Mic.sync();
 }
 const after = {};
 // ---------- Diagramm ----------
@@ -289,7 +360,7 @@ P.play = () => {
   const st = r.g === 'st' ? (() => { const w = S.prof.nohint ? null : C.setup(s.rest), p = s.prev, l = p && p[0] - p[1]; return `<div style="text-align:center"><span class="muted">Stell dir ein Doppel</span><b class="bigv" style="display:block;font-size:min(20vw,84px);line-height:1;color:var(--g)">${s.rest}</b><div style="font-weight:800">${S.prof.nohint ? '<button class="small" style="margin:0" onclick="A.hint()">💡 Weg zeigen</button>' : w ? esc(w.way.join(' → ')) + ' <span class="muted">stellt ' + w.left + '</span> <button style="padding:3px 9px;font-size:13px" onclick="A.hint()">ausblenden</button>' : ''}</div><div class="muted">${p ? `Zuletzt ${p[0]} − ${p[1]} = ${l < 0 || l === 1 ? 'überworfen' : l === 0 ? 'ausgemacht!' : l} · <b class="${p[2] ? 'up' : 'down'}">${p[2]} ${p[2] === 1 ? 'Punkt' : 'Punkte'}</b>` : 'Tippe danach deine geworfenen Punkte ein'}</div></div>`; })() : '';
   const pad = (k, t, sub, cls) => `<button class="pad ${cls || ''}" onclick="A.hit('${k}')">${t}${sub ? `<small>${sub}</small>` : ''}</button>`;
   let pads;
-  if (s.btn === 'num') pads = `<div class="shown" id="shown">${esc(S.f.num || '') || '<span class="muted">Punkte</span>'}</div><div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button onclick="A.key('${n}')">${n}</button>`).join('')}<button onclick="A.key('x')">⌫</button><button onclick="A.key('0')">0</button><button style="background:#2ecc71;color:#06220f" onclick="A.key('ok')">OK</button></div><div class="strip" ${r.g === 'st' ? 'hidden' : ''}>${[26, 41, 45, 60, 81, 100].map(n => `<button onclick="A.quick(${n})">${n}</button>`).join('')}</div>`;
+  if (s.btn === 'num') pads = `<div class="shown" id="shown">${S.f.vd ? `<span style="font-size:26px">${S.f.vd.map(Vo.short).join(' · ')} <span class="muted">= ${S.f.vd.reduce((a, x) => a + Vo.pts(x), 0)}</span></span>` : esc(S.f.num || '') || '<span class="muted">Punkte</span>'}</div><div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button onclick="A.key('${n}')">${n}</button>`).join('')}<button onclick="A.key('x')">⌫</button><button onclick="A.key('0')">0</button><button style="background:#2ecc71;color:#06220f" onclick="A.key('ok')">OK</button></div><div class="strip" ${r.g === 'st' ? 'hidden' : ''}>${[26, 41, 45, 60, 81, 100].map(n => `<button onclick="A.quick(${n})">${n}</button>`).join('')}</div>`;
   else if (s.btn === 'hit') pads = `<div class="pads">${pad('H', '✅ TREFFER', s.t.m === 'D' ? 'Doppel getroffen' : s.t.m === 'T' ? 'Triple getroffen' : '')}${pad('0', '❌ DANEBEN', '', 'm')}</div>`;
   else if (s.btn === 'co') pads = `<div class="pads">${pad('H', '✅ AUSGEMACHT', 'mit höchstens ' + (s.six ? 6 : 3) + ' Darts')}${pad('0', '❌ NICHT GESCHAFFT', '', 'm')}</div>`;
   else if (s.btn === 'dbl') pads = `<div class="pads">${pad('H', '✅ DOPPEL', '−' + C.bossDamage(s.t, 'H', r.o.help, r.o.hl) + ' HP')}<div class="row2">${pad('N', 'Single-Feld', '−' + C.bossDamage(s.t, 'N', r.o.help, r.o.hl) + ' HP', 'd')}${pad('0', '❌ DANEBEN', 'Boss heilt', 'm')}</div></div>`;
@@ -297,7 +368,7 @@ P.play = () => {
   else pads = `<div class="pads"><div class="row3">${[['S', 'Single', ''], ['D', 'Double', 'd'], ['T', 'Triple', 't']].map(x => pad(x[0], x[1], boss ? '−' + C.bossDamage(s.t, x[0], r.o.help, r.o.hl) + ' HP' : '', x[2])).join('')}</div>${pad('0', '❌ DANEBEN', boss ? 'Boss heilt' : '', 'm')}</div>`;
   const ev = S.f.ev; S.f.ev = null;
   const arena = boss ? `<div class="arena" style="--c:${boss.c};position:relative">${fig(s.boss + (r.o.lv === 3 || s.hp < s.full * .3 ? 2 : 1), 138, ev && ev.dmg ? 'hitfx' : '')}${ev ? `<div class="flash2" style="color:${ev.dmg ? '#ffc94a' : ev.heal ? '#2ecc71' : '#ff6b70'}">${ev.dmg ? '−' + ev.dmg : ev.heal ? '+' + ev.heal : ev.hit ? '💥 Du −' + ev.hit : ev.won ? '🏆 Besiegt!' : ''}</div>` : ''}<div style="font-size:19px;font-weight:900;font-style:italic">${esc(boss.n.toUpperCase())}</div><div class="hpbar" style="margin:6px 0"><i style="width:${100 * s.hp / s.full}%;background:#e5484d"></i><span>${s.hp} / ${s.full} HP</span></div><div style="display:flex;align-items:center;gap:8px">${r.o.help ? fig(r.o.helpFig || 'owl1', 34) : '🧍'}<div class="hpbar" style="flex:1"><i style="width:${s.me}%;background:#2ecc71"></i><span>Du: ${s.me} HP</span></div></div></div>` : '';
-  return `<div class="pl"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b class="step">${boss ? '' : g.i + ' ' + esc(g.n)}</b><span class="step muted" ${r.g === 'zd' && zdLimit(r.o) ? 'id="clock"' : ''}>${r.g === 'zd' && zdLimit(r.o) ? clock(r) : esc(s.step) + (st ? ' · ' + s.big + (s.big === 1 ? ' Punkt' : ' Punkte') : '')}</span></div>${boss ? arena : r.g === 'zd' && !s.goal ? '' : `<div class="bar"><i style="width:${100 * s.part}%"></i></div>`}${st || s.btn === 'num' ? st || `<div style="text-align:center"><span class="muted">${esc(s.t.l)}</span></div>` : lab}${way}${zd}${boss || (st && !gh) ? '' : st ? `<div style="text-align:center">${gh}</div>` : `<div style="text-align:center;margin:2px 0"><b class="bigv" style="font-size:44px;line-height:1.05">${fmt(s.big)}</b> <span class="muted">${esc(s.bigl)}</span>${gh}</div>`}</div><div class="pr">${ds}${pads}<div class="row3" style="margin-top:10px">${pad('undo', '↩', 'zurück', 'k')}${s.btn === 'num' || s.btn === 'co' ? '<span></span>' : pad('000', '❌❌❌', 'Rest daneben', 'k')}<button class="pad k" onclick="A.voice()">${S.prof.voice ? '🔊' : '🔇'}<small>Ansage</small></button></div>${r.g === 'zd' ? `<div class="row2" style="margin-top:8px">${pad('X', '⏭️ Überspringen', '', 'k')}<button class="pad k" onclick="A.stopRun()">🏁 Fertig</button></div>` : ''}</div>`;
+  return `<div class="pl">${micBar()}<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b class="step">${boss ? '' : g.i + ' ' + esc(g.n)}</b><span class="step muted" ${r.g === 'zd' && zdLimit(r.o) ? 'id="clock"' : ''}>${r.g === 'zd' && zdLimit(r.o) ? clock(r) : esc(s.step) + (st ? ' · ' + s.big + (s.big === 1 ? ' Punkt' : ' Punkte') : '')}</span></div>${boss ? arena : r.g === 'zd' && !s.goal ? '' : `<div class="bar"><i style="width:${100 * s.part}%"></i></div>`}${st || s.btn === 'num' ? st || `<div style="text-align:center"><span class="muted">${esc(s.t.l)}</span></div>` : lab}${way}${zd}${boss || (st && !gh) ? '' : st ? `<div style="text-align:center">${gh}</div>` : `<div style="text-align:center;margin:2px 0"><b class="bigv" style="font-size:44px;line-height:1.05">${fmt(s.big)}</b> <span class="muted">${esc(s.bigl)}</span>${gh}</div>`}</div><div class="pr">${ds}${pads}<div class="row3" style="margin-top:10px">${pad('undo', '↩', 'zurück', 'k')}${s.btn === 'num' || s.btn === 'co' ? '<span></span>' : pad('000', '❌❌❌', 'Rest daneben', 'k')}<button class="pad k" onclick="A.voice()">${S.prof.voice ? '🔊' : '🔇'}<small>Ansage</small></button></div>${r.g === 'zd' ? `<div class="row2" style="margin-top:8px">${pad('X', '⏭️ Überspringen', '', 'k')}<button class="pad k" onclick="A.stopRun()">🏁 Fertig</button></div>` : ''}</div>`;
 };
 // Geist: Werte aus dem besten Training, sonst der Rekord (umschaltbar in den Einstellungen).
 const ghostOf = (g, b, v, o) => St.ghost(list(), b, g, v, Object.assign({record: S.prof.ghostRec, now: Date.now()}, o));
@@ -319,7 +390,7 @@ P.result = id => {
   const e = S.e[id]; if (!e) return P.home(); const g = GAMES[e.g], m = mainOf(e), x = pick(list(), e.g, e.b, variant(e)), old = record(x.filter(y => y.id !== id && y.at <= e.at), e.g), isRec = S.f.newRec === id, gs = e.g === 'boss' || e.g === 'tower' ? null : ghostOf(e.g, e.b, variant(e), {not: id, now: e.at, until: e.at});
   const sub = {n99: () => e.v.tp + ' Triple · ' + e.v.db + ' Double · ' + e.v.sg + ' Single · im Schnitt ' + fmt(e.v.per) + ' pro Aufnahme', tr: () => Object.keys(e.v.tz).reverse().map(k => 'T' + k + ': ' + e.v.tz[k][0]).join(' · '), st: () => e.v.good + ' von 10 gut gestellt' + (e.v.out ? ' · ' + e.v.out + '× ausgemacht' : ''), lt: () => 'Scoring ' + e.v.p1 + ' · Doppel ' + e.v.p2 + ' · Finishes ' + e.v.p3, zd: () => e.v.hits + ' Doppel getroffen mit ' + e.v.darts + ' Darts · längste Serie ' + e.v.streak, bob: () => 'Trefferquote ' + fmt(e.v.q) + ' %', atc: () => e.v.darts + ' Darts', cu: () => fmt(e.v.score) + ' Punkte · 60+ ' + (e.v.s60 || 0) + ' · 100+ ' + (e.v.s100 || 0), cl: () => e.v.hits + '-mal geschafft', bj: () => '🟢 ' + e.v.green + ' · 🔴 ' + e.v.red, boss: () => (e.v.won ? '🏆 Besiegt!' : 'Diesmal nicht geschafft'), tower: () => e.v.beaten + ' von 6 Bossen'}[e.g];
   const dmg = petsOn() ? C.trainDamage(e) : 0;
-  return `<div style="text-align:center;margin-top:8px"><div style="font-size:${isRec ? 74 : 54}px">${isRec ? '🏆' : e.g === 'boss' && e.v.won ? '⚔️' : g.i}</div><h2>${isRec ? 'Neuer Rekord!' : esc(g.n)}</h2><div class="big" style="font-size:66px;line-height:1.1">${val(e.g, m)}</div><div>${esc(g.label)}</div>${sub ? `<p class="muted">${esc(sub())}</p>` : ''}${old && m != null ? `<p>👻 ${C.better(e.g, m, mainOf(old)) && C.odd(e) ? 'Dein Rekord bleibt ' + val(e.g, mainOf(old)) : C.better(e.g, m, mainOf(old)) ? 'Bisher war dein Bestwert ' + val(e.g, mainOf(old)) : 'Dein Rekord: ' + val(e.g, mainOf(old))}</p>` : ''}${e.g === 'zd' ? zdEnd(e.v) : ''}${m != null && !C.odd(e) && gs && gs.kind === 'best' ? `<p>${vsBest(e.g, m, gs.e)}</p>` : ''}${dmg ? `<p class="muted">👹 Monats-Boss: −${dmg} HP</p>` : ''}</div>`
+  return (e.t && Mic.on && Mic.has() ? micBar() : '') + `<div style="text-align:center;margin-top:8px"><div style="font-size:${isRec ? 74 : 54}px">${isRec ? '🏆' : e.g === 'boss' && e.v.won ? '⚔️' : g.i}</div><h2>${isRec ? 'Neuer Rekord!' : esc(g.n)}</h2><div class="big" style="font-size:66px;line-height:1.1">${val(e.g, m)}</div><div>${esc(g.label)}</div>${sub ? `<p class="muted">${esc(sub())}</p>` : ''}${old && m != null ? `<p>👻 ${C.better(e.g, m, mainOf(old)) && C.odd(e) ? 'Dein Rekord bleibt ' + val(e.g, mainOf(old)) : C.better(e.g, m, mainOf(old)) ? 'Bisher war dein Bestwert ' + val(e.g, mainOf(old)) : 'Dein Rekord: ' + val(e.g, mainOf(old))}</p>` : ''}${e.g === 'zd' ? zdEnd(e.v) : ''}${m != null && !C.odd(e) && gs && gs.kind === 'best' ? `<p>${vsBest(e.g, m, gs.e)}</p>` : ''}${dmg ? `<p class="muted">👹 Monats-Boss: −${dmg} HP</p>` : ''}</div>`
     + (dayKey(e.at) === dayKey(Date.now()) && gs ? duelText() : '') + planBar() + `${g.tap && e.t ? `<button class="go" onclick="A.again('${id}')">🔁 Nochmal</button>` : `<button class="go" onclick="A.go('enter','${e.g}')">➕ Noch eins eintragen</button>`}<button class="go grey" onclick="A.go('game','${e.g}')">📈 Kurve ansehen</button><button class="go grey" onclick="A.nav('home')">🏠 Fertig</button>` + (x.length > 1 ? '<h3>Verlauf</h3>' + chart(x.slice(-15).map(y => ({y: mainOf(y), l: date(y.at), star: y.id === id})), {c: g.c, neg: g.neg}) : '');
 };
 const dbl = n => n === 25 ? 'Bull' : 'D' + n;
@@ -408,7 +479,28 @@ P.group = () => {
   const vis = S.prof.vis || 'all';
   return `<h2>👥 Die Runde trainiert</h2>` + boards() + `<div class="strip">${[['w', '7 Tage'], ['m', '30 Tage'], ['a', 'Gesamt']].map(x => `<button class="${span === x[0] ? 'on' : ''}" onclick="S.f.span='${x[0]}';A.draw()">${x[1]}</button>`).join('')}</div>` + (rows.map((r, i) => { const x = r.x, c = card(r.id), q = x[span] || {n: 0, d: 0}, y = (x.b || {})[b] || {}; return `<div class="crow ${r.id === S.me ? 'own' : ''}" style="--c:${col[i % 8]};${x.vis === 'none' ? 'opacity:.6' : ''}" ${x.vis === 'all' ? `onclick="A.mate(${r.id})"` : ''}>${avatar(c, 42).replace('#55f0a0', col[i % 8])}<div class="cmid"><b>${esc(shortName(c))}</b><small>${x.vis === 'none' ? '🔒 zeigt seine Werte nicht' : q.n + ' Trainingstag' + (q.n === 1 ? '' : 'e') + ' · ' + q.d.toLocaleString('de-DE') + ' Darts'}${y.rank ? '<br>' + esc(y.rank) : ''}</small></div>${y.avg ? `<div class="cpts">${fmt(y.avg)}</div>` : ''}</div>`; }).join('') || '<div class="card muted">Noch niemand da.</div>') + `<h3>👁️ Wer sieht meine Werte?</h3><div class="strip">${[['none', 'Niemand'], ['days', 'Nur Trainingstage'], ['all', 'Alle aus der Runde']].map(x => `<button class="${vis === x[0] ? 'on' : ''}" onclick="A.vis('${x[0]}')">${x[1]}</button>`).join('')}</div><div class="muted">„Alle aus der Runde“ zeigt Rang, Average und Rekorde. Einzelne Einträge sieht niemand.</div>`;
 };
-P.settings = () => `<h2>⚙️ Einstellungen</h2><div class="card"><div class="sw"><span>🔊 Ziele ansagen</span><button class="${S.prof.voice ? 'on' : ''}" onclick="A.voice()">${S.prof.voice ? 'An' : 'Aus'}</button></div><div class="sw"><span>💡 Checkout-Wege zeigen</span><button class="${S.prof.nohint ? '' : 'on'}" onclick="A.hint()">${S.prof.nohint ? 'Aus' : 'An'}</button></div><div class="sw"><span>👻 Geist</span><button class="on" onclick="A.ghostSet()">${S.prof.ghostRec ? 'Rekord' : 'Bestes Training'}</button></div>${blocked(S.me) ? '' : `<div class="sw"><span>🐲 Dartomon und Bosse</span><button class="${S.prof.nopets ? '' : 'on'}" onclick="A.pets()">${S.prof.nopets ? 'Aus' : 'An'}</button></div>`}</div><h3>🎯 Mein Dart-Setup</h3><div class="card"><div class="in"><input style="width:100%!important;text-align:left" maxlength="60" placeholder="z. B. Target, 23 g" value="${esc(setupText())}" onchange="A.setup(this.value)"></div><div class="muted" style="margin-top:6px">Kommt aus deiner Spielerkarte. Nur ändern, wenn du mal mit anderen Pfeilen übst.</div></div><h3>🔁 Meine Trainingsrunde</h3><div class="card"><div class="pick">${Object.values(GAMES).filter(g => g.cat !== 'boss').map(g => `<button class="${(S.prof.round || ROUND).includes(g.id) ? 'on' : ''}" onclick="A.roundSet('${g.id}')">${g.i} ${esc(g.n)}</button>`).join('')}</div></div><h3>💾 Backup</h3><div class="card"><div class="muted">${list().length} Einträge auf diesem Gerät. Sie werden auch automatisch online gesichert.</div><button class="go" onclick="A.backup()">Backup speichern</button><label class="go grey" style="color:#fff;font-size:18px;cursor:pointer">Backup einlesen<input type="file" accept=".json,application/json" style="display:none" onchange="A.restore(this)"></label></div><button class="go grey" onclick="A.reload()">🔄 Karte und Turnierwerte neu laden</button><button class="go grey" onclick="A.logout()">Abmelden</button><p class="muted" style="text-align:center">BassTrain · Entwickler: ${esc(adminName())}</p>`;
+// Sprachkatalog zum Nachlesen
+const CATALOG = [
+  ['🎯 Treffer und daneben', [['Treffer · getroffen · drin', 'ein Dart sitzt'], ['daneben · nichts · nix · vorbei', 'ein Dart daneben'], ['zweiter Treffer', 'nur der 2. Dart saß'], ['erster und dritter Treffer', '1. und 3. Dart saßen'], ['zwei Treffer · drei Treffer', 'so viele in dieser Aufnahme'], ['dreimal nichts · kein Treffer', 'ganze Aufnahme daneben'], ['daneben, Treffer, daneben', 'Dart für Dart']]],
+  ['🔢 Einzelne Darts', [['Triple 20, Triple 20, Single 19', 'zeigt alle drei und rechnet 139'], ['Single 20, Single 19, Doppel 16', 'bei Zielen zählt, was passt'], ['Bull · Single Bull', '50 oder 25'], ['dreimal Triple 20', 'dreimal dasselbe'], ['Single, Triple, nichts', 'wenn die Zahl schon feststeht']]],
+  ['➕ Punkte', [['neununddreißig', 'trägt 39 ein'], ['hundertachtzig', '180'], ['null · nichts', '0 Punkte'], ['fertig', 'wenn du weniger als 3 Darts angesagt hast']]],
+  ['🏁 Finishes', [['ausgemacht · geschafft', 'Finish geschafft'], ['nicht geschafft · daneben', 'nicht geschafft'], ['grün · rot', 'bei der Bull-Jagd: 25 oder Bull']]],
+  ['↩️ Verbessern', [['zurück · falsch', 'nimmt die letzte Ansage zurück'], ['nein, 41', 'ersetzt die letzte Eingabe'], ['nein, zwei Treffer', 'geht auch mit Treffern']]],
+  ['❓ Fragen', [['Was muss ich werfen?', 'sagt dein Ziel'], ['Wie ist der Stand?', 'sagt Punkte und Runde'], ['Welcher Weg?', 'sagt den Checkout-Weg']]],
+  ['🎮 Steuern', [['nochmal', 'dasselbe Spiel neu'], ['nächstes Spiel', 'weiter in der Trainingsrunde'], ['überspringen · fertig', 'beim Zufalls-Doppel'], ['Mikrofon aus', 'hört nicht mehr zu']]],
+];
+const MEAN = ['Triple', 'Double', 'Single', 'Treffer', 'daneben', 'dreimal nichts', 'Bull', 'Single Bull', 'Triple 20', 'Triple 19', 'Double 20', 'Double 16', 'zurück', 'fertig', 'überspringen', 'nochmal', 'nächstes Spiel'];
+function readBack(t, btn) { const p = Vo.parse(t, {btn}, S.prof.words); return p.k === 'none' ? '–' : p.k === 'cmd' ? 'Befehl: ' + Vo.CAP[p.c] : (p.fix ? 'verbessert auf ' : '') + (p.k === 'num' ? p.n + ' Punkte' : p.d.map(x => typeof x === 'object' ? Vo.short(x) : ({H: '✅', 0: '❌', S: 'Single', D: 'Double', T: 'Triple'}[x])).join(' ') + (btn === 'num' ? ' = ' + p.d.reduce((a, x) => a + Vo.pts(x), 0) : '')); }
+function voiceSettings() {
+  const t = S.f.vheard, sw = (l, on, c) => `<div class="sw"><span>${l}</span><button class="${on ? 'on' : ''}" onclick="${c}">${on ? 'An' : 'Aus'}</button></div>`, rec = S.f.vtest;
+  const hint = Mic.old() ? '<div class="card" style="border:1px solid #ffc94a">Zum Zuhören brauchst du einmal die neue BassTrain-App. Ansage und Katalog gehen schon jetzt.</div>' : !Mic.has() ? '<div class="card" style="border:1px solid #ffc94a">Dieser Browser kann leider nicht zuhören.</div>' : '';
+  return hint + `<div class="card">${sw('🎤 Mikrofon im Spiel', Mic.on && Mic.has(), 'A.mic()')}${sw('🗣️ Nachsprechen', !S.prof.noecho, 'A.echo()')}${sw('🔊 Ziele ansagen', S.prof.voice, 'A.voice()')}<div class="muted" style="margin-top:6px">Ist das Mikrofon an, hört es im Spiel die ganze Zeit zu. Nach 10 Minuten ohne Wurf geht es von selbst aus. ${window.Ohr ? 'Die Erkennung macht Google, meist über das Internet.' : 'Die Erkennung macht dein Browser, meist über das Internet.'} BassTrain speichert keine Aufnahmen.</div></div>`
+    + `<h3>🧪 Sprachtest</h3><div class="card">${Mic.has() ? `<button class="go ${rec === 'test' ? 'red' : ''}" onclick="A.vtest('test')">${rec === 'test' ? '⏹️ Test beenden' : '🎤 Ausprobieren'}</button>` : ''}${rec === 'test' ? '<div style="text-align:center;font-weight:800" id="heard">' + esc(Mic.state || 'startet …') + '</div>' : ''}${t ? `<div class="row"><span>Gehört</span><b>${esc(t)}</b></div><div class="row"><span>Bei Zielen</span><b>${esc(readBack(t, 'hit'))}</b></div><div class="row"><span>Bei Punkten</span><b>${esc(readBack(t, 'num'))}</b></div>` : '<div class="muted">Sag etwas aus dem Katalog, hier steht dann, was BassTrain daraus macht. Es wird nichts eingetragen.</div>'}</div>`
+    + `<h3>📝 Eigene Wörter</h3><div class="card">${(S.prof.words || []).map((w, i) => `<div class="row"><span>„${esc(w[0])}“ → <b>${esc(w[1])}</b></span><button style="padding:6px 12px" onclick="A.wordDel(${i})" aria-label="Löschen">🗑️</button></div>`).join('')}<div class="muted">Dein Wort eintippen${Mic.has() ? ' oder einsprechen' : ''} und die Bedeutung wählen.</div><div class="wadd"><input id="vw" maxlength="30" placeholder="z. B. Keller" value="${esc(S.f.vword || '')}" onchange="S.f.vword=this.value">${Mic.has() ? `<button onclick="A.vtest('word')" aria-label="Einsprechen">${rec === 'word' ? '👂' : '🎤'}</button>` : ''}<select id="vm" onchange="S.f.vmean=this.value">${MEAN.map(m => `<option ${m === (S.f.vmean || 'Triple') ? 'selected' : ''}>${m}</option>`).join('')}</select></div>${rec === 'word' ? '<div style="text-align:center;font-weight:800" id="heard">' + esc(Mic.state || 'startet …') + '</div>' : ''}<button class="go" onclick="A.wordAdd()">➕ Wort hinzufügen</button></div>`
+    + `<h3>📖 Sprachkatalog</h3>${CATALOG.map(g => `<details class="fold"><summary>${g[0]}</summary>${g[1].map(x => `<div class="row"><span><b>„${x[0].split(' · ').join('“, „')}“</b><br><small class="muted">${x[1]}</small></span></div>`).join('')}</details>`).join('')}`;
+}
+P.settings = () => `<h2>⚙️ Einstellungen</h2><div class="strip"><button class="${S.f.set === 'voice' ? '' : 'on'}" onclick="A.set('')">Allgemein</button><button class="${S.f.set === 'voice' ? 'on' : ''}" onclick="A.set('voice')">🎤 Sprache</button></div>` + (S.f.set === 'voice' ? voiceSettings() : baseSettings());
+const baseSettings = () => `<div class="card"><div class="sw"><span>🔊 Ziele ansagen</span><button class="${S.prof.voice ? 'on' : ''}" onclick="A.voice()">${S.prof.voice ? 'An' : 'Aus'}</button></div><div class="sw"><span>💡 Checkout-Wege zeigen</span><button class="${S.prof.nohint ? '' : 'on'}" onclick="A.hint()">${S.prof.nohint ? 'Aus' : 'An'}</button></div><div class="sw"><span>👻 Geist</span><button class="on" onclick="A.ghostSet()">${S.prof.ghostRec ? 'Rekord' : 'Bestes Training'}</button></div>${blocked(S.me) ? '' : `<div class="sw"><span>🐲 Dartomon und Bosse</span><button class="${S.prof.nopets ? '' : 'on'}" onclick="A.pets()">${S.prof.nopets ? 'Aus' : 'An'}</button></div>`}</div><h3>🎯 Mein Dart-Setup</h3><div class="card"><div class="in"><input style="width:100%!important;text-align:left" maxlength="60" placeholder="z. B. Target, 23 g" value="${esc(setupText())}" onchange="A.setup(this.value)"></div><div class="muted" style="margin-top:6px">Kommt aus deiner Spielerkarte. Nur ändern, wenn du mal mit anderen Pfeilen übst.</div></div><h3>🔁 Meine Trainingsrunde</h3><div class="card"><div class="pick">${Object.values(GAMES).filter(g => g.cat !== 'boss').map(g => `<button class="${(S.prof.round || ROUND).includes(g.id) ? 'on' : ''}" onclick="A.roundSet('${g.id}')">${g.i} ${esc(g.n)}</button>`).join('')}</div></div><h3>💾 Backup</h3><div class="card"><div class="muted">${list().length} Einträge auf diesem Gerät. Sie werden auch automatisch online gesichert.</div><button class="go" onclick="A.backup()">Backup speichern</button><label class="go grey" style="color:#fff;font-size:18px;cursor:pointer">Backup einlesen<input type="file" accept=".json,application/json" style="display:none" onchange="A.restore(this)"></label></div><button class="go grey" onclick="A.reload()">🔄 Karte und Turnierwerte neu laden</button><button class="go grey" onclick="A.logout()">Abmelden</button><p class="muted" style="text-align:center">BassTrain · Entwickler: ${esc(adminName())}</p>`;
 P.admin = () => { if (!isAdmin()) return P.home(); const o = S.cards.filter(c => c.id !== ADMIN), all = o.length && o.every(c => allowed(c.id)); return `<h2>🛠️ Verwaltung</h2><div class="card">Nur du siehst diesen Bereich. Du selbst bist immer freigegeben.</div><div class="row2"><button class="go" style="margin:0" ${all ? 'disabled' : ''} onclick="A.freeAll(1)">✅ Alle ein</button><button class="go red" style="margin:0" onclick="A.freeAll(0)">⛔ Alle aus</button></div><h3>Wer darf BassTrain nutzen?</h3><div class="card">${o.map(c => `<div class="sw"><span style="display:flex;align-items:center;gap:10px">${avatar(c, 38)}<b>${esc(c.name)}</b></span><button class="${allowed(c.id) ? 'on' : ''}" onclick="A.free(${c.id})">${allowed(c.id) ? 'Ein' : 'Aus'}</button></div>`).join('')}</div><h3>🐲 Dartomon je Spieler</h3><div class="muted">Wer in BassTournament keine Dartomon sieht, sieht sie auch hier nicht.</div><div class="card">${S.cards.map(c => { const ext = S.meta.petsOff || (S.meta.blind || []).includes(c.id); return `<div class="sw"><b>${esc(c.name)}</b>${ext ? '<span class="muted">aus (BassTournament)</span>' : `<button class="${blocked(c.id) ? '' : 'on'}" onclick="A.petAdm(${c.id})">${blocked(c.id) ? 'Aus' : 'An'}</button>`}</div>`; }).join('')}</div><h3>📤 Link für die anderen</h3><div class="card"><div style="overflow-wrap:anywhere">${esc(myLink())}</div><button class="go" onclick="A.link()">Link kopieren</button><div class="muted" style="margin-top:8px">iPhone: in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm“.</div></div>`; };
 // ---------- Statistik ----------
 const PER = [['7', '7 Tage', 'der letzten 7 Tage'], ['30', '30 Tage', 'der letzten 30 Tage'], ['y', 'Jahr', 'dieses Jahr'], ['all', 'Gesamt', 'gesamt']];
@@ -496,9 +588,10 @@ const A = window.A = {
   zdOwn(n) { const o = S.f.tapozd, a = (o.own || []).slice(), i = a.indexOf(n); i < 0 ? a.push(n) : a.splice(i, 1); const y = scrollY; A.opt('tapo', 'zd', 'own', a.sort((p, q) => p - q)); scrollTo(0, y); },
   stopRun() { const r = S.run; if (!r) return; const s = C.play(r.g, r.o, r.t); if (!s.v.darts) { S.run = null; LS.set('run', null); back(); return; } A.endRun(s); },
   begin(id, o) { S.run = {g: id, o, b: S.board, t: [], at: Date.now()}; LS.set('run', S.run); A.prep(); go('play'); },
-  prep() { const r = S.run; S.f.num = ''; S.f.said = null; S.f.ev = null; const e = {g: r.g, o: r.o}; const q = r.g === 'boss' || r.g === 'tower' ? null : ghostOf(r.g, r.b, variant(e), {taps: 1}); S.f.rec = q && q.e; S.f.recKind = q && q.kind; },
+  prep() { const r = S.run; S.f.num = ''; S.f.vd = S.f.vl = null; Mic.at = Date.now(); S.f.said = null; S.f.ev = null; const e = {g: r.g, o: r.o}; const q = r.g === 'boss' || r.g === 'tower' ? null : ghostOf(r.g, r.b, variant(e), {taps: 1}); S.f.rec = q && q.e; S.f.recKind = q && q.kind; },
   resume() { S.board = S.run.b; A.prep(); go('play'); }, drop() { S.run = null; LS.set('run', null); draw(); },
   hit(k) {
+    Mic.at = Date.now();
     const r = S.run; if (!r) return; const s = C.play(r.g, r.o, r.t);
     if (k === 'undo') { if (!r.t.length) { toast('Noch kein Wurf.'); return; } r.t.pop(); }
     else if (k === '000') for (let i = s.dart; i < 3; i++) r.t.push('0');
@@ -529,13 +622,20 @@ const A = window.A = {
     if (e.g === 'boss' && e.v.won) { confetti(); speak('Boss besiegt!'); }
   },
   again(id) { const e = S.e[id], o = Object.assign({}, e.o, {seed: Date.now() % 1e6}); S.board = e.b; if (e.g === 'zd') o.pool = zdPool(o); A.begin(e.g, o); },
-  key(k) { let n = S.f.num || ''; if (k === 'x') n = n.slice(0, -1); else if (k === 'ok') { A.quick(Number(n || 0)); return; } else if (n.length < 3) n = String(Number(n + k)); S.f.num = n; $('shown').innerHTML = esc(n) || '<span class="muted">Punkte</span>'; },
+  mic() { if (Mic.old()) { toast('Dafür brauchst du einmal die neue BassTrain-App.'); return; } if (!Mic.has()) { toast('Dieser Browser kann leider nicht zuhören.'); return; } Mic.on = !Mic.on; LS.set('mic', Mic.on); Mic.state = ''; S.f.vd = null; draw(); },
+  key(k) { S.f.vd = null; let n = S.f.num || ''; if (k === 'x') n = n.slice(0, -1); else if (k === 'ok') { A.quick(Number(n || 0)); return; } else if (n.length < 3) n = String(Number(n + k)); S.f.num = n; $('shown').innerHTML = esc(n) || '<span class="muted">Punkte</span>'; },
   quick(n) { if (n > 180 || C.IMPOSSIBLE.includes(n)) { toast(n + ' geht mit 3 Darts nicht.'); return; } S.f.num = ''; S.run.t.push(n); A.step(); },
   voice() { saveProf({voice: !S.prof.voice}); if (S.prof.voice) speak('Ansage ist an'); draw(); }, hint() { saveProf({nohint: !S.prof.nohint}); draw(); },
   pets() { saveProf({nopets: !S.prof.nopets}); draw(); }, setup(v) { saveProf({setup: v.trim()}); toast('Gespeichert'); },
   bo(k, v) { S.f.boss[k] = v; LS.set('boss', S.f.boss); draw(); },
   fight() { const o = S.f.boss, p = C.pets(list()).find(x => x.k === o.help && x.stage); A.begin('boss', {k: o.k, lv: o.lv, help: p ? p.k : null, hl: p ? p.level : 0, helpFig: p ? p.k + p.stage : null, seed: Date.now() % 1e6}); },
   tower() { const o = S.f.boss, p = C.pets(list()).find(x => x.k === o.help && x.stage); A.begin('tower', {help: p ? p.k : null, hl: p ? p.level : 0, helpFig: p ? p.k + p.stage : null, seed: Date.now() % 1e6}); },
+  // Sprache
+  set(t) { S.f.set = t; S.f.vtest = null; draw(); scrollTo(0, 0); },
+  echo() { saveProf({noecho: S.prof.noecho ? 0 : 1}); const y = scrollY; draw(); scrollTo(0, y); },
+  vtest(m) { S.f.vtest = S.f.vtest === m ? null : m; Mic.state = ''; const y = scrollY; draw(); scrollTo(0, y); },
+  wordAdd() { const w = $('vw').value.trim(), m = $('vm').value; if (!Vo.norm(w)) { toast('Bitte zuerst dein Wort eintippen.'); return; } saveProf({words: (S.prof.words || []).filter(x => Vo.norm(x[0]) !== Vo.norm(w)).concat([[w, m]])}); S.f.vword = ''; S.f.vtest = null; toast('„' + w + '“ heißt jetzt ' + m); const y = scrollY; draw(); scrollTo(0, y); },
+  wordDel(i) { const a = S.prof.words.slice(); a.splice(i, 1); saveProf({words: a}); const y = scrollY; draw(); scrollTo(0, y); },
   // Statistik
   st(k, v) { stF()[k] = v; const y = scrollY; draw(); scrollTo(0, k === 'tab' ? 0 : y); },
   stOpen(g, v) { S.f['gm' + g] = Object.assign(S.f['gm' + g] || {}, {v, opp: ''}); go('game', g); },
@@ -674,7 +774,7 @@ async function boot() {
   setInterval(() => { if (!document.hidden) sync(); }, 30000);
   setInterval(() => { if (!document.hidden && S.me) loadAdm().then(() => { if (S.page === 'login' || !allowed(S.me)) draw(); }).catch(() => {}); }, 120000);
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { sync(); if (S.page === 'play') awake(true); } });
+document.addEventListener('visibilitychange', () => { Mic.sync(); if (!document.hidden) { sync(); if (S.page === 'play') awake(true); } });
 window.addEventListener('online', sync);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 window.S = S; boot();
